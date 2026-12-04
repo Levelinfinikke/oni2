@@ -121,7 +121,7 @@ const ENG = (function () {
     try { if (await MX.ok(c.file) && my === tok) r = await MX.start(c.file, c.a || 0, c.b); } catch (e) { r = null; }
     if (my !== tok || ep !== MXE) return; if (!r) return playV(c, cb, label, my);
     const v = MX.v; v.muted = muted || !!c.mute; v.playbackRate = 1; v.dataset.key = c.file;
-    if (v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); await Promise.race([pp, new Promise(r => setTimeout(r, 3000))]); } catch (e) { if (my === tok) playV(c, cb, label, my); return; } }      /* 데이터가 늦으면 play() 가 끝나지 않을 수 있음 → 3초 뒤엔 일단 진행(끝 판정이 돌게) */
+    if (v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); await Promise.race([pp, new Promise(r => setTimeout(r, 3000))]); } catch (e) { if (my !== tok) return; if (e && e.name === 'NotAllowedError') { v.muted = true; try { await v.play(); } catch (e2) { } } else { playV(c, cb, label, my); return; } } }      /* 소리 있는 재생이 막히면(iOS 터치 밖) 소리 없이라도 틂 — 배포판엔 대신 틀 영상이 없음 */      /* 데이터가 늦으면 play() 가 끝나지 않을 수 있음 → 3초 뒤엔 일단 진행(끝 판정이 돌게) */
     if (my !== tok || ep !== MXE) return;
     const ov = play_ ? play_.v : V[cur]; if (ov && ov !== v) { const oi = AV().indexOf(ov); if (!acSwitch(oi, 2)) ov.pause(); else setTimeout(() => { if (play_ && play_.v !== ov) ov.pause(); }, 140); }
     MPEND = null; LASTF = c.file; play_ = { clip: c, cb, v, label, toff: r.off, be: Math.min(c.b, r.end - .15), tk: my }; if (HOOK.now) HOOK.now(label || '');      /* be: MSE 는 영상 끝에서 ended 가 안 됨 → 실제 끝 조금 앞을 끝으로 */
@@ -170,7 +170,7 @@ const ENG = (function () {
     if (p.tk !== tok) return;      /* 이미 다른 재생을 시작함(새 클립을 받는 중): 끝·반복 처리를 하지 않음 — 반복 재시작이 진행 중인 재생을 취소하던 문제 */
     const pe = p.be != null ? p.be : p.clip.b;
     if (p.clip.loop && p.toff != null && !p.lq && pe - t < 3) { p.lq = 1; MX.queue(p.clip.file, p.clip.a || 0); }      /* MSE 반복: 끝나기 3초 전에 처음 부분을 이어 붙여 예약 → 이음매 없이 다시 */
-    if (p.toff != null && t >= pe - .5 && t < pe && !p.fxPause) { if (Math.abs(t - (p.st || -1)) < .001) { if (!p.stT) p.stT = performance.now(); else if (performance.now() - p.stT > 600) { p.stT = 0; if (p.clip.loop) { if (!p.lr) { p.lr = 1; play(p.clip.src, p.cb, p.label); } return; } return endClip(); } } else { p.st = t; p.stT = 0; } }      /* MSE: 끝 0.5초 안에서 0.6초 넘게 멈춤(마지막 조각을 못 받음) → 끝난 것으로 */
+    if (p.toff != null && t >= pe - .5 && t < pe && !p.fxPause && !window.__hold) { if (Math.abs(t - (p.st || -1)) < .001) { if (!p.stT) p.stT = performance.now(); else if (performance.now() - p.stT > 600) { p.stT = 0; if (p.clip.loop) { if (!p.lr) { p.lr = 1; play(p.clip.src, p.cb, p.label); } return; } return endClip(); } } else { p.st = t; p.stT = 0; } }      /* MSE: 끝 0.5초 안에서 0.6초 넘게 멈춤(마지막 조각을 못 받음) → 끝난 것으로 */
     if (t >= pe || p.v.ended) { if (p.clip.loop) { if (p.toff != null) { if (p.lr) return; p.lr = 1; play(p.clip.src, p.cb, p.label); return; } p.v.currentTime = p.clip.a; p.v.play().catch(() => { }); } else endClip(); }
   }, 40);
   const seq = (list, done) => { const me = { list, i: 0 }; SEQ = me; const nx = () => { if (SEQ === me) SEQ.nx = nx; if (me.i >= list.length) { if (SEQ === me) SEQ = null; return done && done(); } const k = me.i++, [c, l] = list[k]; try { cuClip(c, k, list); } catch (e) { } play(c, nx, l); if (list[me.i]) prepLater(list[me.i][0]); }; me.nx = nx; nx(); };      /* SEQ = 지금 도는 길(커스텀 연출이 다음 클립·이어 틀기를 봄) */
@@ -226,9 +226,12 @@ const ENG = (function () {
       AC = new (window.AudioContext || window.webkitAudioContext)(); LIM = AC.createDynamicsCompressor(); LIM.threshold.value = -3; LIM.knee.value = 2; LIM.ratio.value = 20; LIM.attack.value = .003; LIM.release.value = .12;
       VG = AC.createGain(); VG.gain.value = VOL; AV().forEach(x => x.volume = 1); LIM.connect(VG).connect(AC.destination);
       AV().forEach((el, i) => { const sN = AC.createMediaElementSource(el), g = AC.createGain(), lg = AC.createGain(); sN.connect(g).connect(lg).connect(LIM); AG[i] = g; LG[i] = lg; });
+      window.ONI2AC = AC;      /* 화면을 떠날 때 멈추고 돌아올 때 다시 켬(index.html) */
     } catch (e) { console.warn('소리 전환 끔', e); AC = null; }
   }
-  addEventListener('pointerdown', acInit, { once: true }); addEventListener('keydown', acInit, { once: true });
+  /* 누를 때마다 소리 장치가 멈춰 있으면 다시 켬 — iOS 는 전화·알림·잠금 뒤 'interrupted/suspended' 가 되고, 터치 안에서만 다시 켤 수 있음 (2026-12-05) */
+  function acWake() { acInit(); try { if (AC && AC.state !== 'running' && !window.__hold) AC.resume().catch(() => { }); } catch (e) { } }
+  for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, acWake, true);
   function acSwitch(oi, ni) {
     if (!AC || !AG[oi] || !AG[ni]) return false; if (AC.state === 'suspended') AC.resume(); const t = AC.currentTime, go = AG[oi].gain, gn = AG[ni].gain;
     go.cancelScheduledValues(t); go.setValueAtTime(go.value, t); go.linearRampToValueAtTime(0, t + .12);
@@ -272,6 +275,7 @@ const ENG = (function () {
   function normal(first) { CTX = null; S.busy = false; S.chain = 0; S.rushSkip = S.rushSwitch = null; set('normal'); if (HOOK.seqEnd) HOOK.seqEnd(); if (first && !S.auto) play(F.idle, null, '대기'); else showSpin(S.auto ? 0 : 3000); if (S.auto) setTimeout(spin, 400 / Math.min(4, S.spd)); }
   function canSpin() { return !(HOOK.canSpin && !HOOK.canSpin()); }
   function spin() {
+    if (window.__hold && S.auto && S.state === 'normal' && !S.busy) return void setTimeout(spin, 600);      /* 화면이 가려진 동안 AUTO 는 쉼 */
     if (S.state !== 'normal' || S.busy || !canSpin()) return; showSpin(); S.busy = true; S.rot++; spent(1);
     const OS = window.OSRC, svh = OS ? OS.normal() : null; if (OS) S.svHit = svh && svh !== 'lose' ? svh : null;      /* 오니 챌린지(서버 지갑): 당첨·종류는 서버가 정함 */
     const hit = OS ? !!S.svHit : (S.force || RND() < P_NORMAL * S.mult), reach = !hit && S.spd < 20 && RND() < 1 / 14 && (REACH.length || GX1.length); S.force = false; gpush(); hud(); hesoIn(); if (!hit) cuSpinMiss();
@@ -510,7 +514,7 @@ const ENG = (function () {
   function setCust(o) { if (o.r) Object.assign(CU.r, o.r); for (const k in o) if (k !== 'r') CU[k] = o[k]; cuSave(); }
 
   window.Sim = { view, push, okPress, okRelease, selKey, selClick, get balls() { return BAL.c != null ? BAL.c : BAL.n; }, get EXP() { return EXP; }, S, F, get T() { return T; }, spin, skip, win, rushEntry, rush, endClip, startAt, get playing() { return play_ && { file: play_.clip.file, t: tf(play_), label: play_.label }; } };
-  return { charge(n) { if (n > 0) { S.rot += n; spent(n); gpush(); hud(); } }, MX, CU, setCust, FX, load, begin, spin, skip, seek5, push, pressSkip, selKey, startAt, rushDirect, resetStats, setVol, setMuted, save, hud, msg, cost, gpush,
+  return { acWake, charge(n) { if (n > 0) { S.rot += n; spent(n); gpush(); hud(); } }, MX, CU, setCust, FX, load, begin, spin, skip, seek5, push, pressSkip, selKey, startAt, rushDirect, resetStats, setVol, setMuted, save, hud, msg, cost, gpush,
     get T() { return T; }, S, F, HOOK, MNAME, ST, get muted() { return muted; }, get VOL() { return VOL; }, get busy() { return S.busy || S.state !== 'normal'; }, get playing() { return play_; }, get sel() { return !!selWin(); },
     get EXP() { return EXP; }, vabs, isBtnNow: () => btnTarget() != null, okPress, setChBalls, get chOn() { return BAL.c != null; }, get balls() { return BAL.c != null ? BAL.c : BAL.n; } };
 })();

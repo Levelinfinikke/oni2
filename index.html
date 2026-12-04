@@ -6,7 +6,24 @@ if(location.protocol==='file:'){document.documentElement.style.background='#0202
  addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#020203;color:#f3e4d6;font:15px/1.7 system-ui,sans-serif;text-align:center;z-index:99999"><div><b style="color:#ff9a3c;font-size:18px">Oni2 는 파일로 바로 열 수 없어요</b><br>ReZeroSim 폴더의 <b>oni2_preview.bat</b> 을 실행하면 자동으로 열려요.<br><small style="color:#b9967c">(이미 켜져 있으면 잠시 뒤 http://localhost:8650 으로 넘어가요)</small></div></div>';},{once:true});
  throw new Error('file:// 로는 열 수 없음');}</script>
 <script>/* 시험용: ?rankapi=주소 로 랭킹 서버를 바꿈(로컬 Worker 확인용). 2026-12-05: 이 PC(localhost · 127.0.0.1)에서 열 때만 — 배포판에서 남이 보낸 링크로 기기 번호가 다른 서버로 가지 않게 */{const m=/[?&]rankapi=([^&]+)/.exec(location.search);if(m&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))window.ONI2_RANK_API=decodeURIComponent(m[1])}</script>
-<script>window.BUILD="oni2-202612050841"</script>
+<script>/* 2026-12-05 (999lite 와 같음): 화면을 떠나면 모든 영상·소리를 멈추고 돌아오면 그때 나던 것만 다시 틂(휴대폰에서 앱을 나가도 소리가 계속 나거나, iOS 가 멈춰 둔 영상이 다시 안 돌아 게임이 멈추던 문제). 가려진 동안의 재생 요청은 돌아올 때까지 미룸 */
+(()=>{const M=new Set(),P=HTMLMediaElement.prototype,play0=P.play;let away=false;
+ P.play=function(){M.add(this);if(away){this._wasOn=true;return Promise.resolve()}return play0.apply(this,arguments)};
+ const off=()=>{if(away)return;away=true;window.__hold=true;M.forEach(e=>{try{if(!e.paused&&!e.ended){e._wasOn=true;e.pause()}}catch(_){}});
+  document.querySelectorAll('video,audio').forEach(e=>{try{if(!e.paused){e._wasOn=true;M.add(e);e.pause()}}catch(_){}});try{const A=window.ONI2AC;if(A&&A.state==='running')A.suspend()}catch(_){}};
+ const on=()=>{if(!away||document.hidden)return;away=false;window.__hold=false;try{const A=window.ONI2AC;if(A&&A.state!=='running')A.resume().catch(()=>{})}catch(_){}
+  M.forEach(e=>{if(e._wasOn){e._wasOn=false;try{play0.call(e).catch(()=>{})}catch(_){}}})};
+ document.addEventListener('visibilitychange',()=>{document.hidden?off():on()});addEventListener('pagehide',off);addEventListener('freeze',off);addEventListener('pageshow',on);addEventListener('resume',on);addEventListener('focus',on);
+ window.AWAY=()=>away;if(document.hidden)off();
+ /* iOS: 첫 터치 때 모든 영상의 재생 허가를 풀어 둠(999lite 와 같음) — 소리 있는 연출이 터치 밖에서 시작돼도 막히지 않게 */
+ const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);window.IOS=IOS;
+ if(IOS){const unlock=()=>{for(const v of document.querySelectorAll('video')){if(!v.paused)continue;const m=v.muted,s0=v.currentSrc||'';if(!s0){try{const p=v.play();if(p)p.catch(()=>{})}catch(e){}continue}
+   try{v.muted=true;const p=v.play();if(p)p.then(()=>{if((v.currentSrc||'')===s0){v.pause();v.muted=m}}).catch(()=>{if((v.currentSrc||'')===s0)v.muted=m});else v.muted=m}catch(e){v.muted=m}}
+  removeEventListener('touchend',unlock,true);removeEventListener('click',unlock,true)};addEventListener('touchend',unlock,true);addEventListener('click',unlock,true)}
+ /* 휴대폰: 브라우저 자체의 두 손가락 확대·두 번 두드려 확대를 막음(확대는 기기 그림에서만, 999lite 와 같음) */
+ for(const k of ['gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})})();</script>
+<script>window.BUILD="oni2-202612050855"</script>
 <script>/* 영상 저장소 주소(비어 있으면 이 사이트의 videos/). 영상 태그에 videos/….mp4 를 넣으면 VBASE+VDIR 가 앞에 붙음 (나중에 R2 로 옮길 때 VBASE 만 채우면 됨) */
 window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR="videos/";(function(){const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,"src");Object.defineProperty(HTMLMediaElement.prototype,"src",{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,typeof v==="string"&&/^videos\/[^\/]+\.mp4/.test(v)?(window.VBASE||"")+window.VDIR+v.slice(7):v)}})})();</script>
 <meta charset="utf-8">
@@ -115,15 +132,15 @@ window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR=
 
 <div id="dl"><h1><i>鬼</i> Oni2</h1><p id="dlMsg">게임 영상을 기기에 내려받는 중이에요.<br>한 번 받아 두면 다음부터는 바로 시작돼요.</p><div id="dlBar"><i></i></div><div id="dlTxt">준비 중…</div><button id="dlNow" class="go" style="display:none">⬇ 내려받기</button><button id="dlGo" class="go" style="display:none">▶ 시작</button><button id="dlSkip">받지 않고 바로 시작 (스트리밍)</button></div>
 
-<script src="data/marks.js"></script>
-<script src="rush_times.js"></script><script src="rush_bone_keys.js" onerror="window.RZBK={}"></script>
-<script src="graph.js"></script>
-<script src="rush.js"></script>
-<script src="oni2_core.js"></script>
-<script src="oni2_mse.js"></script>
-<script src="oni2_engine.js"></script>
-<script src="oni2_ui.js"></script>
-<script src="oni2_rank.js"></script>
+<script src="data/marks.js?v=oni2-202612050855"></script>
+<script src="rush_times.js?v=oni2-202612050855"></script><script src="rush_bone_keys.js?v=oni2-202612050855" onerror="window.RZBK={}"></script>
+<script src="graph.js?v=oni2-202612050855"></script>
+<script src="rush.js?v=oni2-202612050855"></script>
+<script src="oni2_core.js?v=oni2-202612050855"></script>
+<script src="oni2_mse.js?v=oni2-202612050855"></script>
+<script src="oni2_engine.js?v=oni2-202612050855"></script>
+<script src="oni2_ui.js?v=oni2-202612050855"></script>
+<script src="oni2_rank.js?v=oni2-202612050855"></script>
 <!-- 방문자 수(GoatCounter, oni2.goatcounter.com) -->
 <script data-goatcounter="https://oni2.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

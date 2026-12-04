@@ -13,12 +13,13 @@ window.ONI2MSE = (() => {
   const AHEAD = 12, IX = {}, INIT = {}; let ms = null, sb = null, opened = null, ops = Promise.resolve(), cur = null, q = null, pid = 0, sid = 0, gen = 0, tailT = 0, lastInit = '', busy = false;
   let resets = 0; const reset = () => { try { if (ms && ms.readyState === 'open') ms.endOfStream(); } catch (e) { } opened = null; sb = null; ms = null; cur = null; q = null; lastInit = ''; tailT = 0; ops = Promise.resolve(); sid++; gen++; busy = false;      /* 옛 버퍼에 걸려 끝나지 않는 받기·붙이기는 버림 */ try { v.removeAttribute('src'); v.load(); } catch (e) { } };
   /* 버퍼·디코드 오류: 배포판은 MSE 영상뿐이라 끄면 게임이 멈춤 → 3번까지는 재생기를 새로 열고 엔진이 지금 연출을 이어 가게 함 (2026-12-05) */
-  const fail = e => { if (!M.on) return; if (sb && resets < 3) { resets++; dbg('MSE 다시 열기(' + resets + '): ' + (e && e.message || e)); console.warn('[Oni2] MSE 다시 열기', e); reset(); if (M.onReset) setTimeout(M.onReset, 0); return; } M.on = false; dbg('MSE 끔: ' + (e && e.message || e)); console.warn('[Oni2] MSE 끔', e); if (M.onFail) M.onFail(); };
+  let lastFail = 0; const fail = e => { if (!M.on) return; const nw = performance.now(); if (nw - lastFail > 60000) resets = 0; lastFail = nw; if ((sb || gen > 0) && resets < 3) {      /* 1분 넘게 오류가 없었으면 다시 3번 */ resets++; dbg('MSE 다시 열기(' + resets + '): ' + (e && e.message || e)); console.warn('[Oni2] MSE 다시 열기', e); reset(); if (M.onReset) setTimeout(M.onReset, 0); return; } M.on = false; dbg('MSE 끔: ' + (e && e.message || e)); console.warn('[Oni2] MSE 끔', e); if (M.onFail) M.onFail(); };
   const cname = f => String(f).split('/').pop().replace(/\.mp4$/, '');
+  const tmo = ms_ => { try { if (AbortSignal.timeout) return AbortSignal.timeout(ms_); } catch (e) { } try { const c = new AbortController(); setTimeout(() => c.abort(), ms_); return c.signal; } catch (e) { return undefined; } };      /* 받기가 끝나지 않으면(망 바뀜·지하철) 끊고 다시 */
   const open = () => opened || (opened = new Promise((res, rej) => {
     ms = new MSC(); if (window.ManagedMediaSource && ms instanceof window.ManagedMediaSource) v.disableRemotePlayback = true; v.src = URL.createObjectURL(ms);
     ms.addEventListener('sourceopen', () => { try { const b0 = sb = ms.addSourceBuffer(MIME); sb.mode = 'segments'; sb.addEventListener('error', () => { if (sb === b0) fail('sourcebuffer error'); }); res(); } catch (e) { fail(e); rej(e); } }, { once: true });
-    setTimeout(() => { if (!sb) { fail('sourceopen timeout'); rej(new Error('sourceopen')); } }, 5000);
+    const my = ms; setTimeout(() => { if (ms === my && !sb) { fail('sourceopen timeout'); rej(new Error('sourceopen')); } }, 5000);      /* 다시 연 뒤 옛 타이머가 새 재생기를 끄지 않게 */
   }));
   v.addEventListener('error', () => { if (v.getAttribute('src')) fail('video error ' + (v.error && v.error.code)); });
   /* 조각 목록: ffmpeg 가 만든 m3u8 (초기화 부분 · 조각별 위치와 길이) */
@@ -31,7 +32,7 @@ window.ONI2MSE = (() => {
     return seg.length ? { init: [+init[2], +init[1]], seg, end: t } : null;
   }).catch(() => null);
   M.ok = async f => M.on && !!(await idx(cname(f)));
-  const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4', { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) } }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
+  const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4', { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
   const op = f => { const g0 = gen; return ops = ops.then(f).catch(e => { if (g0 !== gen || (e && e.name === 'QuotaExceededError')) return; fail(e); }); };
   const sbDo = f => new Promise((res, rej) => { const ok = () => { off(); res(); }, er = () => { off(); rej(new Error('append')); }, off = () => { sb.removeEventListener('updateend', ok); sb.removeEventListener('error', er); };
@@ -68,7 +69,7 @@ window.ONI2MSE = (() => {
     catch (e) { if (g !== gen) { } else if (e && e.net) { dbg('받기 실패(다시 시도) ' + e.message); } else fail(e); } finally { if (g === gen) busy = false; } if (did && g === gen) setTimeout(pump, 0); };      /* 받기 실패는 3초 뒤 그 조각을 다시 받음(MSE 를 끄지 않음) */
   setInterval(pump, 150);
   /* 멈춤 감시: 재생 중인데 0.9초 넘게 시각이 그대로면 → 데이터가 없으면 다시 받고, 있으면 살짝 다시 찾아가 깨움 */
-  { let lt = -1, lm = 0, sk = 0, nudge = 0; setInterval(() => { if (!M.on || !cur) { lm = 0; return; } const now = performance.now(), t = v.currentTime;
+  { let lt = -1, lm = 0, sk = 0, nudge = 0; setInterval(() => { if (!M.on || !cur || window.__hold) { lm = 0; sk = 0; return; } const now = performance.now(), t = v.currentTime;
     if (v.seeking) { if (!sk) sk = now; else if (now - sk > 2000) { sk = now; const b = bufAt(t); if (b != null) { try { v.currentTime = b + .001; } catch (e) { } } else { cur.app.clear(); pump(); } dbg('찾기 다시 ' + t.toFixed(2)); } return; } sk = 0;
     if (v.paused || t >= cur.end - .06) { lm = 0; return; }
     if (Math.abs(t - lt) > .001) { lt = t; lm = now; nudge = 0; return; } if (!lm) { lm = now; return; }

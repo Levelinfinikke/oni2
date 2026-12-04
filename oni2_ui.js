@@ -168,7 +168,7 @@ const UI = (function () {
     const mXY = e => { const c = cvEl(); if (!c) return null; const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }, selOn = () => q('sel').style.display === 'block';
     const inLcd = e => { const c = cvEl(); if (!c) return false; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 778, y = (e.clientY - r.top) / r.height * 1200; return x > 141.5 && x < 604.7 && y > 222 && y < 646.1; };
     w.addEventListener('wheel', e => { e.preventDefault(); const p = toTop(e); zoomAt(p[0], p[1], Math.exp(-e.deltaY * .0015)); }, { passive: false });
-    const pts = new Map(); let pd = null, pinch = null;
+    const pts = new Map(); let pd = null, pinch = null; try { const d = w.document; for (const k of ['gesturestart', 'gesturechange', 'gestureend']) d.addEventListener(k, e => e.preventDefault(), { passive: false }); d.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false }); const st = d.createElement('style'); st.textContent = 'html,body,canvas{touch-action:none;-webkit-user-select:none;user-select:none}'; d.head.appendChild(st); } catch (e) { }      /* 기기 그림 안: 브라우저 자체 확대(핀치·두 번 두드림) 막기 — 999lite 와 같음 */
     w.addEventListener('pointerdown', e => { acKick(); pts.set(e.pointerId, toTop(e)); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: Z.s }; pd = null; return; } pd = { id: e.pointerId, p: toTop(e), x: Z.x, y: Z.y, m: false, lcd: inLcd(e), mxy: mXY(e) }; }, true);
     w.addEventListener('pointermove', e => { if (pts.has(e.pointerId)) pts.set(e.pointerId, toTop(e)); if (pinch && pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (pinch.s * d / pinch.d) / Z.s); return; }
       if (!pd || pd.id !== e.pointerId) return; const p = toTop(e), dx = p[0] - pd.p[0], dy = p[1] - pd.p[1]; if (!pd.m && Math.hypot(dx, dy) < 6) return; pd.m = true; Z.x = pd.x + dx; Z.y = pd.y + dy; applyZ(); }, true);
@@ -260,7 +260,7 @@ const UI = (function () {
 
   /* ── 다크 모드의 기기 둘레 빛: 당첨·RUSH 중엔 더 밝게 ── */
   setInterval(() => { const st = S.state, a = /win|bonus|rush|select/.test(st) ? .42 : st === 'reach' ? .3 : .2, h = st === 'rush' || st === 'rushwin' ? 330 : 24; H_.style.setProperty('--gla', a); H_.style.setProperty('--glh', h); }, 300);
-  const acKick = () => { };
+  const acKick = () => { if (ENG.acWake) ENG.acWake(); };      /* 기기 그림(iframe) 안의 터치도 소리 장치를 깨움 */
 
   /* ── 시작: 자료를 불러오면 바로 대기 화면 ── */
   const so = q('start');
@@ -268,9 +268,9 @@ const UI = (function () {
     .catch(e => { console.error(e); so.classList.add('err'); so.innerHTML = '불러오지 못했어요<small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small>'; });
 
   /* ── 새 판 확인: 5분마다 version.txt, 대기 상태로 20초 지나면 새로고침 ── */
-  { let nv = null, idle0 = 0; const chk = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = (t || '').trim(); if (t && t !== window.BUILD) nv = t; }).catch(() => { });
+  { let nv = null, idle0 = 0; const chk = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { t = (t || '').trim(); if (/^oni2-\d{12}$/.test(t) && t !== window.BUILD) nv = t;      /* 공용 Wi-Fi 로그인 화면 같은 엉뚱한 응답으로 새로고침을 되풀이하지 않게 */ }).catch(() => { });
     setTimeout(chk, 30000); setInterval(chk, 300000);
-    setInterval(() => { if (!nv) return; const idle = !started || (S.state === 'normal' && !S.busy && !S.auto && document.querySelectorAll('.rbox:not([hidden])').length === 0 && q('helpBox').hidden); if (!idle) { idle0 = 0; return; } if (!idle0) idle0 = Date.now(); else if (Date.now() - idle0 > 20000) location.reload(); }, 1000); }
+    let lrot = -1; setInterval(() => { if (!nv) return; const idle = !started || (S.state === 'normal' && !S.busy && !S.auto && S.rot === lrot && document.querySelectorAll('.rbox:not([hidden])').length === 0 && q('helpBox').hidden); lrot = S.rot; if (!idle) { idle0 = 0; return; } if (!idle0) idle0 = Date.now(); else if (Date.now() - idle0 > 20000) { try { ENG.save(); } catch (e) { } location.reload(); } }, 1000); }      /* 회전 수가 그대로일 때만 · 새로고침 전에 기록 저장 */
 
   return { draw, gDraw, redraw, setAuto, get started() { return started; }, LS, mob, inC };
 })();
