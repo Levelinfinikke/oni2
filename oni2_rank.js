@@ -207,7 +207,7 @@ const RANK = (function () {
   /* 페이지를 다시 열었을 때 진행 중인 판이면 이어서 */
   if (R.on) { R.lastOut = ENG.T.out; saveR(); if (!ENG.chOn) ENG.setChBalls(Math.round(funds() / YEN)); } else if (ENG.chOn) ENG.setChBalls(null);
   lock(); setInterval(paintBtn, 1000);
-  /* ── 랭킹 알림(999 와 같음): 서버(1분마다)가 R2 의 oni2/rank_ev.json 에 적어 둔 소식을 1분마다 읽어 화면 위에 잠깐 띄움.
+  /* ── 랭킹 알림(999 와 같음): 서버(1분마다)가 R2 버킷 oni2 의 rank_ev.json 에 적어 둔 소식을 1분마다 읽어 화면 위에 잠깐 띄움.
      3위 안 진입·상승, 10위 안 진입(목록이 30명 넘은 뒤). 누르면 그 랭킹 탭. 기록 초기화 옆 버튼으로 켜고 끔 ── */
   { const ON = () => LS('oni2Note') !== 0;
     const box = document.createElement('div'); box.id = 'rkNote'; document.body.appendChild(box);

@@ -204,7 +204,7 @@ const ENG = (function () {
     const o = { fx: FX, v, xf, rect: null, led: null, label: p.label, state: S.state, sel, btn: btnTarget() != null, logo: FX.ldrop && Date.now() - FX.ldrop < 2600 ? { t: (Date.now() - FX.ldrop) / 1000, a: 0, b: 2.6, y: .9, r: .75 } : (c.noDrop || (c.src && c.src.noDrop)) ? null : logoEv(c.file, tf(p)), track: null, field: null, cf: c.file, ct: tf(p) };
     if (c.ex && c.ex.leds) {
       let L = LEDC[c.file];
-      if (L === undefined) { LEDC[c.file] = null; fetch(vabs(c.file).replace(/^(.*\/)videos\d*\//, '$1videos/').replace(/\.mp4$/, '.led.json')).then(r => r.ok ? r.json() : null).then(j => { LEDC[c.file] = j || false; }).catch(() => { LEDC[c.file] = false; }); }
+      if (L === undefined) { LEDC[c.file] = null; fetch('videos/' + base(c.file).replace(/\.mp4$/, '.led.json')).then(r => r.ok ? r.json() : null).then(j => { LEDC[c.file] = j || false; }).catch(() => { LEDC[c.file] = false; }); }
       else if (L) { const i = Math.floor(tf(p) * L.fps), z = {}; for (const k in L.zones) { const s = L.zones[k], a = s[i * 2], b = s[i * 2 + 1]; if (a === undefined || a === '-') continue; const n = B64.indexOf(a) << 6 | B64.indexOf(b); z[k] = [(n >> 8 & 15) * 17, (n >> 4 & 15) * 17, (n & 15) * 17]; } o.led = z; }
     }
     return o;
