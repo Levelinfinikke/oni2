@@ -95,7 +95,7 @@ const RANK = (function () {
       SV.la = d.a; svFix(d.a); return d; }).finally(() => { if (SV.pend === p) SV.pend = null; });
     if (!skip) SV.pend = p; return p; };
   const svEnd = quit => { const o = { id: DEV, nick: myNick() || R.nick, rid: R.rid, pos: R.sp || 0, quit: quit ? 1 : 0, hp: svHp() }; LS('oni2SvEnd', o); postJ('/end2', o).then(d => { if (d && (d.ok || d.error === 'ended' || d.error === 'run')) LS('oni2SvEnd', null); }); };
-  let waitT = 0; const svWait = () => { if (waitT) return; waitT = setTimeout(() => { waitT = 0; }, 1200); if (Date.now() - (svWait.t || 0) > 4000) { svWait.t = Date.now(); toast('서버에 연결하는 중…'); } svSync().then(() => { if (svLeft() > 0 && S.auto && S.state === 'normal' && !S.busy) ENG.spin(); }); };
+  let waitT = 0; const svWait = () => { if (waitT) return; waitT = setTimeout(() => { waitT = 0; }, 1200); if (Date.now() - (svWait.t || 0) > 4000) { svWait.t = Date.now(); toast('서버에 연결하는 중…'); } svSync().then(() => { if (svLeft() > 0) { if (S.auto && S.state === 'normal' && !S.busy) ENG.spin(); } else if (svOn() && !(SV.q && SV.q.bust)) setTimeout(() => { waitT = 0; svWait(); }, 1500); }); };      /* 실패(네트워크 · 너무 빠름)면 1.5초 뒤 다시 — AUTO 가 말없이 멈추던 문제 */
   /* 엔진이 쓰는 서버 결과(챌린지 중에만 있음) */
   const OS = {
     normal() { const q = SV.q, i = R.sp || 0; if (!q || i < q.from || i >= q.end) return null; R.sp = i + 1; saveR(); const x = q.h.get(i) || null; SV.cur = x; SV.ri = 0;
@@ -103,7 +103,8 @@ const RANK = (function () {
     round() { const c = SV.cur && SV.cur[2], r = c && c[SV.ri]; SV.ri++; if (r && R.hp) R.hp.s = (R.hp.s || 0) + (r[0] > 0 ? r[0] : 144); return r || [-1, '', 0]; },
     /* SKIP: 다음 당첨 바로 앞까지의 꽝 회전 수. 보낸 회차 안에 당첨이 있으면 그대로, 없으면 서버에 '당첨까지'를 물음 */
     skip() { const q = SV.q, i = R.sp || 0; if (q) for (let k = i; k < q.end; k++) if (q.h.has(k)) { R.sp = k; saveR(); return Promise.resolve(k - i); }
-      return svSync(true).then(() => { const q2 = SV.q; if (!q2) return null; for (let k = R.sp || 0; k < q2.end; k++) if (q2.h.has(k)) { const m = k - (R.sp || 0); R.sp = k; saveR(); return m; } if (q2.bust && q2.end > (R.sp || 0)) { const m = q2.end - (R.sp || 0); R.sp = q2.end; saveR(); ENG.charge(m); } return null; }); }      /* 당첨 전에 돈이 바닥남: 서버가 확정한 꽝 회전만큼 빼고 파산 */
+      const go = (n) => (SV.pend || Promise.resolve()).then(() => new Promise(r => setTimeout(r, n ? 900 : 0))).then(() => svSync(true)).then(d => (!d || d.error === 'slow') && n < 3 && svOn() ? go(n + 1) : d);      /* 받는 중인 요청을 기다린 뒤 SKIP 요청, 실패하면 다시(최대 3번) */
+      return go(0).then(() => { const q2 = SV.q; if (!q2) return null; for (let k = R.sp || 0; k < q2.end; k++) if (q2.h.has(k)) { const m = k - (R.sp || 0); R.sp = k; saveR(); return m; } if (q2.bust && q2.end > (R.sp || 0)) { const m = q2.end - (R.sp || 0); R.sp = q2.end; saveR(); ENG.charge(m); } return null; }); }      /* 당첨 전에 돈이 바닥남: 서버가 확정한 꽝 회전만큼 빼고 파산 */
   };
   Object.defineProperty(window, 'OSRC', { configurable: false, get: () => svOn() ? OS : null });
   setTimeout(() => { const e = LS('oni2SvEnd'); if (e && e.rid) postJ('/end2', e).then(d => { if (d && (d.ok || d.error === 'ended' || d.error === 'run')) LS('oni2SvEnd', null); }); if (svOn()) svSync(); }, 1500);

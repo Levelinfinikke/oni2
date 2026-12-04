@@ -86,7 +86,7 @@ window.ONI2MSE = (() => {
     dbg(n + ' ' + (flow ? '이어짐' : '찾아감') + ' ' + (ct - P.join).toFixed(2)); const T0 = performance.now();
     if (!flow) { const ok = await waitBuf(t0, 4000); if (!ok && !M.on) return null; const s0 = Math.min(t0 + .15, bufAt(t0) || t0);
       if (Math.abs(v.currentTime - s0) > .01 || v.readyState < 3) await new Promise(r => { const k = setTimeout(r, 1500); v.addEventListener('seeked', () => { clearTimeout(k); r(); }, { once: true }); try { v.currentTime = s0; } catch (e) { clearTimeout(k); r(); } }); }
-    pump(); return { off: P.off, flow, ms: Math.round(performance.now() - T0) }; };
+    pump(); return { off: P.off, end: P.end - P.off, flow, ms: Math.round(performance.now() - T0) }; };      /* end = 이 조각이 실제로 끝나는 파일 시각(영상 끝이 요청 끝보다 앞일 수 있음) */
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
   M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join }, t: v.currentTime, miss: M.miss.length });
   /* 미리 준비(페이지를 연 뒤 한 번): 재생기 열기 · 모든 영상의 조각 목록(m3u8) 받아 두기 */

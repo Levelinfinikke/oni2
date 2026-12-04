@@ -286,14 +286,16 @@ const UI = (function () {
   /* MSE(이어 붙이기 재생)를 쓰면 그 영상 묶음(videos_mse265 의 .mp4 + .m3u8)을, 아니면 videos 를 받음. 주소는 영상 저장소(VBASE, 배포판은 R2) 기준 */
   const MSEON = !!(ENG.MX && ENG.MX.on), names = [...new Set(rep.map(e => e.file.split('/').pop().replace(/\.mp4$/, '')))];
   if (!MSEON) return;      /* MSE265 만 지원: 못 쓰는 브라우저는 미리 받기도 없음(안내는 엔진이 띄움) */
-  const files = ['videos_mse265/_index.json'].concat(names.map(n => 'videos_mse265/' + n + '.mp4'));
+  const files = names.map(n => 'videos_mse265/' + n + '.mp4');      /* 위치표(_index.json)는 저장하지 않음: 재생기가 매번 새로 받음 */
+  /* 지금 영상의 크기(위치표의 마지막 조각 끝) — 같은 이름으로 다시 인코딩된 영상은 크기가 달라 지우고 새로 받음 */
+  let SZ = {}; try { const B = await fetch(new URL((window.VBASE || '') + 'videos_mse265/_index.json', location.href).href, { cache: 'no-store' }).then(r => r.ok ? r.json() : {}); for (const k in B) { const g = B[k][2], e = g[g.length - 1]; SZ['videos_mse265/' + k + '.mp4'] = e[3] + e[2]; } } catch (e) { }
   const abs = f => new URL((window.VBASE || '') + (f.startsWith('videos/') ? window.VDIR + f.slice(7) : f), location.href).href;
   const SK = 'oni2Seen2', mobile = UI.mob; let seen = !!UI.LS(SK);      /* 2: 이어 붙이기 영상(MSE)으로 바뀜 → 다시 안내 */
   const missCount = async () => { const c = await caches.open(CN); let n = 0; for (const f of files) if (!(await c.match(abs(f)))) n++; return n; };
   let pcBtn = null;
   try { await ready; } catch (e) { }
   /* 받아 둔 영상 정리(999 와 같음): 지금 목록에 없는 예전 영상(일반 영상 · 바뀐 영상)은 저장소에서 지움 */
-  try { const c = await caches.open(CN), keep = new Set(files.map(f => abs(f))), ks = await c.keys(); let n = 0; for (const r of ks) if (!keep.has(r.url.split('?')[0])) { await c.delete(r); n++; } if (n) { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('refresh'); } catch (e) { } } } catch (e) { }
+  try { const c = await caches.open(CN), keep = new Map(files.map(f => [abs(f), SZ[f]])), ks = await c.keys(); let n = 0; for (const r of ks) { const u = r.url.split('?')[0]; let bad = !keep.has(u); if (!bad && keep.get(u)) { const h = await c.match(r); bad = !h || +h.headers.get('X-Size') !== keep.get(u); } if (bad) { await c.delete(r); n++; } } if (n) { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('refresh'); } catch (e) { } } } catch (e) { }
   const miss = await missCount().catch(() => 0);
   if (!miss) return;
   if (!mobile) { pcBtn = document.createElement('button'); pcBtn.className = 'wide'; pcBtn.id = 'wDl'; pcBtn.textContent = '⬇ 영상 미리 받기 (' + miss + '개)'; pcBtn.title = '영상을 전부 받아 두면 끊김 없이 재생돼요'; q('wReal').after(pcBtn);
@@ -315,7 +317,7 @@ const UI = (function () {
       const paint = () => { bar.style.width = (total ? Math.min(100, got / total * 100) : 0) + '%'; txt.textContent = mb(got) + ' / ' + mb(total) + ' MB'; }; paint();
       const acs = new Set(); q('dlSkip').onclick = () => { stop = true; acs.forEach(a => a.abort()); done(); };
       const one = async ([f]) => { for (let k = 0; k < 3 && !stop; k++) { let mine = 0; const ac = new AbortController(); acs.add(ac);
-        try { const r = await fetch(abs(f), { cache: 'no-store', signal: ac.signal }); if (!r.ok || !r.body) throw 0; const [s1, s2] = r.body.tee(), put = cache.put(abs(f), new Response(s1, { headers: { 'Content-Type': /\.json$/.test(f) ? 'application/json' : 'video/mp4' } })), rd = s2.getReader();
+        try { const r = await fetch(abs(f), { cache: 'no-store', signal: ac.signal }); if (!r.ok || !r.body) throw 0; const [s1, s2] = r.body.tee(), put = cache.put(abs(f), new Response(s1, { headers: { 'Content-Type': 'video/mp4', 'X-Size': String(SZ[f] || +r.headers.get('content-length') || 0) } })), rd = s2.getReader();
           for (; ;) { const { done: d, value } = await rd.read(); if (d) break; mine += value.length; got += value.length; paint(); }
           await put; acs.delete(ac); return; } catch (e) { acs.delete(ac); got -= mine; paint(); try { await cache.delete(abs(f)); } catch (_) { } if (!stop) await new Promise(r => setTimeout(r, 800)); } }
         if (!stop) fail++; };
