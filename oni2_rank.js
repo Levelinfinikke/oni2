@@ -21,7 +21,7 @@ const RANK = (function () {
   /* ── 돈 · 하루 · 판정 (엔진 훅) ── */
   function spent(n) {
     if (!R.on) return; R.inb = (R.inb || 0) + 250 / RATE * n; if (!R.sv) R.sp = (R.sp || 0) + n;      /* 서버 지갑: 회전 수(R.sp)는 서버가 보낸 회차를 쓸 때(OSRC.normal) 올림 */
-    while (R.sp - R.dayS >= DAYN) newDay(false);
+    if (!R.sv) while (R.sp - R.dayS >= DAYN) newDay(false);      /* 서버 지갑: 하루 넘김은 R.sp 를 올린 뒤(dayChk) — 서버와 같은 통상 회전 기준(2026-12-05) */
     const p = Math.round(funds() - R.fund0); if (p > (R.peak || 0)) R.peak = p; gpt(); saveR(); paintBtn();
   }
   function paid() {
@@ -33,9 +33,11 @@ const RANK = (function () {
   }
   function seqEnd() { seqBase = null; if (!R.on) return; if (COMP) { COMP = false; R.compT = 0; newDay(true); } checkBust(); }
   function gpt() { const g = R.g || (R.g = [[0, 0]]), p = Math.round(funds() - R.fund0), l = g[g.length - 1]; if (l[0] === R.sp) l[1] = p; else g.push([R.sp, p]); if (g.length > 2000) R.g = g.filter((_, i) => i % 2 === 0 || i === g.length - 1); }
-  function newDay(comp) {
-    R.prev = Math.round((net() - R.dayN0) * YEN); R.days = R.days || []; R.days.push([R.sp, R.prev]); R.day++; R.dayS = comp ? R.sp : R.dayS + DAYN; R.dayN0 = net(); saveR(); dayShow(R.day);
+  function newDay(comp, sv) {
+    const at = comp ? R.sp : R.dayS + DAYN, n = net() + (sv ? (R.sp - at) * 250 / RATE : 0);      /* sv: 한 번에 여러 회전을 뺀 경우(SKIP 등) 하루가 바뀐 그 회차의 수지로 계산(서버와 같게) */
+    R.prev = Math.round((n - R.dayN0) * YEN); R.days = R.days || []; R.days.push([at, R.prev]); R.day++; R.dayS = at; R.dayN0 = n; saveR(); dayShow(R.day);
   }
+  const dayChk = () => { if (R.on && R.sv) while ((R.sp || 0) - R.dayS >= DAYN) newDay(false, true); };      /* 서버 지갑: 하루 = 통상 회전 4,000회(서버 s.p 와 같은 기준), 회전 수를 올린 직후 확인 */
   function dayShow(n) {
     const e = q('rDay'), pm = v => '<span class="' + (v >= 0 ? 'p' : 'm') + '">' + (v >= 0 ? '+' : '−') + yen(Math.abs(v)) + '</span>'; e.firstChild.innerHTML = 'DAY <i>' + n + '</i>';
     e.lastChild.innerHTML = (n > 1 && R.prev != null ? '<u>DAY ' + (n - 1) + ' 수지</u>' + pm(R.prev) + '<br>' : '') + '<u>현재 자금</u>' + yen(funds()) + ' (' + pm(funds() - R.fund0) + ')';
@@ -51,8 +53,9 @@ const RANK = (function () {
   let DEV = LS('oni2Dev') || ''; if (!/^[a-z0-9]{12,32}$/.test(DEV)) { DEV = rid(); LS('oni2Dev', DEV); }
   let MYH = ''; try { crypto.subtle.digest('SHA-256', new TextEncoder().encode(DEV)).then(b => { MYH = [...new Uint8Array(b)].slice(0, 5).map(x => x.toString(16).padStart(2, '0')).join(''); }); } catch (e) { }
   const myNick = () => LS('oni2Nick') || '';
-  const postJ = (path, o) => fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive: true }).then(r => r.json()).catch(() => null);
-  const getJ = path => fetch(API + path, { cache: 'no-store' }).then(r => r.json());
+  const tmo = () => { try { return AbortSignal.timeout(8000); } catch (e) { const c = new AbortController(); setTimeout(() => c.abort(), 8000); return c.signal; } };      /* 8초 안에 답이 없으면 포기(SV.pend 가 영원히 걸려 있지 않게) */
+  const postJ = (path, o) => fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive: true, signal: tmo() }).then(r => r.json()).catch(() => null);
+  const getJ = path => fetch(API + path, { cache: 'no-store', signal: tmo() }).then(r => r.json());
   const okGame = d => !!d && !d.error;      /* Oni2 전용 서버: 오류가 아니면 Oni2 응답 */
   /* 기록 보관함: 랭킹별 최댓값을 모아 두었다가 서버가 Oni2 로 받았다고 답하면 지움 */
   function queue(o) { const Q = LS('oni2RkQ') || {}; for (const k of ['cash', 'prof', 'ichi', 'spins']) Q[k] = Math.max(Q[k] || 0, o[k] || 0); LS('oni2RkQ', Q); return flushQ(); }
@@ -74,45 +77,60 @@ const RANK = (function () {
      돈이 걸린 추첨(통상 회전의 당첨 · 종류(3000 / re:zero / challenge) · RUSH 한 판의 당첨 회전과 금액)은 서버가 정함.
      서버가 다음 300회분을 미리 보내 두고, 이 기기는 몇 회까지 돌렸는지(R.sp)만 알림. SKIP 은 '다음 당첨까지'를 서버에 한 번 물어 그 꽝 구간을 바로 확정.
      새로고침하면 서버 값으로 돈 · 회전 수를 맞춤. 당첨 연출 도중 페이지가 닫히면(R.hp) 그때까지 지급된 양만 인정(cut) */
-  const SV = { q: null, pend: null, seq: 0, got: 0, cur: null, ri: 0, st: null }; let BLOCK = false;
+  const SV = { q: null, pend: null, skp: null, endP: null, seq: 0, got: 0, cur: null, ri: 0, st: null }; let BLOCK = false;
+  if (R.on && R.sv && R.ssp == null) R.ssp = R.sp || 0;      /* 예전 판: 서버 생존 회전을 받기 전까지는 통상 회전으로 */
   const svOn = () => !!(R.on && R.ch && R.sv);
-  const startRun = () => { const n = myNick(); if (!n) return Promise.resolve(); if (SV.st) return SV.st; const p = SV.st = postJ('/start', { id: DEV, nick: n, sv: 1 }).then(d => { if (d && d.ok && d.rid && R.on && !R.rid) { R.rid = d.rid; saveR(); } else if (!d) toast('랭킹 서버에 연결하지 못했어요'); }).finally(() => { SV.st = null; }); return p; };
+  const startRun = () => { const n = myNick(); if (!n) return Promise.resolve(); if (SV.st) return SV.st;
+    const p = SV.st = flushEnd().then(() => R.on && !R.rid ? postJ('/start', { id: DEV, nick: n, sv: 1 }) : null).then(d => { if (d && d.ok && d.rid && R.on && !R.rid) { R.rid = d.rid; saveR(); } else if (d && d.error && R.on && !R.rid) startRej(d.error); else if (!d && R.on && !R.rid) toast('랭킹 서버에 연결하지 못했어요'); }).finally(() => { SV.st = null; }); return p; };      /* 지난 판의 정산(/end2)을 먼저 보내고 새 판 */
+  /* 새 판을 서버가 거절(닉네임 중복 · 쓸 수 없는 닉네임 · 옛 페이지 426): 1.5초마다 다시 묻지 않고 알린 뒤 챌린지를 접음(아직 한 회전도 서버 회차를 쓰지 않음) */
+  const startRej = err => { const nk = err === 'taken' || err === 'bad nick' || err === 'bad id or nick';
+    toast(err === 'taken' ? '이미 다른 사람이 쓰는 닉네임이에요. 닉네임을 바꾼 뒤 다시 시작해 주세요' : nk ? '쓸 수 없는 닉네임이에요. 닉네임을 바꾼 뒤 다시 시작해 주세요' : err === 'update' ? '페이지를 새로고침한 뒤 다시 시작해 주세요' : '랭킹 서버가 새 판을 받지 않았어요 (' + String(err).slice(0, 20) + ')');
+    R = { on: false, last: R.last }; saveR(); lock(); ENG.setChBalls(null); S.auto = false; UI.setAuto(-1); if (nk) { LS('oni2Nick', null); LS('oni2NickT', null); setTimeout(openSet, 400); } };
+  /* 정산(/end2): 실패하면 이 창이 열려 있는 동안 2 · 4 · 8 · 16 · 32초 뒤 다시(2026-12-05). 끝까지 실패하면 oni2SvEnd 에 남아 다음에 열 때 · 새 판 직전에 다시 보냄 */
+  const endOK = d => !!d && (d.ok || d.error === 'ended' || d.error === 'run');
+  const sendEnd = o => { let n = 0; const go = () => postJ('/end2', o).then(d => { if (endOK(d)) { const e = LS('oni2SvEnd'); if (e && e.rid === o.rid) LS('oni2SvEnd', null); return d; } if (++n < 6) return new Promise(r => setTimeout(r, 1000 * 2 ** n)).then(go); return d; }); return go(); };
+  const flushEnd = () => { const e = LS('oni2SvEnd'), p = SV.endP || (e && e.rid ? (SV.endP = sendEnd(e).finally(() => { SV.endP = null; })) : null); return p ? Promise.race([p, new Promise(r => setTimeout(r, 12000))]) : Promise.resolve(); };      /* 오래 걸리면(서버 불통) 12초 뒤 그냥 새 판: 서버가 지난 판을 '닫힘'으로 두고 늦은 익절도 받음 */
   const svHp = () => R.hp ? { i: R.hp.i, g: Math.max(0, Math.round(R.hp.g || 0)), s: Math.max(0, R.hp.s || 0), d: R.hp.d ? 1 : 0, cut: R.hp.cut ? 1 : 0 } : undefined;
   const hpTick = () => { const h = R.hp; if (!h || h.d || h.cut || !svOn()) return; h.g = Math.max(h.g || 0, ENG.T.out - h.o0); if (S.state === 'normal' && !S.busy) h.d = 1; saveR(); };
   if (R.hp && !R.hp.d) R.hp.cut = 1;      /* 지난번에 당첨 연출 도중 페이지가 닫힘 */
   setInterval(hpTick, 300); addEventListener('pagehide', hpTick);
   const svLeft = () => SV.q ? SV.q.end - (R.sp || 0) : 0;
   /* 새로고침 뒤 처음 받을 때(통상 대기 · 같은 회차): 서버 값으로 돈을 맞춤. 돈 = (지급 × 0.93 − 회전 × 250/14) 구슬 */
-  const svFix = a => { if (SV.fix || S.busy || S.state !== 'normal' || (R.sp || 0) !== a.p) return; SV.fix = true; R.inb = a.p * 250 / RATE; R.out = (a.net + R.inb) / KEEP; R.lastOut = ENG.T.out; if (a.ic > (R.ichi || 0)) R.ichi = a.ic; saveR(); ENG.setChBalls(Math.round(funds() / YEN)); paintBtn(); };
+  /* 2026-12-05 고침: 새로고침 뒤 한 번만이 아니라, 통상 대기 중이고 서버 답의 회차가 지금 회차와 같으면 언제나 서버 값으로 맞춤(돈 · 오늘 시작 회차 · 생존 회전 어긋남이 저절로 풀림) */
+  const svFix = a => { if (!a || !R.on || S.busy || S.state !== 'normal' || DAYB || (R.sp || 0) !== a.p) return; R.inb = a.p * 250 / RATE; R.out = (a.net + R.inb) / KEEP; R.lastOut = ENG.T.out; if (a.ic > (R.ichi || 0)) R.ichi = a.ic;
+    if (a.dp != null && a.n0 != null) { R.dayS = a.dp; R.dayN0 = a.n0; } if (a.sp != null) R.ssp = a.sp; saveR(); ENG.setChBalls(Math.round(funds() / YEN)); paintBtn(); };
   const svGone = () => { if (!R.on) return; toast('이 판은 다른 창이나 기기에서 새 판이 시작돼 끝났어요'); R.rid = null; finish('gone'); };
   const svSync = skip => { if (!svOn()) return Promise.resolve(null); if (!R.rid) return startRun().then(() => R.rid && svOn() ? svSync(skip) : null); if (SV.pend && !skip) return SV.pend;
-    const hpS = svHp(), n = ++SV.seq, p = postJ('/draw', { id: DEV, nick: myNick() || R.nick, rid: R.rid, pos: R.sp || 0, skip: skip ? 1 : 0, hp: hpS }).then(d => {
-      if (d && d.error === 'ended' && d.why === 'season') { finish('season'); return null; } if (d && (d.error === 'run' || d.error === 'ended')) { svGone(); return null; }
+    const hpS = svHp(), n = ++SV.seq, p = postJ('/draw', { id: DEV, nick: myNick() || R.nick, rid: R.rid, pos: R.sp || 0, ds: R.dayS || 0, skip: skip ? 1 : 0, hp: hpS }).then(d => {
+      if (d && d.error === 'ended' && d.why === 'season') { toast('새 시즌이 시작돼 진행 중이던 판을 정리했어요'); finish('season', d.a); return null; } if (d && (d.error === 'run' || d.error === 'ended')) { svGone(); return null; }
+      if (d && d.ok && d.sn && R.on) R.sn = d.sn;      /* 시즌은 서버 기준 */
       if (d && d.ok && hpS && (hpS.d || hpS.cut) && R.hp && R.hp.i === hpS.i) { R.hp = null; saveR(); }
       if (!d || !d.ok || n < SV.got || !svOn()) return d; SV.got = n;
       const m = new Map(); for (const x of d.h) m.set(x[0], x.slice(1)); SV.q = { from: d.from, end: d.from + d.n, h: m, bust: !!d.bust };
-      if ((R.sp || 0) < d.from) { const k = d.from - (R.sp || 0); R.sp = d.from; ENG.charge(k); SV.fix = false; saveR(); }      /* 서버가 이미 더 확정해 둔 꽝 회전(SKIP 하다 돈이 바닥난 경우 등): 그만큼 돈도 뺌 */
-      SV.la = d.a; svFix(d.a); return d; }).finally(() => { if (SV.pend === p) SV.pend = null; });
-    if (!skip) SV.pend = p; return p; };
-  const svEnd = quit => { const o = { id: DEV, nick: myNick() || R.nick, rid: R.rid, pos: R.sp || 0, quit: quit ? 1 : 0, hp: svHp() }; LS('oni2SvEnd', o); postJ('/end2', o).then(d => { if (d && (d.ok || d.error === 'ended' || d.error === 'run')) LS('oni2SvEnd', null); }); };
-  let waitT = 0; const svWait = () => { if (waitT) return; waitT = setTimeout(() => { waitT = 0; }, 1200); if (Date.now() - (svWait.t || 0) > 4000) { svWait.t = Date.now(); toast('서버에 연결하는 중…'); } svSync().then(() => { if (svLeft() > 0) { if (S.auto && S.state === 'normal' && !S.busy) ENG.spin(); } else if (svOn() && !(SV.q && SV.q.bust)) setTimeout(() => { waitT = 0; svWait(); }, 1500); }); };      /* 실패(네트워크 · 너무 빠름)면 1.5초 뒤 다시 — AUTO 가 말없이 멈추던 문제 */
+      if ((R.sp || 0) < d.from) { const k = d.from - (R.sp || 0); R.sp = d.from; R.ssp = (R.ssp || 0) + k; ENG.charge(k); dayChk(); saveR(); }      /* 서버가 이미 더 확정해 둔 꽝 회전(SKIP 하다 돈이 바닥난 경우 등): 그만큼 돈도 뺌 */
+      SV.la = d.a; svFix(d.a); return d; }).finally(() => { if (SV.pend === p) SV.pend = null; if (SV.skp === p) SV.skp = null; });
+    if (!skip) SV.pend = p; else SV.skp = p; return p; };
+  const svEnd = quit => { const o = { id: DEV, nick: myNick() || R.nick, rid: R.rid, pos: R.sp || 0, ds: R.dayS || 0, quit: quit ? 1 : 0, hp: svHp() }; LS('oni2SvEnd', o);
+    const w = [SV.pend, SV.skp].filter(Boolean).map(x => x.catch(() => { }));      /* 받는 중인 /draw 가 끝난 뒤 정산(겹치면 서버가 409 busy 로 막지만 순서를 지킴) */
+    const p = SV.endP = Promise.all(w).then(() => sendEnd(o)).finally(() => { if (SV.endP === p) SV.endP = null; }); return p; };
+  let waitT = 0; const svWait = () => { if (!svOn()) return; if (waitT) return; waitT = setTimeout(() => { waitT = 0; }, 1200); if (Date.now() - (svWait.t || 0) > 4000) { svWait.t = Date.now(); toast('서버에 연결하는 중…'); } svSync().then(() => { if (svLeft() > 0) { if (S.auto && S.state === 'normal' && !S.busy) ENG.spin(); } else if (svOn() && !(SV.q && SV.q.bust)) setTimeout(() => { waitT = 0; svWait(); }, 1500); }); };      /* 실패(네트워크 · 너무 빠름)면 1.5초 뒤 다시 — AUTO 가 말없이 멈추던 문제 */
   /* 엔진이 쓰는 서버 결과(챌린지 중에만 있음) */
   const OS = {
-    normal() { const q = SV.q, i = R.sp || 0; if (!q || i < q.from || i >= q.end) return null; R.sp = i + 1; saveR(); const x = q.h.get(i) || null; SV.cur = x; SV.ri = 0;
+    normal() { const q = SV.q, i = R.sp || 0; if (!q || i < q.from || i >= q.end) return null; R.sp = i + 1; R.ssp = (R.ssp || 0) + 1; dayChk(); saveR(); const x = q.h.get(i) || null; SV.cur = x; SV.ri = 0;
       if (x) { R.hp = { i, o0: ENG.T.out, g: 0, s: 0 }; saveR(); } if (svLeft() < 60 && !SV.pend) svSync(); return x || 'lose'; },
-    round() { const c = SV.cur && SV.cur[2], r = c && c[SV.ri]; SV.ri++; if (r && R.hp) R.hp.s = (R.hp.s || 0) + (r[0] > 0 ? r[0] : 144); return r || [-1, '', 0]; },
+    round() { const c = SV.cur && SV.cur[2], r = c && c[SV.ri]; SV.ri++; if (r) { const k = r[0] > 0 ? r[0] : 144; if (R.hp) R.hp.s = (R.hp.s || 0) + k; R.ssp = (R.ssp || 0) + k; } return r || [-1, '', 0]; },      /* R.ssp = 서버가 세는 생존 회전(통상 + RUSH, 서버 s.sp) */
     /* SKIP: 다음 당첨 바로 앞까지의 꽝 회전 수. 보낸 회차 안에 당첨이 있으면 그대로, 없으면 서버에 '당첨까지'를 물음 */
-    skip() { const q = SV.q, i = R.sp || 0; if (q) for (let k = i; k < q.end; k++) if (q.h.has(k)) { R.sp = k; saveR(); return Promise.resolve(k - i); }
-      const go = (n) => (SV.pend || Promise.resolve()).then(() => new Promise(r => setTimeout(r, n ? 900 : 0))).then(() => svSync(true)).then(d => (!d || d.error === 'slow') && n < 3 && svOn() ? go(n + 1) : d);      /* 받는 중인 요청을 기다린 뒤 SKIP 요청, 실패하면 다시(최대 3번) */
-      return go(0).then(() => { const q2 = SV.q; if (!q2) return null; for (let k = R.sp || 0; k < q2.end; k++) if (q2.h.has(k)) { const m = k - (R.sp || 0); R.sp = k; saveR(); return m; } if (q2.bust && q2.end > (R.sp || 0)) { const m = q2.end - (R.sp || 0); R.sp = q2.end; saveR(); ENG.charge(m); } return null; }); }      /* 당첨 전에 돈이 바닥남: 서버가 확정한 꽝 회전만큼 빼고 파산 */
+    skip() { const q = SV.q, i = R.sp || 0; if (q) for (let k = i; k < q.end; k++) if (q.h.has(k)) { R.sp = k; R.ssp = (R.ssp || 0) + k - i; saveR(); return Promise.resolve(k - i); }
+      const go = (n) => (SV.pend || Promise.resolve()).then(() => new Promise(r => setTimeout(r, n ? 900 : 0))).then(() => svSync(true)).then(d => (!d || d.error === 'slow' || d.error === 'busy') && n < 3 && svOn() ? go(n + 1) : d);      /* 응답을 못 받고 다시 보내도 서버가 같은 당첨을 다시 줌(서버 고침) */      /* 받는 중인 요청을 기다린 뒤 SKIP 요청, 실패하면 다시(최대 3번) */
+      return go(0).then(() => { const q2 = SV.q; if (!q2) return null; for (let k = R.sp || 0; k < q2.end; k++) if (q2.h.has(k)) { const m = k - (R.sp || 0); R.sp = k; R.ssp = (R.ssp || 0) + m; saveR(); return m; } if (q2.bust && q2.end > (R.sp || 0)) { const m = q2.end - (R.sp || 0); R.sp = q2.end; R.ssp = (R.ssp || 0) + m; saveR(); ENG.charge(m); dayChk(); } return null; }); }      /* 당첨 전에 돈이 바닥남: 서버가 확정한 꽝 회전만큼 빼고 파산 */
   };
   Object.defineProperty(window, 'OSRC', { configurable: false, get: () => svOn() ? OS : null });
-  setTimeout(() => { const e = LS('oni2SvEnd'); if (e && e.rid) postJ('/end2', e).then(d => { if (d && (d.ok || d.error === 'ended' || d.error === 'run')) LS('oni2SvEnd', null); }); if (svOn()) svSync(); }, 1500);
+  setTimeout(() => { flushEnd(); if (svOn()) svSync(); }, 1500);
 
   /* ── 설정 창 (시작 / 진행 중) ── */
   function openSet() {
     const on = !!R.on; q('rSetIn').hidden = on; q('rSetOn').hidden = !on; quitArm = 0;
-    if (on) { q('rDayT').textContent = 'DAY ' + R.day + ' · 오늘 ' + nf(R.sp - R.dayS) + ' / ' + nf(DAYN) + '회전'; q('rNow').textContent = yen(funds()) + ' (' + pmk(funds() - R.fund0) + ')'; q('rGoalT').textContent = '최대 일격 ' + nf(R.ichi || 0) + '구슬 · ' + nf(R.sp) + '회전'; qPaint(q('rQuit'), 0); }
+    if (on) { q('rDayT').textContent = 'DAY ' + R.day + ' · 오늘 ' + nf(R.sp - R.dayS) + ' / ' + nf(DAYN) + '회전'; q('rNow').textContent = yen(funds()) + ' (' + pmk(funds() - R.fund0) + ')'; q('rGoalT').textContent = '최대 일격 ' + nf(R.ichi || 0) + '구슬 · ' + nf(spNow()) + '회전'; qPaint(q('rQuit'), 0); }
     NKE = !myNick(); if (!myNick()) q('rNick').value = rndNick(); paintNick(); q('rNickE').textContent = ''; q('rSet').hidden = false;
   }
   q('wReal').onclick = () => { q('wReal').blur(); if (R.on) openSet(); else openRank(); };
@@ -122,24 +140,26 @@ const RANK = (function () {
   function start() {
     if (!UI.started) { toast('먼저 액정을 눌러 시작해 주세요'); return; }
     if (ENG.busy) { toast('연출이 끝난 뒤에 시작해요'); return; }
-    R = { on: true, ch: true, sv: 1, fund0: FUND0, rate: RATE, day: 1, dayS: 0, dayN0: 0, inb: 0, out: 0, sp: 0, peak: 0, ichi: 0, g: [[0, 0]], days: [], lastOut: ENG.T.out, sn: snNow(), t0: Date.now() };
+    R = { on: true, ch: true, sv: 1, fund0: FUND0, rate: RATE, day: 1, dayS: 0, dayN0: 0, inb: 0, out: 0, sp: 0, ssp: 0, peak: 0, ichi: 0, g: [[0, 0]], days: [], lastOut: ENG.T.out, sn: snNow(), t0: Date.now() };
     saveR(); lock(); ENG.setChBalls(FUND0 / YEN); q('rSet').hidden = true; dayShow(1); SV.q = null; SV.got = 0; SV.seq = 0; startRun().then(() => svSync());      /* 기기 카운터: 100,000엔 = 25,000구슬 */
   }
   const myBest = () => Math.max(+(LS('oni2Best') || 0), (RD && RD.me && RD.me.cash) || 0), canCash = () => R.on && funds() - R.fund0 > myBest();
   let quitArm = 0;
+  const spNow = () => R.sv ? (R.ssp != null ? R.ssp : R.sp || 0) : R.sp || 0;      /* 최장 생존 = 서버가 세는 회전(통상 + RUSH, 서버 a.sp)과 같은 값(2026-12-05) */
   const myBestSp = () => { const m = RD && RD.me, sv = m && !(m.lts > 0 && m.lsp > 0 && m.lsp >= m.spins) ? m.spins || 0 : 0; return Math.max(+(LS('oni2BestSp') || 0), sv); };      /* 이번 판을 뺀 내 최장 생존 */
   const qPaint = (b, armed) => { const ok = canCash(); b.classList.toggle('give', !ok); b.classList.toggle('arm', !!armed); if (ok || !R.on) { b.textContent = armed ? '한 번 더 누르면 익절 · ' + pmk(funds() - R.fund0) : '익절하기'; return; }
-    let sub; if (RT === 'spins' && b.id === 'rRankQ') { const n = myBestSp() - (R.sp || 0) + 1; sub = n > 0 ? '기록 갱신까지 ' + nf(n) + '회' : '최장 생존 기록 경신 중'; } else sub = '기록 갱신까지 +' + nf(Math.max(1, Math.round(myBest() - (funds() - R.fund0)) + 1)) + '엔';
+    let sub; if (RT === 'spins' && b.id === 'rRankQ') { const n = myBestSp() - spNow() + 1; sub = n > 0 ? '기록 갱신까지 ' + nf(n) + '회' : '최장 생존 기록 경신 중'; } else sub = '기록 갱신까지 +' + nf(Math.max(1, Math.round(myBest() - (funds() - R.fund0)) + 1)) + '엔';
     b.innerHTML = (armed ? '한 번 더 누르면 포기' : '포기하기') + '<small class="qn">' + sub + '</small>'; };      /* 999 와 같음: 개인 최고 익절(최장 생존 탭은 회전 수)을 넘으려면 얼마가 더 필요한지 */
   const quitClick = b => { b.blur(); if (!R.on) return; if (!quitArm) { quitArm = 1; qPaint(b, 1); return; } if (ENG.busy) { b.textContent = '연출 뒤에 가능'; return; } quitArm = 0; q('rSet').hidden = true; q('rRank').hidden = true; finish('quit'); };
   q('rQuit').onclick = () => quitClick(q('rQuit')); q('rRankQ').onclick = () => quitClick(q('rRankQ'));
 
   /* ── 결과 ── */
-  function finish(kind) {
+  /* finish: kind = quit · lose · season · gone. a = 서버가 보낸 판 값(있으면 생존 회전은 그것) */
+  function finish(kind, a) {
     if (!R.on) return; const profit = Math.round(funds() - R.fund0), cash = kind === 'quit' && profit > 0 ? profit : 0;
-    const rec = { cash, prof: Math.max(0, Math.round(R.peak || 0)), ichi: Math.round(R.ichi || 0), spins: R.sp || 0 };
+    const rec = { cash, prof: Math.max(0, Math.round(R.peak || 0)), ichi: Math.round(R.ichi || 0), spins: a && a.sp != null ? a.sp : spNow() };
     if (cash > +(LS('oni2Best') || 0)) LS('oni2Best', cash); if (rec.spins > +(LS('oni2BestSp') || 0)) LS('oni2BestSp', rec.spins); if (rec.ichi > +(LS('oni2BestIc') || 0)) LS('oni2BestIc', rec.ichi);
-    if (R.sv && R.rid) svEnd(kind === 'quit');      /* 서버 지갑: 서버가 돌린 회차까지로 정산하고 판을 닫음(익절이면 그때의 수지가 최고 익절 기록) */
+    if (R.sv && R.rid && kind !== 'season') svEnd(kind === 'quit').then(d => { if (d && d.ok && d.a && d.a.sp != null) { if (d.a.sp > +(LS('oni2BestSp') || 0)) LS('oni2BestSp', d.a.sp); if (!R.on) q('rsS').textContent = nf(d.a.sp) + '회전'; } });      /* 서버 지갑: 서버가 돌린 회차까지로 정산하고 판을 닫음(익절이면 그때의 수지가 최고 익절 기록). 시즌 종료는 서버가 이미 닫음 */
     const last = Object.assign({}, R, { kind, profit, rec }); R = { on: false, last: { kind, profit, rec, t: Date.now() } }; saveR(); lock(); ENG.setChBalls(null); S.auto = false; UI.setAuto(-1);
     if (!last.sv) queue(rec);
     const t = q('rTitle'); t.textContent = kind === 'quit' ? (cash ? '익절 ' + pmk(profit) : '포기') : kind === 'season' ? '시즌 종료' : '파산'; t.className = cash ? 'win' : 'lose';
@@ -167,7 +187,7 @@ const RANK = (function () {
   /* 999 와 같은 목록: 서버 목록(최대 1분 전) + 내 최신 기록. 진행 중인 판 = 빨간 점(l), 최고 익절은 진행 중인 판도 함께 */
   const topOf = (d, k) => { let a = (d[k] || []).slice(); const v = d.me && d.me[k];
     if (k === 'cash') { a = a.filter(r => r.v > 0); if (!MYH || !d.me) return a; a = a.filter(r => r.h !== MYH); if (v > 0) a.push({ n: d.me.nick, v, h: MYH }); if (R.on && R.ch && funds() > R.fund0) a.push({ n: d.me.nick, v: Math.round(funds() - R.fund0), h: MYH, l: 1 }); a.sort((x, y) => y.v - x.v); return a.slice(0, 100); }
-    if (k === 'spins' && MYH && d.me && R.on && R.ch && R.sp > 0) { a = a.filter(r => r.h !== MYH); if (R.sp >= (v || 0)) a.push({ n: d.me.nick, v: R.sp, h: MYH, l: 1 }); else { a.push({ n: d.me.nick, v, h: MYH }); a.push({ n: d.me.nick, v: R.sp, h: MYH, l: 1, x: 1 }); } a.sort((x, y) => y.v - x.v); return a.slice(0, 100); }
+    if (k === 'spins' && MYH && d.me && R.on && R.ch && spNow() > 0) { const sp = spNow(); a = a.filter(r => r.h !== MYH); if (sp >= (v || 0)) a.push({ n: d.me.nick, v: sp, h: MYH, l: 1 }); else { a.push({ n: d.me.nick, v, h: MYH }); a.push({ n: d.me.nick, v: sp, h: MYH, l: 1, x: 1 }); } a.sort((x, y) => y.v - x.v); return a.slice(0, 100); }
     if (MYH && v > 0) { a = a.filter(r => r.h !== MYH); a.push({ n: d.me.nick, v, h: MYH }); a.sort((x, y) => y.v - x.v); a = a.slice(0, 100); } return a; };
   const myIdx = a => { const i = a.findIndex(r => r.h === MYH && r.l); return i >= 0 ? i : a.findIndex(r => r.h === MYH); };
   const myRank = (d, k) => { const i = myIdx(topOf(d, k)); return i >= 0 ? i + 1 : 0; };
@@ -196,11 +216,12 @@ const RANK = (function () {
   /* 시즌(매달, 한국 시간): 남은 시간 · 명예의 전당. 시즌이 바뀌면 진행 중인 판은 정리 */
   let TOFF = 0; const kNow = () => Date.now() + TOFF, snNow = () => { const d = new Date(kNow() + 9 * HOUR); return String(d.getUTCFullYear() % 100).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); }, snEnd = () => { const d = new Date(kNow() + 9 * HOUR); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - 9 * HOUR; };
   function cdPaint() { const t = Math.max(0, snEnd() - kNow()), p = n => String(n).padStart(2, '0'); q('rkCd').textContent = '시즌 ' + Math.floor(t / DAYMS) + '일 ' + p(Math.floor(t / HOUR) % 24) + ':' + p(Math.floor(t / 60000) % 60) + ':' + p(Math.floor(t / 1000) % 60); }
-  setInterval(() => { if (!q('rRank').hidden) cdPaint(); if (R.on && R.sn && R.sn !== snNow() && S.state === 'normal' && !S.busy) { toast('새 시즌이 시작돼 진행 중이던 판을 정리했어요'); finish('season'); } }, 1000);
+  setInterval(() => { if (!q('rRank').hidden) cdPaint(); if (R.on && R.sn && R.sn !== snNow() && S.state === 'normal' && !S.busy) { if (!R.sv) { toast('새 시즌이 시작돼 진행 중이던 판을 정리했어요'); finish('season'); } else if (Date.now() - (snChk || 0) > 15000) { snChk = Date.now(); svSync(); } } }, 1000);      /* 서버 지갑: 이 기기 시계로 끝내지 않고 서버에 물어 봄 — 서버가 시즌을 닫았으면 /draw 가 'ended · season' 으로 답해 그때 정리(2026-12-05) */
+  let snChk = 0;
   q('rkHof').onclick = () => { q('rkHof').blur(); q('rHof').hidden = false; const B = q('rHofB'); B.innerHTML = '<p class="hfE">불러오는 중…</p>';
     getJ('/hof').then(d => { if (!okGame(d) || !d.ok) { B.innerHTML = '<p class="hfE">' + (d && !okGame(d) ? '랭킹 서버가 아직 Oni2 를 지원하지 않아요.' : '명예의 전당을 불러오지 못했어요.') + '</p>'; return; }
       if (!d.seasons || !d.seasons.length) { B.innerHTML = '<p class="hfE">아직 끝난 시즌이 없어요.<br>이번 시즌 종목별 1~3위가<br>시즌이 끝나면 여기에 기록돼요.</p>'; return; }
-      const esc = s => String(s).replace(/[&<>]/g, ''); B.innerHTML = d.seasons.map(x => '<div class="hfS"><h4>' + esc(x.sn).replace('/', '년 ') + '월 시즌</h4>' + [['cash', '최고 익절'], ['spins', '최장 생존'], ['ichi', '최대 일격']].map(([k, t]) => '<div class="hfB"><i>' + t + '</i>' + ((x[k] || []).map(r => '<div class="hfR"><em>' + r.r + '</em><b>' + esc(r.n) + '</b></div>').join('') || '-') + '</div>').join('') + '</div>').join(''); })
+      const esc = s => String(s).replace(/[&<>]/g, ''); B.innerHTML = d.seasons.map(x => '<div class="hfS"><h4>' + esc(x.sn).replace('/', '년 ') + '월 시즌</h4>' + [['cash', '최고 익절'], ['spins', '최장 생존'], ['ichi', '최대 일격']].map(([k, t]) => '<div class="hfB"><i>' + t + '</i>' + ((x[k] || []).map(r => '<div class="hfR"><em>' + (+r.r || 0) + '</em><b>' + esc(r.n) + '</b></div>').join('') || '-') + '</div>').join('') + '</div>').join(''); })
       .catch(() => { B.innerHTML = '<p class="hfE">명예의 전당을 불러오지 못했어요.</p>'; }); };
   q('rHofX').onclick = () => { q('rHof').hidden = true; };
 

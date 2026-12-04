@@ -317,9 +317,11 @@ const UI = (function () {
       const paint = () => { bar.style.width = (total ? Math.min(100, got / total * 100) : 0) + '%'; txt.textContent = mb(got) + ' / ' + mb(total) + ' MB'; }; paint();
       const acs = new Set(); q('dlSkip').onclick = () => { stop = true; acs.forEach(a => a.abort()); done(); };
       const one = async ([f]) => { for (let k = 0; k < 3 && !stop; k++) { let mine = 0; const ac = new AbortController(); acs.add(ac);
-        try { const r = await fetch(abs(f), { cache: 'no-store', signal: ac.signal }); if (!r.ok || !r.body) throw 0; const [s1, s2] = r.body.tee(), put = cache.put(abs(f), new Response(s1, { headers: { 'Content-Type': 'video/mp4', 'X-Size': String(SZ[f] || +r.headers.get('content-length') || 0) } })), rd = s2.getReader();
+        try { const r = await fetch(abs(f), { cache: 'no-store', signal: ac.signal }); if (!r.ok || !r.body) throw 0; const exp = SZ[f] || +r.headers.get('content-length') || 0, [s1, s2] = r.body.tee(), put = cache.put(abs(f), new Response(s1, { headers: { 'Content-Type': 'video/mp4', 'X-Size': String(exp) } })), rd = s2.getReader();
           for (; ;) { const { done: d, value } = await rd.read(); if (d) break; mine += value.length; got += value.length; paint(); }
-          await put; acs.delete(ac); return; } catch (e) { acs.delete(ac); got -= mine; paint(); try { await cache.delete(abs(f)); } catch (_) { } if (!stop) await new Promise(r => setTimeout(r, 800)); } }
+          await put; if (exp && mine !== exp) throw 0;      /* 2026-12-05 고침: 받은 크기가 기대 크기와 다르면(끊김 등) 저장하지 않음 → 지우고 다시 받음. 같을 때만 남기므로 X-Size = 실제 크기 */
+          if (!exp) { const h = await cache.match(abs(f)), bl = h && await h.blob(); if (!bl || bl.size !== mine) throw 0; await cache.put(abs(f), new Response(bl, { headers: { 'Content-Type': 'video/mp4', 'X-Size': String(bl.size) } })); }      /* 크기를 미리 모를 때: 받은 그대로의 크기를 적어 다시 저장 */
+          acs.delete(ac); return; } catch (e) { acs.delete(ac); got -= mine; paint(); try { await cache.delete(abs(f)); } catch (_) { } if (!stop) await new Promise(r => setTimeout(r, 800)); } }
         if (!stop) fail++; };
       need.sort((a, b) => a[1] - b[1]); let i = 0; await Promise.all([0, 1].map(async () => { while (i < need.length && !stop) await one(need[i++]); }));
       if (stop) return;

@@ -96,7 +96,8 @@ const ENG = (function () {
   const tf = p => p.v.currentTime - (p.toff || 0), tset = (p, x) => { p.v.currentTime = x + (p.toff || 0); };      /* 파일 기준 시각(MSE 는 버퍼 시각 − off) */
   const S = { state: 'load', rot: 0, auto: false, force: false, spd: 1, mult: 1, chain: 0, rushPt: 0, left: ST, mode: null, busy: false, pendMode: null, fixMode: '' };
   /* 클립 하나(여러 조각일 수 있음)를 틂. 조각은 같은 원본에서 이어지는 내보낸 클립들 */
-  function play(clip, cb, label) {
+  let WANT = null;      /* 지금 틀려는 클립(MSE 시작은 비동기라 play_ 가 잠깐 비어 있음 — AUTO 가 통상 영상을 계속 다시 틀던 문제) */
+  function play(clip, cb, label) { WANT = clip;
     if (OVL && !(OVL === 'rush' && S.state === 'rush') && !/count|계수/i.test((label || '') + ' ' + (clip && clip.file || ''))) ovlClose();
     if (play_) ballFlush(play_);
     if (clip && clip.vibStart) vib(clip.vibStart);      /* petelgeus lv1 당첨: 시작 조금 앞에서 강한 진동 */
@@ -119,7 +120,7 @@ const ENG = (function () {
     try { if (await MX.ok(c.file) && my === tok) r = await MX.start(c.file, c.a || 0, c.b); } catch (e) { r = null; }
     if (my !== tok) return; if (!r) return playV(c, cb, label, my);
     const v = MX.v; v.muted = muted || !!c.mute; v.playbackRate = 1; v.dataset.key = c.file;
-    if (v.paused) { try { await v.play(); } catch (e) { if (my === tok) playV(c, cb, label, my); return; } }
+    if (v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); await Promise.race([pp, new Promise(r => setTimeout(r, 3000))]); } catch (e) { if (my === tok) playV(c, cb, label, my); return; } }      /* 데이터가 늦으면 play() 가 끝나지 않을 수 있음 → 3초 뒤엔 일단 진행(끝 판정이 돌게) */
     if (my !== tok) return;
     const ov = play_ ? play_.v : V[cur]; if (ov && ov !== v) { const oi = AV().indexOf(ov); if (!acSwitch(oi, 2)) ov.pause(); else setTimeout(() => { if (play_ && play_.v !== ov) ov.pause(); }, 140); }
     LASTF = c.file; play_ = { clip: c, cb, v, label, toff: r.off, be: Math.min(c.b, r.end - .15), tk: my }; if (HOOK.now) HOOK.now(label || '');      /* be: MSE 는 영상 끝에서 ended 가 안 됨 → 실제 끝 조금 앞을 끝으로 */
@@ -151,7 +152,7 @@ const ENG = (function () {
   }
   /* 다음 클립 미리 준비(999lite v.3 의 prepClip 방식): 지금 연출이 시작되고 0.8초 뒤, 쉬는 재생기에 다음 영상을 열고 시작 위치까지 찾아 둠
      → 넘어갈 때 영상을 새로 열고 찾느라 생기던 검은 틈·멈춤이 줄어듦. 앞 영상의 소리 겹침·대기 화면 페이드가 끝난 뒤에 함 */
-  function prepLater(clip) { setTimeout(() => prep(clip), 800); }
+  function prepLater(clip) { const sq = SEQ; setTimeout(() => { if (SEQ === sq && SEQ) prep(clip); }, 800); }      /* 0.8초 사이에 길이 바뀌었으면(PUSH·건너뛰기·꽝) 예약하지 않음 */
   function prep(clip) {
     try {
       if (!play_ || S.spd >= 20) return; const m = ONI2C.map(clip, EXP); if (!m || !m.parts.length) return; let p = m.parts[0]; const cu = TUNE[p.file] && TUNE[p.file].cut; const a = cu && cu[0] != null && p.a < cu[0] ? cu[0] : p.a;
@@ -168,7 +169,7 @@ const ENG = (function () {
     if (p.tk !== tok) return;      /* 이미 다른 재생을 시작함(새 클립을 받는 중): 끝·반복 처리를 하지 않음 — 반복 재시작이 진행 중인 재생을 취소하던 문제 */
     const pe = p.be != null ? p.be : p.clip.b;
     if (p.clip.loop && p.toff != null && !p.lq && pe - t < 3) { p.lq = 1; MX.queue(p.clip.file, p.clip.a || 0); }      /* MSE 반복: 끝나기 3초 전에 처음 부분을 이어 붙여 예약 → 이음매 없이 다시 */
-    if (p.toff != null && t >= pe - .5 && t < pe) { if (Math.abs(t - (p.st || -1)) < .001) { if (!p.stT) p.stT = performance.now(); else if (performance.now() - p.stT > 600) { p.stT = 0; if (p.clip.loop) { if (!p.lr) { p.lr = 1; play(p.clip.src, p.cb, p.label); } return; } return endClip(); } } else { p.st = t; p.stT = 0; } }      /* MSE: 끝 0.5초 안에서 0.6초 넘게 멈춤(마지막 조각을 못 받음) → 끝난 것으로 */
+    if (p.toff != null && t >= pe - .5 && t < pe && !p.fxPause) { if (Math.abs(t - (p.st || -1)) < .001) { if (!p.stT) p.stT = performance.now(); else if (performance.now() - p.stT > 600) { p.stT = 0; if (p.clip.loop) { if (!p.lr) { p.lr = 1; play(p.clip.src, p.cb, p.label); } return; } return endClip(); } } else { p.st = t; p.stT = 0; } }      /* MSE: 끝 0.5초 안에서 0.6초 넘게 멈춤(마지막 조각을 못 받음) → 끝난 것으로 */
     if (t >= pe || p.v.ended) { if (p.clip.loop) { if (p.toff != null) { if (p.lr) return; p.lr = 1; play(p.clip.src, p.cb, p.label); return; } p.v.currentTime = p.clip.a; p.v.play().catch(() => { }); } else endClip(); }
   }, 40);
   const seq = (list, done) => { const me = { list, i: 0 }; SEQ = me; const nx = () => { if (SEQ === me) SEQ.nx = nx; if (me.i >= list.length) { if (SEQ === me) SEQ = null; return done && done(); } const k = me.i++, [c, l] = list[k]; try { cuClip(c, k, list); } catch (e) { } play(c, nx, l); if (list[me.i]) prepLater(list[me.i][0]); }; me.nx = nx; nx(); };      /* SEQ = 지금 도는 길(커스텀 연출이 다음 클립·이어 틀기를 봄) */
@@ -186,7 +187,7 @@ const ENG = (function () {
   /* kind: 'count' = 계수 중(다음 RUSH 모드 예약) · 'rush' = RUSH 중 OK 버튼(고르면 지금 남은 횟수 그대로 그 모드 뼈대로) */
   function ovlOpen(kind) {
     const f = $('sel'); OVL = kind || 'count'; f.classList.add('port'); f.style.display = 'block'; f.src = 'rush_select.html?mute&portrait';
-    f.onload = () => { const w = f.contentWindow; if (!w || !w.RushSelect || !OVL) return; w.RushSelect.set(OVL === 'rush' ? S.mode : (S.pendMode || S.mode || 'oni')); w.addEventListener('rushselect', e => { const m = e.detail.mode; setTimeout(() => { if (!OVL) return; const k = OVL; ovlClose(); if (k === 'rush') { if (S.state === 'rush' && m !== S.mode && S.rushSwitch) S.rushSwitch(m); } else S.pendMode = m; msg('다음 RUSH: ' + MNAME[m], 1400); }, 350); }); };
+    f.onload = () => { const w = f.contentWindow; if (!w || !w.RushSelect || !OVL) return; w.RushSelect.set(OVL === 'rush' ? S.mode : (S.pendMode || S.mode || 'oni')); w.addEventListener('rushselect', e => { const m = e.detail.mode, k = OVL; setTimeout(() => { if (!k) return; if (OVL === k) ovlClose();      /* 350ms 사이에 계수가 끝나 창이 닫혀도 고른 모드는 남김 */ if (k === 'rush') { if (S.state === 'rush' && m !== S.mode && S.rushSwitch) S.rushSwitch(m); } else S.pendMode = m; msg('다음 RUSH: ' + MNAME[m], 1400); }, 350); }); };
   }
   function ovlClose() { const f = $('sel'); OVL = null; f.style.display = 'none'; f.classList.remove('port'); f.src = 'about:blank'; }
   function okPress() { if (selWin()) return push(); if (cuOk()) return true; if (S.state === 'rush' && !OVL) { ovlOpen('rush'); return true; } return false; }
@@ -261,12 +262,12 @@ const ENG = (function () {
   function hud() { $('hudR').textContent = ''; /* 사용자 요청: RUSH 중 우상단 카운트 글자 없음(남은 횟수는 뼈대 영상 속 숫자로 보임) */ if (HOOK.state) HOOK.state(S.state); }
   function msg(t) { if (t) console.log('[Oni2]', t); }      /* 사용자 요청: 화면에는 게임 영상 말고 아무 글도 띄우지 않음(기록만 콘솔에) */
   function set(st) { S.state = st; hud(); }
-  const vib = p => { try { if (navigator.vibrate && !document.body.classList.contains('novib')) navigator.vibrate(p); } catch (e) { } };
+  const vib = p => { try { if (navigator.vibrate && !document.body.classList.contains('novib') && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { } };      /* 한 번도 누르기 전엔 브라우저가 막고 오류를 냄 */
 
   /* ── 게임 흐름 ── 통상: 돌리는 동안은 통상 회전 영상, 8초 동안 안 돌리면 대기 화면으로 */
   /* 통상으로 돌아오면(RUSH 끝 · 꽝 · 당첨 뒤) 통상 회전 영상, 3초 동안 안 돌리면 0.5초 페이드로 대기 화면 */
   let lastSpin = 0, FADEQ = false, XF = null;
-  function showSpin(ms) { lastSpin = Date.now(); const my = lastSpin; if (!(play_ && play_.clip.src === F.normal)) play(F.normal, null, '통상 회전'); setTimeout(() => { if (lastSpin !== my) return; if (S.state === 'normal' && !S.busy && !S.auto && play_ && play_.clip.src === F.normal) { FADEQ = true; play(F.idle, null, '대기'); } }, ms || 8000); }
+  function showSpin(ms) { lastSpin = Date.now(); const my = lastSpin; if (!((play_ && play_.clip.src === F.normal) || WANT === F.normal)) play(F.normal, null, '통상 회전'); setTimeout(() => { if (lastSpin !== my) return; if (S.state === 'normal' && !S.busy && !S.auto && play_ && play_.clip.src === F.normal) { FADEQ = true; play(F.idle, null, '대기'); } }, ms || 8000); }
   function normal(first) { CTX = null; S.busy = false; S.chain = 0; S.rushSkip = S.rushSwitch = null; set('normal'); if (HOOK.seqEnd) HOOK.seqEnd(); if (first && !S.auto) play(F.idle, null, '대기'); else showSpin(S.auto ? 0 : 3000); if (S.auto) setTimeout(spin, 400 / Math.min(4, S.spd)); }
   function canSpin() { return !(HOOK.canSpin && !HOOK.canSpin()); }
   function spin() {
@@ -366,7 +367,7 @@ const ENG = (function () {
   function rushWin(hs, kind) {
     kind = kind || S.rk; S.rk = null; S.rp = null; const amtS = S.ramt; S.ramt = null;
     S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin'); vib([40, 30, 80]); const nx = rushDraw(), p = RZR.plan(S.mode, RND, { last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
-    if (!p.list.length) { S.skipEn = false; msg('RUSH 당첨 ' + p.kind, 1500); return setTimeout(() => { S.rushPt += p.amt; paid(p.amt, 'RUSH ' + p.kind); rush(p.restart, nx); }, 1500); }
+    if (!p.list.length) { S.skipEn = false; msg('RUSH 당첨 ' + p.kind, 1500); const tk0 = tok; return setTimeout(() => { if (tk0 !== tok || S.state !== 'rushwin') return; S.rushPt += p.amt; paid(p.amt, 'RUSH ' + p.kind); rush(p.restart, nx); }, 1500); }
     for (const c of p.list) if (/^petel\w*\s*lv1\b/i.test((c.name || '').trim())) c.vibStart = [300, 80, 300, 80, 500];      /* petelgeus lv1 은 당첨일 때만 휴대폰 진동(실기) — 꽝·가짜 선고지엔 없음 */
     let L = p.list.map(c => [c, 'RUSH ' + (p.restart ? 'Re:Start' : p.amt) + ': ' + c.name]), fin = () => { if (p.amt) { S.rushPt += p.amt; paid(p.amt, 'RUSH ' + S.mode + ' ' + p.amt); } else { BPEND = 0; T.hits++; save(); hud(); } rush(p.restart, nx); }, ci = p.list.findIndex(c => /count_/.test(c.file || ''));
     if (ci >= 0 && p.amt && S.rushPt <= 30000 && S.rushPt + p.amt > 30000) L[ci] = [F.ending, 'ending bonus (RUSH 출옥 30,000 초과)'];      /* liveending bonus: 이번 지급으로 30,000발을 넘을 때 그 계수 대신 (사용자 2026-12-05) */
@@ -387,7 +388,7 @@ const ENG = (function () {
   /* SKIP 버튼 · Space (999 와 같음): 모드 고르기 → 결정 / 버튼 구간 → PUSH / 그 밖 → 건너뛰기 */
   function pressSkip() { if (selWin()) return push(); if (FX.btn) return push(); if (btnTarget() != null) return push(); skip(); }
   function startAt(val) {
-    if (!val || S.state === 'load' || S.state === 'select') return; tok++; play_ = null; S.busy = true; msg(''); const [k, a, b] = val.split(':');
+    if (!val || S.state === 'load' || S.state === 'select') return; tok++; play_ = null; S.busy = true; msg(''); if (BPEND) { T.out += BPEND; BPEND = 0; } const [k, a, b] = val.split(':');      /* 계수 도중 끊으면 이미 더한 구슬은 그 지급으로 마감 */
     if (k === 'judge') win(null, 'judge'); else if (k === 'rezero') bonus('rezero'); else if (k === 'challenge') bonus('challenge'); else if (k === 'rushIntro') rushEntry();
     else if (k === 'rush') { S.mode = a; S.chain = 0; S.rushPt = 0; rush(); } else if (k === 'rwin') { S.mode = a; if (!S.chain) { S.chain = 1; S.rushPt = 0; } rushWin(0, b); } else if (k === 'gwin') win(); else if (k === 'glose') lose();
   }
@@ -502,7 +503,7 @@ const ENG = (function () {
     else if (k === 'rem') lamp();
     else if (k === 'ldrop') FX.ldrop = now;
     else if (k === 'mute') { if (p) { p.v.muted = true; setTimeout(() => { const q = play_; if (q && q.v === p.v) q.v.muted = muted || !!q.clip.mute; else p.v.muted = muted || !!p.clip.mute; }, 2500); } }
-    else if (k === 'pause') { if (p) { p.v.pause(); setTimeout(() => { if (play_ === p) p.v.play().catch(() => { }); }, 1500); } }
+    else if (k === 'pause') { if (p) { p.fxPause = 1; p.v.pause(); setTimeout(() => { p.fxPause = 0; p.st = -1; p.stT = 0; if (play_ === p) p.v.play().catch(() => { }); }, 1500); } }
     else FX[k] = now + (k === 'puru' ? 1800 : k === 'noise' ? 1200 : 2500);
   }
   function setCust(o) { if (o.r) Object.assign(CU.r, o.r); for (const k in o) if (k !== 'r') CU[k] = o[k]; cuSave(); }

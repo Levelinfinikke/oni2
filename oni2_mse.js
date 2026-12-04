@@ -10,7 +10,7 @@ window.ONI2MSE = (() => {
   if (!MSC || !MSC.isTypeSupported || !MSC.isTypeSupported(MIME) || !/^https?:$/.test(location.protocol) || /[?&]nomse/.test(location.search) || !pref) return M;
   M.on = true; const dir = () => (window.VBASE || '') + 'videos_mse265/', dbg = t => { M.log.push(t); if (M.log.length > 80) M.log.shift(); };
   const v = document.createElement('video'); v.id = 'vm'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.muted = true; M.v = v;
-  const AHEAD = 12, IX = {}, INIT = {}; let ms = null, sb = null, opened = null, ops = Promise.resolve(), cur = null, q = null, pid = 0, tailT = 0, lastInit = '', busy = false;
+  const AHEAD = 12, IX = {}, INIT = {}; let ms = null, sb = null, opened = null, ops = Promise.resolve(), cur = null, q = null, pid = 0, sid = 0, tailT = 0, lastInit = '', busy = false;
   const fail = e => { if (!M.on) return; M.on = false; dbg('MSE 끔: ' + (e && e.message || e)); console.warn('[Oni2] MSE 끔', e); if (M.onFail) M.onFail(); };
   const cname = f => String(f).split('/').pop().replace(/\.mp4$/, '');
   const open = () => opened || (opened = new Promise((res, rej) => {
@@ -21,15 +21,16 @@ window.ONI2MSE = (() => {
   v.addEventListener('error', () => fail('video error ' + (v.error && v.error.code)));
   /* 조각 목록: ffmpeg 가 만든 m3u8 (초기화 부분 · 조각별 위치와 길이) */
   /* 위치표 묶음(_index.json, 페이지마다 1번) — 없거나 그 영상이 빠져 있으면 영상별 .m3u8 */
-  let BIG = null; const big = () => BIG || (BIG = fetch(dir() + '_index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null));
-  const idx = n => IX[n] || (IX[n] = big().then(B => { const x = B && B[n]; if (!x) return B ? null : idx1(n);      /* 묶음이 있는데 없는 영상 = MSE 영상 없음(따로 묻지 않음) */ const seg = x[2].map(a => ({ t: a[0], d: a[1], l: a[2], o: a[3] })), e = seg[seg.length - 1]; return { init: [x[0], x[1]], seg, end: e.t + e.d }; }));
+  let BIG = null; const big = () => BIG || (BIG = fetch(dir() + '_index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : r.status === 404 ? null : Promise.reject(new Error('index ' + r.status))).catch(e => { setTimeout(() => { BIG = null; }, 2000); return undefined; }));      /* 받기 실패(망 끊김)는 기억하지 않고 2초 뒤 다시 */
+  const idx = n => IX[n] || (IX[n] = big().then(B => { if (B === undefined) { delete IX[n]; return null; } const x = B && B[n]; if (!x) return B ? null : idx1(n);      /* 묶음이 있는데 없는 영상 = MSE 영상 없음(따로 묻지 않음) */ const seg = x[2].map(a => ({ t: a[0], d: a[1], l: a[2], o: a[3] })), e = seg[seg.length - 1]; return { init: [x[0], x[1]], seg, end: e.t + e.d }; }));
   const idx1 = n => fetch(dir() + n + '.m3u8', { cache: 'no-cache' }).then(r => r.ok ? r.text() : null).then(tx => {
     if (!tx || tx.indexOf('#EXTM3U') < 0) return null; const init = /BYTERANGE="(\d+)@(\d+)"/.exec(tx); if (!init) return null; const seg = []; let t = 0, d = 0;
     for (const ln of tx.split(/\r?\n/)) { let m; if ((m = /^#EXTINF:([\d.]+)/.exec(ln))) d = +m[1]; else if ((m = /^#EXT-X-BYTERANGE:(\d+)@(\d+)/.exec(ln))) { seg.push({ t, d, l: +m[1], o: +m[2] }); t += d; } }
     return seg.length ? { init: [+init[2], +init[1]], seg, end: t } : null;
   }).catch(() => null);
   M.ok = async f => M.on && !!(await idx(cname(f)));
-  const bytes = async (n, o, l) => { const r = await fetch(dir() + n + '.mp4', { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) } }); if (!r.ok) throw new Error(n + ' ' + r.status); const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
+  const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4', { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) } }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
+    if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
   const op = f => ops = ops.then(f).catch(e => { if (e && e.name === 'QuotaExceededError') return; fail(e); });
   const sbDo = f => new Promise((res, rej) => { const ok = () => { off(); res(); }, er = () => { off(); rej(new Error('append')); }, off = () => { sb.removeEventListener('updateend', ok); sb.removeEventListener('error', er); };
     sb.addEventListener('updateend', ok); sb.addEventListener('error', er); try { f(); } catch (e) { off(); rej(e); } });
@@ -39,7 +40,7 @@ window.ONI2MSE = (() => {
   const rm = (a, b) => op(async () => { const e = Math.min(b, ms && isFinite(ms.duration) ? ms.duration : b); if (e - a > .001) await sbDo(() => sb.remove(a, e)); });
   /* 조각(piece): 파일 하나의 쓰는 구간. off = 버퍼 시각 - 파일 시각. join = 버퍼에서 시작하는 시각. 시작은 그 앞의 가장 가까운 키프레임 */
   const mk = (n, ix, fs, join) => { let kf = 0; for (const s of ix.seg) { if (s.t <= fs + .02) kf = s.t; else break; }
-    if (fs - kf > .02) { M.miss.push([n, +fs.toFixed(3), +kf.toFixed(3)]); dbg('시작점 ' + n + ' ' + fs.toFixed(2) + ' → 키프레임 ' + kf.toFixed(2)); }
+    if (fs - kf > .02) { M.miss.push([n, +fs.toFixed(3), +kf.toFixed(3)]); if (M.miss.length > 200) M.miss.shift(); dbg('시작점 ' + n + ' ' + fs.toFixed(2) + ' → 키프레임 ' + kf.toFixed(2)); }
     const P = { id: ++pid, n, ix, fs, kf, join, off: join - kf, end: Infinity, app: new Map() }; tailT = Math.max(tailT, P.off + ix.end); return P; };
   const fEnd = P => Math.min(P.end, P.off + P.ix.end);
   const coldJoin = () => Math.ceil(Math.max(tailT, v.currentTime || 0, bufEnd())) + 2;
@@ -56,13 +57,13 @@ window.ONI2MSE = (() => {
   const pump = async () => { if (busy || !M.on || !sb) return; busy = true; let did = false;
     try { const j = pick();
       if (j) { did = true; const { P, i0, i1 } = j, S = P.ix.seg, o = S[i0].o, l = S[i1].o + S[i1].l - o, now = performance.now(); for (let i = i0; i <= i1; i++) P.app.set(i, now);
-        const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]))) : null, data = await bytes(P.n, o, l), ib = ini && await ini;
+        const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]).catch(e => { delete INIT[P.n]; throw e; }))) : null, data = await bytes(P.n, o, l), ib = ini && await ini;
         await op(async () => { if (sb.updating) await sbDo(() => { }); sb.timestampOffset = P.off; sb.appendWindowEnd = Infinity; sb.appendWindowStart = Math.max(0, P.join - .001); sb.appendWindowEnd = fEnd(P) + .001;
           if (ib) { await sbDo(() => sb.appendBuffer(ib)); lastInit = P.n; }
           try { await sbDo(() => sb.appendBuffer(data)); } catch (e) { if (e.name !== 'QuotaExceededError') throw e; await sbDo(() => sb.remove(0, Math.max(.1, v.currentTime - 2))); await sbDo(() => sb.appendBuffer(data)); } }); }
       else { const t = v.currentTime; let b0 = 0; try { b0 = sb.buffered.length ? sb.buffered.start(0) : 0; } catch (e) { } if (b0 < t - 30) await rm(0, t - 20);
         if (!cur && q && !q.primed && v.paused && bufAt(q.off + q.fs) != null) { q.primed = true; try { v.currentTime = Math.min(q.off + q.fs + .15, bufAt(q.off + q.fs)); } catch (e) { } } } }
-    catch (e) { fail(e); } finally { busy = false; } if (did) setTimeout(pump, 0); };
+    catch (e) { if (e && e.net) { dbg('받기 실패(다시 시도) ' + e.message); } else fail(e); } finally { busy = false; } if (did) setTimeout(pump, 0); };      /* 받기 실패는 3초 뒤 그 조각을 다시 받음(MSE 를 끄지 않음) */
   setInterval(pump, 150);
   /* 멈춤 감시: 재생 중인데 0.9초 넘게 시각이 그대로면 → 데이터가 없으면 다시 받고, 있으면 살짝 다시 찾아가 깨움 */
   { let lt = -1, lm = 0, sk = 0, nudge = 0; setInterval(() => { if (!M.on || !cur) { lm = 0; return; } const now = performance.now(), t = v.currentTime;
@@ -77,15 +78,15 @@ window.ONI2MSE = (() => {
     const fs = Math.max(0, from || 0); if (q && q.n === n && Math.abs(q.fs - fs) < .02) return true; dropQ();
     q = mk(n, ix, fs, cur && isFinite(cur.end) ? cur.end : coldJoin()); pump(); return true; };
   /* 재생: 예약된 조각이면 그대로 흘러감(이음매 없음), 아니면 새 자리에 받아 찾아감. 돌려주는 off: 버퍼 시각 = off + 파일 시각 */
-  M.start = async (f, from, to) => { if (!M.on) return null; const n = cname(f), ix = await idx(n); if (!ix) return null; try { await open(); } catch (e) { return null; }
+  M.start = async (f, from, to) => { if (!M.on) return null; const me = ++sid, n = cname(f), ix = await idx(n); if (!ix || me !== sid) return null; try { await open(); } catch (e) { return null; } if (me !== sid) return null;      /* 더 새 start 가 있으면 이건 버림(늦게 위치를 옮겨 화면이 멈추던 문제) */
     const fs = Math.max(0, from || 0); let P = q && q.n === n && Math.abs(q.fs - fs) < .02 ? q : null;
     if (P) q = null; else { dropQ(); P = mk(n, ix, fs, coldJoin()); }
     P.end = Math.min(P.off + ix.end, P.off + (to != null ? to : ix.end)); tailT = Math.max(tailT, P.end);
     if (bufEnd() > P.end + .02 && P.end > v.currentTime) rm(P.end, 1e9);
     cur = P; const t0 = P.off + fs, ct = v.currentTime, flow = !v.paused && ct >= P.join - .35 && ct < P.join + .5;
     dbg(n + ' ' + (flow ? '이어짐' : '찾아감') + ' ' + (ct - P.join).toFixed(2)); const T0 = performance.now();
-    if (!flow) { const ok = await waitBuf(t0, 4000); if (!ok && !M.on) return null; const s0 = Math.min(t0 + .15, bufAt(t0) || t0);
-      if (Math.abs(v.currentTime - s0) > .01 || v.readyState < 3) await new Promise(r => { const k = setTimeout(r, 1500); v.addEventListener('seeked', () => { clearTimeout(k); r(); }, { once: true }); try { v.currentTime = s0; } catch (e) { clearTimeout(k); r(); } }); }
+    if (!flow) { const ok = await waitBuf(t0, 4000); if (me !== sid || cur !== P) return null; if (!ok && !M.on) return null; const s0 = Math.min(t0 + .15, bufAt(t0) || t0);
+      if (Math.abs(v.currentTime - s0) > .01 || v.readyState < 3) await new Promise(r => { const k = setTimeout(r, 1500); v.addEventListener('seeked', () => { clearTimeout(k); r(); }, { once: true }); try { v.currentTime = s0; } catch (e) { clearTimeout(k); r(); } }); if (me !== sid || cur !== P) return null; }
     pump(); return { off: P.off, end: P.end - P.off, flow, ms: Math.round(performance.now() - T0) }; };      /* end = 이 조각이 실제로 끝나는 파일 시각(영상 끝이 요청 끝보다 앞일 수 있음) */
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
   M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join }, t: v.currentTime, miss: M.miss.length });
