@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>/* 파일로 바로 열면(file://) 브라우저가 기기 그림·자료 읽기를 막아 화면이 깨짐 → 검사 서버(oni2_preview.bat, 8650)가 켜져 있으면 그리로 옮기고, 없으면 안내만 보여 줌 */
+if(location.protocol==='file:'){document.documentElement.style.background='#020203';const go=()=>location.replace('http://localhost:8650/');fetch('http://localhost:8650/version.txt',{mode:'no-cors',cache:'no-store'}).then(go).catch(()=>{});
+ addEventListener('DOMContentLoaded',()=>{document.body.innerHTML='<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#020203;color:#f3e4d6;font:15px/1.7 system-ui,sans-serif;text-align:center;z-index:99999"><div><b style="color:#ff9a3c;font-size:18px">Oni2 는 파일로 바로 열 수 없어요</b><br>ReZeroSim 폴더의 <b>oni2_preview.bat</b> 을 실행하면 자동으로 열려요.<br><small style="color:#b9967c">(이미 켜져 있으면 잠시 뒤 http://localhost:8650 으로 넘어가요)</small></div></div>';},{once:true});
+ throw new Error('file:// 로는 열 수 없음');}</script>
+<script>/* 시험용: ?rankapi=주소 로 랭킹 서버를 바꿈(로컬 Worker 확인용) */{const m=/[?&]rankapi=([^&]+)/.exec(location.search);if(m)window.ONI2_RANK_API=decodeURIComponent(m[1])}</script>
+<script>window.BUILD="oni2-202612050725"</script>
+<script>/* 영상 저장소 주소(비어 있으면 이 사이트의 videos/). 영상 태그에 videos/….mp4 를 넣으면 VBASE+VDIR 가 앞에 붙음 (나중에 R2 로 옮길 때 VBASE 만 채우면 됨) */
+window.VBASE="https://pub-8c9947559127422da866e6c25b1c8792.r2.dev/oni2/";window.VDIR="videos/";(function(){const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,"src");Object.defineProperty(HTMLMediaElement.prototype,"src",{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,typeof v==="string"&&/^videos\/[^\/]+\.mp4/.test(v)?(window.VBASE||"")+window.VDIR+v.slice(7):v)}})})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#020203">
+<title>Oni2</title>
+<meta name="application-name" content="Oni2"><meta name="apple-mobile-web-app-title" content="Oni2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="oni2.css">
+<script>(()=>{const D=document.documentElement,set=()=>{const c=D.classList.contains('lightm')?'#dedad1':'#020203';const m=document.querySelector('meta[name="theme-color"]');if(m&&m.content!==c)m.content=c};new MutationObserver(set).observe(D,{attributes:true,attributeFilter:['class']});
+ try{const q=JSON.parse(localStorage.getItem('oni2Qk')||'{}');if(q.light)D.classList.add('lightm')}catch(e){}})();</script>
+<script>/* 휴대폰을 거꾸로 들면(세로 반대) 화면을 180도 돌리고 좌표도 같이 뒤집음 (999 와 같음) */
+(()=>{const D=document.documentElement,on=()=>D.classList.contains('flip180');
+ const upd=()=>{let a=0;try{a=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:(typeof window.orientation==='number'?window.orientation:0);if(screen.orientation&&screen.orientation.type==='portrait-secondary')a=180}catch(e){}D.classList.toggle('flip180',matchMedia('(pointer:coarse)').matches&&Math.abs(a)===180)};
+ try{screen.orientation&&screen.orientation.addEventListener('change',upd)}catch(e){}addEventListener('orientationchange',upd);addEventListener('resize',upd);upd();
+ const fx=(P,k,ax)=>{try{const d=Object.getOwnPropertyDescriptor(P,k);if(!d||!d.get)return;Object.defineProperty(P,k,{configurable:true,enumerable:d.enumerable,get(){const v=d.get.call(this);return on()?(ax?innerHeight:innerWidth)-v:v}})}catch(e){}};
+ for(const P of [window.MouseEvent&&MouseEvent.prototype,window.Touch&&Touch.prototype])if(P){for(const k of ['clientX','pageX','x'])fx(P,k,0);for(const k of ['clientY','pageY','y'])fx(P,k,1)}
+ const gb=Element.prototype.getBoundingClientRect;Element.prototype.getBoundingClientRect=function(){const r=gb.call(this);return on()?new DOMRect(innerWidth-r.right,innerHeight-r.bottom,r.width,r.height):r};})();</script>
+</head>
+<body>
+<div id="layout"><div id="cab"><div id="view"><div id="machine">
+ <div id="lcdBox"><video id="va" playsinline preload="auto"></video><video id="vb" playsinline preload="auto"></video><iframe id="sel" title="RUSH 모드 고르기"></iframe></div>
+ <iframe id="mach" title="기기 화면" src="led_preview.html?sim"></iframe>
+ <div id="lcdUi"><div id="hudR"></div><div id="msg"></div>
+  <div id="start"><span>Re:ゼロ <i>鬼</i>がかり2</span><small>불러오는 중…</small></div></div>
+</div></div></div></div>
+
+<div id="wcol">
+<div class="wg" id="wA"><div class="hd" id="wAh" title="누르면 접기/펼치기 · 끌면 이동 · 두 번 누르면 원래 자리"><span>PLAY</span><i>◂</i></div><div class="bd">
+<button id="wAuto" title="누를 때마다: 자동 x1 → x5 → x10 → x50 → 끄기 (연출이 뜨면 1배 · 한 번 회전은 Enter / 액정 클릭)">AUTO OFF</button>
+<button id="wSkip" title="건너뛰기 / PUSH / 다음 당첨까지 (Space)">SKIP</button>
+<div id="wQk"><div id="qk">
+ <button id="qkS" title="소리 (M)"></button>
+ <button id="qkT" title="라이트 / 다크"></button>
+ <button id="qkV" title="진동 켜기 / 끄기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2"/></svg></button>
+</div></div>
+<button id="wCfg" title="RUSH 모드 · 확률 · 연출 바로 보기 · 녹화">설정</button>
+<label id="wRate" title="1,000엔(250구슬)으로 도는 횟수"><button type="button" id="rtM">−</button><span class="rv"><small>회전율</small><input id="inCost" type="number" min="5" max="60" value="17" autocomplete="off"></span><button type="button" id="rtP">+</button></label>
+<div class="hc"><button id="wView" title="화면: 전체 기기 → 액정 확대 → 최대 화면 (휠 · 두 손가락으로 확대, 끌어서 이동)">전체</button><button id="wHelp" title="조작법 (?)">?</button></div>
+<button id="wReal" class="wide" title="오니 챌린지: 100k 로 파산할 때까지"><span class="yi"><img class="cr" src="icons/mace.png" alt="" aria-hidden="true" style="object-fit:contain"></span><span id="wRealT">오니 챌린지</span></button>
+<div id="wB" class="wide"><div class="hd" id="wBh" title="기록 펼치기/접기"><span>RECORD</span><i>◂</i></div><div class="bd">
+<canvas id="wData" width="400" height="388"></canvas>
+<canvas id="gCv" width="400" height="200"></canvas>
+<div class="row2"><button id="wReset" title="기록 초기화 (두 번 누름)">기록 초기화</button><button id="wRankB" title="랭킹"><img src="icons/mace.png" alt="" aria-hidden="true" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:3px">랭킹</button></div>
+</div></div>
+</div></div>
+</div>
+
+<div id="mBar"><button id="mPlay" title="설정 · 기록 보이기/숨기기"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3.5" y="12.5" width="4.4" height="8" rx="1.2"/><rect x="9.8" y="7.5" width="4.4" height="13" rx="1.2"/><rect x="16.1" y="3.5" width="4.4" height="17" rx="1.2"/></svg></button><button id="mReal" title="오니 챌린지"><img src="icons/mace.png" alt="" aria-hidden="true" style="width:22px;height:22px;object-fit:contain;display:block;margin:auto"></button><button id="mAuto" title="자동"><svg viewBox="1.6 0 14.25 24" fill="currentColor" aria-hidden="true"><path d="M2 4.6v14.8a1.1 1.1 0 0 0 1.7.93l11.2-7.4a1.1 1.1 0 0 0 0-1.86L3.7 3.67A1.1 1.1 0 0 0 2 4.6z"/></svg><i id="mAutoX"></i></button><button id="m5Skip" title="5초 건너뛰기">5s</button><button id="mSkip" title="건너뛰기 / PUSH">SKIP</button></div>
+
+<div id="helpBox" hidden><div class="hb"><button id="helpX" title="닫기">✕</button><div class="tabs"><button data-t="0" class="on">조작법</button><button data-t="1">패치노트</button><button data-t="2">오니 챌린지</button><button data-t="3">영상이 안 나와요</button></div>
+<div class="pane" data-p="0">
+<table class="kb"><tr><td>SPACE</td><td>SKIP / PUSH (통상 대기 중엔 다음 당첨까지)</td></tr><tr><td>ENTER</td><td>한 번 회전</td></tr><tr><td>← / →</td><td>5초 SKIP · RUSH 모드 고르기에서 바꾸기</td></tr><tr><td>P</td><td>PUSH</td></tr><tr><td>A · M · R</td><td>AUTO · 소리 · 녹화</td></tr></table>
+<table><tr><td>기기 버튼</td><td>PUSH — 버튼 연출: 바로 다음 연출로 · 先バレ(빨강·무지개) 중: 裏ボタン(진동 = 찬스 업, 한 번 더 = 落ちブル) · 연타 구간: 마름모 램프 · 계수 중: 다음 RUSH 모드 바꾸기 · 모드 결정 · RUSH 중: ボタン先バレ / 切り裂き(커스텀)</td></tr><tr><td>기기 핸들</td><td>누르는 즉시 AUTO x1 → x5 → x10 → x50 → 끄기 (STOP = 끄기)</td></tr><tr><td>OK 버튼</td><td>길게 누르기: 철퇴 램프 白→青→緑→紫, 떼면 당첨일 때 렘 램프(25/50/75/99%) · mid 낙하 뒤: 렘 웃음(鬼がかり 기대) · 마지막 버튼: 一発告知 · battleSP 중: 헤소입상 특수 연출 · RUSH 중: 모드 바꾸기(남은 횟수 그대로)</td></tr><tr><td>TAKE 버튼</td><td>오니 챌린지 중 익절 창</td></tr><tr><td>카운터</td><td>보유 구슬</td></tr><tr><td>액정</td><td>누르면 한 번 회전 · 모드 고르기에선 왼쪽/오른쪽 = 돌리기, 가운데 = 결정</td></tr>
+<tr class="pm"><td>아래 막대</td><td>설정·기록 · 오니 챌린지 · ▶ AUTO · 5초 · SKIP</td></tr>
+<tr><td class="qkI">아이콘</td><td>소리(누르면 볼륨) · 다크/라이트 · 진동</td></tr>
+<tr><td>AUTO</td><td>x1 → x5 → x10 → x50 (x50 은 꽝 리치를 건너뜀)</td></tr>
+<tr><td>설정</td><td>RUSH 모드 고정 · 커스텀(통상 · RUSH, 한국어/일본어 표기) · 확률 배수 · 강제 당첨 · RUSH 직행 · 연출 바로 보기 · 녹화</td></tr>
+<tr class="ph"><td>화면</td><td>휠: 확대 · 확대했을 때 드래그: 시점 이동 · 두 번 클릭: 원래대로</td></tr><tr class="pm"><td>화면</td><td>두 손가락: 확대 · 확대했을 때 드래그: 시점 이동</td></tr></table>
+<h4>선고지 · 예고</h4><table><tr><td>先バレ</td><td>뽀큥 소리와 함께 버튼·하단 테두리가 빨강(신뢰도 약 40%) · 무지개 = 3000 濃厚 (RUSH: 빨강 = 大当り 濃厚, 무지개 = 6000)</td></tr><tr><td>落ちブル</td><td>버튼이 떨어지면 3000 濃厚 (RUSH: 6000 濃厚)</td></tr><tr><td>先読み</td><td>x1 도중 '딱딱' 소리 — 신뢰도는 모드·メリハリ에 따라 10~90%</td></tr><tr><td>プレミアム</td><td>프리미엄 사운드 = 3000 + RUSH 濃厚</td></tr><tr><td>レムぷる</td><td>V회전판 옆 미니 렘이 떨림(약 53%)</td></tr><tr><td>로고</td><td>리치 뒤 로고 전체 점등 = 찬스</td></tr><tr><td>違和感</td><td>램프 소등 · 화면 모노크롬/노이즈 · 소음 · 영상 멈춤 등 — 나오면 RUSH(통상) · 당첨(RUSH) 濃厚</td></tr></table></div>
+<div class="pane" data-p="1" hidden>
+<h4>Oni2 · 2차 (2026-12-05)</h4><ul><li><b>커스텀</b>: 통상 모드(ノーマル · 先バレ · 先読みチャンス · 先読み無し) + プレミア · メリハリ · 落ちブル, RUSH 先バレ · ボタン先バレ · 切り裂き · 落ちブル · 予告無し · 違和感. 설정 창에서 한국어/일본어로 볼 수 있어요</li><li><b>선고지</b>: 先バレ · 裏ボタン · 落ちブル · 先読み · プレミアム · レムぷる · 告知ランプ(OK 길게) · SP발전 렘 웃음 · 헤소입상 특수 연출 · 違和感</li><li><b>계수 영상 새로</b>: 1500 · 3000 · 6000 · hakugei 3000 · ending bonus (출옥 수만 맞으면 모드와 상관없이), 노래를 입힘</li><li>re:zero bonus → 계수(PUSH 로 모드 고르기, 기본 鬼がかり) → 바로 RUSH intro</li><li>RUSH 출옥이 30,000 을 넘는 당첨은 ending bonus</li><li>통상 당첨 비율 실기대로: 3000+RUSH 10% (change 777 승격 포함) · re:zero 45% · challenge 45%</li><li>battleSP 당첨은 마지막 버튼에서만 · 버튼 연출은 PUSH 로 바로 다음으로</li><li>버튼 LED 는 평소 꺼짐(입상 때 연보라) · 하단 테두리 실기처럼 덜 눈부시게 · 레버 즉시 반응 · 확대 안 하면 화면 고정</li><li>오니 챌린지 · 랭킹 아이콘 = 철퇴</li><li>안 쓰는 영상을 빼서 용량을 줄임</li><li><b>이어 붙이기 재생(MSE)</b>: 연출과 연출 사이에 끊김 없이 (999 와 같은 방식)</li><li>오니 챌린지: 결과를 서버가 정하는 치팅 방지 · 전용 랭킹 서버</li></ul>
+<h4>Oni2 · 첫 공개판</h4><ul><li>Re:ゼロ 鬼がかり2 실기 영상으로 만든 시뮬레이터</li><li>통상 1/349.9 · judge(re:zero bonus / challenge bonus) · RUSH 144회 4모드(鬼がかり · レム告知 · 脳が震える · ゼロか)</li><li>계수 중 PUSH 로 다음 RUSH 모드 바꾸기</li><li>실기 LED · 역물(로고) 낙하 · V회전판</li><li>999 v.3 와 같은 PLAY · RECORD 창, 오니 챌린지 · 랭킹</li><li>영상 미리 받기(오프라인 재생)</li></ul></div>
+<div class="pane" data-p="2" hidden>
+<ul><li>소지자금 100k(보유 구슬 25,000) · 회전율 14로 파산할 때까지.</li><li>기기의 TAKE 버튼 = 익절 창.</li><li>4,000회전마다 DAY 가 바뀌고, 하루 순증이 99,999구슬을 넘으면 그날은 컴플리트로 끝나요.</li><li>랭킹: 최고 익절 · 최대 일격 · 최장 생존. 기기마다 랭킹별 최고 기록 하나.</li><li>챌린지 중엔 확률 배수 · 강제 당첨 · RUSH 직행 · 연출 바로 보기를 쓸 수 없어요.</li><li>당첨 · RUSH 결과와 돈은 랭킹 서버가 정해요(구울 챌린지와 같은 치팅 방지). 새로고침해도 서버 기록으로 이어지고, 당첨 연출 도중 닫으면 그때까지 나온 만큼만 인정돼요.</li></ul></div>
+<div class="pane" data-p="3" hidden>
+<ul><li><b>크롬 최신판</b>으로 열어 주세요. 대부분 이것으로 해결돼요.</li><li>크롬 설정 → 시스템 → <b>「가능한 경우 그래픽 가속 사용」</b>을 켜고 크롬을 다시 시작해 주세요.</li><li>엣지는 Microsoft Store 의 <b>「HEVC 비디오 확장」</b>이 있어야 나오는 경우가 있어요.</li><li>파이어폭스 등 다른 브라우저, 아주 오래된 PC 에서는 영상 형식(H.265)을 재생하지 못할 수 있어요.</li><li>그래도 안 나오면 휴대폰으로 열어 보세요.</li></ul></div>
+</div></div>
+
+<div id="rCfg" class="rbox" hidden><div class="hb"><button class="rx" id="cfgX" title="닫기">✕</button><h3>설정</h3>
+<div class="row"><span>RUSH 모드</span><select id="selMode"><option value="">직접 고르기</option><option value="oni">鬼がかりRUSH</option><option value="rem">レム告知</option><option value="petelgeuse">脳が震えるRUSH</option><option value="emilia">ゼロかRUSH</option></select></div>
+<div class="row"><span>커스텀 표기</span><div class="seg"><button id="cuLang" title="커스텀 이름을 한국어 / 일본어로">한국어</button></div></div>
+<div class="row"><span>통상 커스텀 <small>모드</small></span><select id="cuMode"><option value="normal">ノーマル</option><option value="sakibare">先バレ</option><option value="sakiyomiChance">先読みチャンス</option><option value="sakiyomiNone">先読み無し</option></select></div>
+<div class="row"><span></span><div class="seg cuSeg" id="cuN"><button data-k="premium" title="プレミアム演出の出現率アップ">プレミア</button><button data-k="merihari" title="金色는 당첨만 · 빨강 계열 신뢰도 업">メリハリ</button><button data-k="ochiburu" title="落ちブル(버튼 낙하) 予告 출현율 업">落ちブル</button></div></div>
+<div class="row"><span>RUSH 커스텀</span><div class="seg cuSeg" id="cuR"><button data-k="sakibare" title="입상 때 先バレ = 大当り 濃厚">先バレ</button><button data-k="btnSakibare" title="PUSH 로 先バレ">ボタン先バレ</button><button data-k="kirisaki" title="PUSH → 切り裂き = 모든 연출 건너뛰고 6000">切り裂き</button><button data-k="ochiburu" title="落ちブル = 6000 濃厚">落ちブル</button><button data-k="nashi" title="가짜 선고지 없음 · 선고지가 나오면 6000">予告無し</button><button data-k="iwakan" title="위화감(램프 소등·화면 모노크롬/노이즈·미니 렘 떨림 등) 출현율 업 · 나오면 大当り">違和感</button></div></div>
+<div class="row cfgDev"><span>확률 배수 <small>실기 = ×1</small></span><div class="seg" id="segMult"><button data-v="1">×1</button><button data-v="2">×2</button><button data-v="5">×5</button><button data-v="10">×10</button></div></div>
+<div class="row cfgDev"><span>시험</span><div class="seg"><button id="bForce" title="다음 회전을 당첨으로">강제 당첨</button><button id="bRush">RUSH 직행</button></div></div>
+<div class="row cfgDev"><span>연출 바로 보기</span><select id="selStart" style="max-width:190px"></select></div>
+<div class="row cfgDev"><span></span><div class="seg"><button id="bStart">▶ 여기서 시작</button></div></div>
+<div class="row"><span>녹화 <small>화면 + 소리 (R)</small></span><div class="seg"><button id="bRec">⏺ 녹화</button></div></div>
+<p class="note" id="cfgNote"></p>
+<div class="btns"><button id="cfgOk" class="go">닫기</button></div></div></div>
+
+<div id="rSet" class="rbox" hidden><div class="hb"><button class="rx" id="rSetX" title="닫기">✕</button><h3>오니 챌린지</h3>
+<div id="rNk"><div class="row"><span>닉네임</span><div class="nk"><input id="rNick" maxlength="8" autocomplete="off" spellcheck="false" placeholder="닉네임"><button type="button" id="rNickB">저장</button></div></div><div class="err" id="rNickE"></div></div>
+<div id="rSetIn"><div class="big"><small>소지자금 · 회전율</small><b>100k · 14</b></div><p class="note">파산할 때까지 · 4,000회전마다 DAY · 하루 순증 99,999구슬이면 컴플리트</p>
+<div class="btns"><button id="rCancel">취소</button><button id="rStart" class="go">시작</button></div></div>
+<div id="rSetOn" hidden><div class="big"><small id="rDayT">DAY 1</small><b id="rNow">-</b><small id="rGoalT"></small></div>
+<div class="btns"><button id="rQuit">익절하기</button><button id="rBack" class="go">계속하기</button></div></div>
+<button type="button" class="rk" id="rRankB1">랭킹</button>
+</div></div>
+
+<div id="rRes" class="rbox" hidden><div class="hb"><button id="rClose" class="rx" title="닫기">✕</button><h3 id="rTitle"></h3>
+<div id="rStat"><div><small>익절</small><b id="rsC"></b><i id="rsCr"></i></div><div><small>최대 일격</small><b id="rsI"></b><i id="rsIr"></i></div><div><small>최장 생존</small><b id="rsS"></b><i id="rsSr"></i></div></div>
+<canvas id="rCv" width="1040" height="520"></canvas><ul id="rList"></ul>
+<div class="btns"><button type="button" id="rRankB3">랭킹</button><button id="rAgain" class="go">다시 도전</button></div></div></div>
+
+<div id="rRank" class="rbox" hidden><div class="hb"><button id="rRankX" class="rx" title="닫기">✕</button>
+<div class="rkHero"><img class="cr" src="icons/mace.png" alt="" aria-hidden="true" style="object-fit:contain"><h3>오니 랭킹</h3><p>이번 시즌 · 기기마다 랭킹별 최고 기록 하나</p></div>
+<div class="rkTi"><button id="rkCd" title="시즌 남은 시간">-</button><button id="rkHof" title="명예의 전당">명예의 전당</button></div>
+<div id="rRankT"><button data-v="cash" class="on">최고 익절</button><button data-v="ichi">최대 일격</button><button data-v="spins">최장 생존</button></div>
+<div id="rPod"></div><ul id="rRankL"></ul><div id="rMe"></div>
+<div class="btns"><button id="rRankGo" class="go">오니 챌린지 도전</button><button id="rRankQ" hidden>익절하기</button></div></div></div>
+
+<div id="rHof" class="rbox" hidden><div class="hb"><button id="rHofX" class="rx" title="닫기">✕</button><h3>명예의 전당</h3><div id="rHofB"></div></div></div>
+<div id="rToast"></div><div id="rDay"><b></b><div></div></div><div id="rMini"></div>
+
+<div id="dl"><h1><i>鬼</i> Oni2</h1><p id="dlMsg">게임 영상을 기기에 내려받는 중이에요.<br>한 번 받아 두면 다음부터는 바로 시작돼요.</p><div id="dlBar"><i></i></div><div id="dlTxt">준비 중…</div><button id="dlNow" class="go" style="display:none">⬇ 내려받기</button><button id="dlGo" class="go" style="display:none">▶ 시작</button><button id="dlSkip">받지 않고 바로 시작 (스트리밍)</button></div>
+
+<script src="data/marks.js"></script>
+<script src="rush_times.js"></script><script src="rush_bone_keys.js" onerror="window.RZBK={}"></script>
+<script src="graph.js"></script>
+<script src="rush.js"></script>
+<script src="oni2_core.js"></script>
+<script src="oni2_mse.js"></script>
+<script src="oni2_engine.js"></script>
+<script src="oni2_ui.js"></script>
+<script src="oni2_rank.js"></script>
+</body>
+</html>
