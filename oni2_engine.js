@@ -88,7 +88,8 @@ const ENG = (function () {
 
   /* ── 영상 재생기: <video> 2개를 번갈아 써서, 다음 것이 실제로 재생되기 시작한 뒤에 앞에 올림(컷 전환) ── */
   const V = [$('va'), $('vb')]; let cur = 0, tok = 0, play_ = null;
-  const MX = window.ONI2MSE || { on: false }; if (MX.on && MX.v) { MX.v.className = V[0].className; V[0].parentNode.appendChild(MX.v); MX.onFail = () => { console.warn('[Oni2] MSE 오류'); noMse('영상 재생에 문제가 생겼어요. 새로고침해 주세요.'); }; }
+  let MXE = 0, MPEND = null; const MX = window.ONI2MSE || { on: false };      /* MXE: MSE 를 다시 연 횟수(그 전에 시작한 재생은 버림) */
+   if (MX.on && MX.v) { MX.v.className = V[0].className; V[0].parentNode.appendChild(MX.v); MX.onFail = () => { console.warn('[Oni2] MSE 오류'); noMse('영상 재생에 문제가 생겼어요. 새로고침해 주세요.'); }; MX.onReset = () => { MXE++; const p = play_, pd = MPEND; MPEND = null; if (!p && pd && pd.my === tok) return playMSE(pd.c, pd.cb, pd.label, pd.my); if (!p || p.toff == null) return; if (p.clip.loop) play(p.clip.src, p.cb, p.label); else { const t = tf(p), c = p.clip; play_ = null; playPart(c.src || c, { file: c.file, a: Math.min(Math.max(c.a || 0, t), (c.b || t) - .3), b: c.b, off: c.off, ex: c.ex }, p.cb, p.label, p.tk); } }; }      /* MSE 를 다시 열었으면 지금 연출을 그 자리부터 다시 틂 */
   /* MSE265 를 못 쓰는 브라우저 · 오류: 안내 (배포판은 MSE 영상만 올림) */
   function noMse(t) { if (!/^https?:$/.test(location.protocol) || document.getElementById('noMse')) return; const d = document.createElement('div'); d.id = 'noMse'; d.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9999;max-width:86vw;padding:18px 20px;border-radius:14px;background:rgba(18,18,24,.92);color:#fff;font:600 14px/1.6 "Malgun Gothic",system-ui,sans-serif;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)'; d.innerHTML = t + '<br><small style="opacity:.7">크롬 · 엣지 · 사파리 최신판, 「그래픽 가속」 켜기 (조작법 → 영상이 안 나와요)</small>'; d.onclick = () => d.remove(); document.body.appendChild(d); }
   if (!MX.on && !/[?&]nomse/.test(location.search)) setTimeout(() => noMse('이 브라우저는 영상 재생 방식(H.265 이어 붙이기)을 지원하지 않아요.'), 1500);      /* 이어 붙이기 재생기(oni2_mse.js) */
@@ -116,14 +117,14 @@ const ENG = (function () {
   }
   /* MSE(이어 붙이기 재생)로 틀기 — 안 되면 두 화면 방식(playV) */
   async function playMSE(c, cb, label, my) {
-    const t0 = performance.now(); let r = null;
+    const t0 = performance.now(), ep = MXE; let r = null; MPEND = { c, cb, label, my };      /* 시작 중인 재생(MSE 를 다시 열면 이걸 다시 틂) */
     try { if (await MX.ok(c.file) && my === tok) r = await MX.start(c.file, c.a || 0, c.b); } catch (e) { r = null; }
-    if (my !== tok) return; if (!r) return playV(c, cb, label, my);
+    if (my !== tok || ep !== MXE) return; if (!r) return playV(c, cb, label, my);
     const v = MX.v; v.muted = muted || !!c.mute; v.playbackRate = 1; v.dataset.key = c.file;
     if (v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); await Promise.race([pp, new Promise(r => setTimeout(r, 3000))]); } catch (e) { if (my === tok) playV(c, cb, label, my); return; } }      /* 데이터가 늦으면 play() 가 끝나지 않을 수 있음 → 3초 뒤엔 일단 진행(끝 판정이 돌게) */
-    if (my !== tok) return;
+    if (my !== tok || ep !== MXE) return;
     const ov = play_ ? play_.v : V[cur]; if (ov && ov !== v) { const oi = AV().indexOf(ov); if (!acSwitch(oi, 2)) ov.pause(); else setTimeout(() => { if (play_ && play_.v !== ov) ov.pause(); }, 140); }
-    LASTF = c.file; play_ = { clip: c, cb, v, label, toff: r.off, be: Math.min(c.b, r.end - .15), tk: my }; if (HOOK.now) HOOK.now(label || '');      /* be: MSE 는 영상 끝에서 ended 가 안 됨 → 실제 끝 조금 앞을 끝으로 */
+    MPEND = null; LASTF = c.file; play_ = { clip: c, cb, v, label, toff: r.off, be: Math.min(c.b, r.end - .15), tk: my }; if (HOOK.now) HOOK.now(label || '');      /* be: MSE 는 영상 끝에서 ended 가 안 됨 → 실제 끝 조금 앞을 끝으로 */
     { const G = window.ONI2_GAP = window.ONI2_GAP || []; G.push({ ms: Math.round(performance.now() - t0), pre: r.flow, mse: 1, label: label || '' }); if (G.length > 200) G.shift(); }
   }
   function playV(c, cb, label, keepTok) {

@@ -10,15 +10,17 @@ window.ONI2MSE = (() => {
   if (!MSC || !MSC.isTypeSupported || !MSC.isTypeSupported(MIME) || !/^https?:$/.test(location.protocol) || /[?&]nomse/.test(location.search) || !pref) return M;
   M.on = true; const dir = () => (window.VBASE || '') + 'videos_mse265/', dbg = t => { M.log.push(t); if (M.log.length > 80) M.log.shift(); };
   const v = document.createElement('video'); v.id = 'vm'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.muted = true; M.v = v;
-  const AHEAD = 12, IX = {}, INIT = {}; let ms = null, sb = null, opened = null, ops = Promise.resolve(), cur = null, q = null, pid = 0, sid = 0, tailT = 0, lastInit = '', busy = false;
-  const fail = e => { if (!M.on) return; M.on = false; dbg('MSE 끔: ' + (e && e.message || e)); console.warn('[Oni2] MSE 끔', e); if (M.onFail) M.onFail(); };
+  const AHEAD = 12, IX = {}, INIT = {}; let ms = null, sb = null, opened = null, ops = Promise.resolve(), cur = null, q = null, pid = 0, sid = 0, gen = 0, tailT = 0, lastInit = '', busy = false;
+  let resets = 0; const reset = () => { try { if (ms && ms.readyState === 'open') ms.endOfStream(); } catch (e) { } opened = null; sb = null; ms = null; cur = null; q = null; lastInit = ''; tailT = 0; ops = Promise.resolve(); sid++; gen++; busy = false;      /* 옛 버퍼에 걸려 끝나지 않는 받기·붙이기는 버림 */ try { v.removeAttribute('src'); v.load(); } catch (e) { } };
+  /* 버퍼·디코드 오류: 배포판은 MSE 영상뿐이라 끄면 게임이 멈춤 → 3번까지는 재생기를 새로 열고 엔진이 지금 연출을 이어 가게 함 (2026-12-05) */
+  const fail = e => { if (!M.on) return; if (sb && resets < 3) { resets++; dbg('MSE 다시 열기(' + resets + '): ' + (e && e.message || e)); console.warn('[Oni2] MSE 다시 열기', e); reset(); if (M.onReset) setTimeout(M.onReset, 0); return; } M.on = false; dbg('MSE 끔: ' + (e && e.message || e)); console.warn('[Oni2] MSE 끔', e); if (M.onFail) M.onFail(); };
   const cname = f => String(f).split('/').pop().replace(/\.mp4$/, '');
   const open = () => opened || (opened = new Promise((res, rej) => {
     ms = new MSC(); if (window.ManagedMediaSource && ms instanceof window.ManagedMediaSource) v.disableRemotePlayback = true; v.src = URL.createObjectURL(ms);
-    ms.addEventListener('sourceopen', () => { try { sb = ms.addSourceBuffer(MIME); sb.mode = 'segments'; sb.addEventListener('error', () => fail('sourcebuffer error')); res(); } catch (e) { fail(e); rej(e); } }, { once: true });
+    ms.addEventListener('sourceopen', () => { try { const b0 = sb = ms.addSourceBuffer(MIME); sb.mode = 'segments'; sb.addEventListener('error', () => { if (sb === b0) fail('sourcebuffer error'); }); res(); } catch (e) { fail(e); rej(e); } }, { once: true });
     setTimeout(() => { if (!sb) { fail('sourceopen timeout'); rej(new Error('sourceopen')); } }, 5000);
   }));
-  v.addEventListener('error', () => fail('video error ' + (v.error && v.error.code)));
+  v.addEventListener('error', () => { if (v.getAttribute('src')) fail('video error ' + (v.error && v.error.code)); });
   /* 조각 목록: ffmpeg 가 만든 m3u8 (초기화 부분 · 조각별 위치와 길이) */
   /* 위치표 묶음(_index.json, 페이지마다 1번) — 없거나 그 영상이 빠져 있으면 영상별 .m3u8 */
   let BIG = null; const big = () => BIG || (BIG = fetch(dir() + '_index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : r.status === 404 ? null : Promise.reject(new Error('index ' + r.status))).catch(e => { setTimeout(() => { BIG = null; }, 2000); return undefined; }));      /* 받기 실패(망 끊김)는 기억하지 않고 2초 뒤 다시 */
@@ -31,7 +33,7 @@ window.ONI2MSE = (() => {
   M.ok = async f => M.on && !!(await idx(cname(f)));
   const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4', { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) } }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
-  const op = f => ops = ops.then(f).catch(e => { if (e && e.name === 'QuotaExceededError') return; fail(e); });
+  const op = f => { const g0 = gen; return ops = ops.then(f).catch(e => { if (g0 !== gen || (e && e.name === 'QuotaExceededError')) return; fail(e); }); };
   const sbDo = f => new Promise((res, rej) => { const ok = () => { off(); res(); }, er = () => { off(); rej(new Error('append')); }, off = () => { sb.removeEventListener('updateend', ok); sb.removeEventListener('error', er); };
     sb.addEventListener('updateend', ok); sb.addEventListener('error', er); try { f(); } catch (e) { off(); rej(e); } });
   const isBuf = x => { try { const b = sb.buffered; for (let i = 0; i < b.length; i++) if (x >= b.start(i) && x < b.end(i)) return true; } catch (e) { } return false; };
@@ -54,16 +56,16 @@ window.ONI2MSE = (() => {
     if (cur) { const a = Math.max(t, cur.join); if ((j = need(cur, a, Math.min(fEnd(cur), a + AHEAD), isBuf(a + .02) ? 6 : 2))) return j; if ((j = need(cur, fEnd(cur) - 2.6, fEnd(cur)))) return j; }
     if (q) { const lead = cur ? Math.max(3, AHEAD - Math.max(0, fEnd(cur) - t)) : 3; if ((j = need(q, q.join, Math.min(fEnd(q), q.join + lead), isBuf(q.join + .02) ? 6 : 2))) return j; }
     return null; };
-  const pump = async () => { if (busy || !M.on || !sb) return; busy = true; let did = false;
+  const pump = async () => { if (busy || !M.on || !sb) return; busy = true; let did = false; const g = gen;
     try { const j = pick();
       if (j) { did = true; const { P, i0, i1 } = j, S = P.ix.seg, o = S[i0].o, l = S[i1].o + S[i1].l - o, now = performance.now(); for (let i = i0; i <= i1; i++) P.app.set(i, now);
         const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]).catch(e => { delete INIT[P.n]; throw e; }))) : null, data = await bytes(P.n, o, l), ib = ini && await ini;
-        await op(async () => { if (sb.updating) await sbDo(() => { }); sb.timestampOffset = P.off; sb.appendWindowEnd = Infinity; sb.appendWindowStart = Math.max(0, P.join - .001); sb.appendWindowEnd = fEnd(P) + .001;
+        if (g !== gen) return; await op(async () => { if (g !== gen) return; if (sb.updating) await sbDo(() => { }); sb.timestampOffset = P.off; sb.appendWindowEnd = Infinity; sb.appendWindowStart = Math.max(0, P.join - .001); sb.appendWindowEnd = fEnd(P) + .001;
           if (ib) { await sbDo(() => sb.appendBuffer(ib)); lastInit = P.n; }
           try { await sbDo(() => sb.appendBuffer(data)); } catch (e) { if (e.name !== 'QuotaExceededError') throw e; await sbDo(() => sb.remove(0, Math.max(.1, v.currentTime - 2))); await sbDo(() => sb.appendBuffer(data)); } }); }
       else { const t = v.currentTime; let b0 = 0; try { b0 = sb.buffered.length ? sb.buffered.start(0) : 0; } catch (e) { } if (b0 < t - 30) await rm(0, t - 20);
         if (!cur && q && !q.primed && v.paused && bufAt(q.off + q.fs) != null) { q.primed = true; try { v.currentTime = Math.min(q.off + q.fs + .15, bufAt(q.off + q.fs)); } catch (e) { } } } }
-    catch (e) { if (e && e.net) { dbg('받기 실패(다시 시도) ' + e.message); } else fail(e); } finally { busy = false; } if (did) setTimeout(pump, 0); };      /* 받기 실패는 3초 뒤 그 조각을 다시 받음(MSE 를 끄지 않음) */
+    catch (e) { if (g !== gen) { } else if (e && e.net) { dbg('받기 실패(다시 시도) ' + e.message); } else fail(e); } finally { if (g === gen) busy = false; } if (did && g === gen) setTimeout(pump, 0); };      /* 받기 실패는 3초 뒤 그 조각을 다시 받음(MSE 를 끄지 않음) */
   setInterval(pump, 150);
   /* 멈춤 감시: 재생 중인데 0.9초 넘게 시각이 그대로면 → 데이터가 없으면 다시 받고, 있으면 살짝 다시 찾아가 깨움 */
   { let lt = -1, lm = 0, sk = 0, nudge = 0; setInterval(() => { if (!M.on || !cur) { lm = 0; return; } const now = performance.now(), t = v.currentTime;
