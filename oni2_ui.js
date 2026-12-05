@@ -241,11 +241,36 @@ const UI = (function () {
   document.querySelectorAll('#rCfg .cuT button').forEach(b => b.onclick = () => { b.blur(); const sg = b.parentNode, v = b.dataset.v === '1', k = sg.dataset.k; const XG = ['sakibare', 'btnSakibare', 'iwakan', 'nashi'], o = { [k]: v }; if (sg.dataset.g === 'R' && v && XG.includes(k)) for (const x of XG) if (x !== k) o[x] = false; ENG.setCust(sg.dataset.g === 'R' ? { r: o } : o); paintCust(); });      /* 묶음(.xg) 안은 하나만 켬 — 하나를 켜면 나머지는 꺼짐 */
   paintCust();
   q('wCfg').onclick = () => { q('wCfg').blur(); openCfg(); }; q('cfgX').onclick = q('cfgOk').onclick = () => { q('rCfg').hidden = true; };
-  /* ── 휴대폰 아래 막대 ── */
-  if (mob) B.classList.add('mHide');
+  /* ── 휴대폰 아래 막대(999lite 최신판과 같음, 2026-12-06): 위젯 묶음(wcol)을 막대 안으로 옮겨 말풍선처럼 염 — 설정(PLAY) · 통계(숫자 기록) · 그래프 중 하나만.
+     접기 버튼 3단계(전부 → 설정 묶음 접힘 → 전부 접힘). 통계 · 그래프 창을 끌면 작게 꺼내짐. 화면을 확대해도 보이는 화면 오른쪽 아래에 같은 크기 ── */
   const tap = (id, f) => q(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); });
-  tap('mPlay', () => { B.classList.toggle('mHide'); q('mPlay').classList.toggle('on', !B.classList.contains('mHide')); redraw(); });
-  tap('mAuto', () => q('wAuto').click()); tap('mSkip', () => { if (started) ENG.pressSkip(); }); tap('m5Skip', () => { if (started) ENG.seek5(); }); tap('mReal', () => q('wReal').click());
+  tap('mSkip', () => { if (started) ENG.pressSkip(); }); tap('m5Skip', () => { if (started) ENG.seek5(); });
+  if (mob) {
+    const bar = q('mBar'), wc = q('wcol'), MG = 6; fold.a = false; fold.b = false; setFold(); bar.appendChild(wc);
+    const place = () => { const vv = window.visualViewport, k = vv ? 1 / vv.scale : 1, w = vv ? vv.width : innerWidth, h = vv ? vv.height : innerHeight, ox = vv ? vv.offsetLeft : 0, oy = vv ? vv.offsetTop : 0, vt = w > h, mi = q('mIn');
+      bar.classList.toggle('vert', vt); bar.style.setProperty('--bw', mi.offsetWidth + 'px'); bar.style.setProperty('--bh', mi.offsetHeight + 'px');
+      wc.style.setProperty('max-height', Math.max(140, vt ? h / k - 2 * MG : h / k - mi.offsetHeight - 8 - 2 * MG) + 'px', 'important');
+      bar.style.transform = `translate(${(ox + w - MG * k).toFixed(1)}px,${(oy + h - MG * k).toFixed(1)}px) scale(${k.toFixed(4)})`; };
+    place(); addEventListener('resize', place); if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); }
+    const mv = { w: '', f: Math.min(2, +(LS('oni2Bar3') || 0)) };
+    const content = w => { B.classList.toggle('mA0', w !== 'a'); B.classList.toggle('mB0', w !== 'b' && w !== 'c'); B.classList.toggle('mBc', w === 'c'); B.classList.toggle('mBg', w === 'b'); };
+    const origin = w => { const bt = q({ a: 'mPlay', b: 'mRec', c: 'mStat' }[w]), br = bt.getBoundingClientRect(), ar = bar.getBoundingClientRect(), k = window.visualViewport ? 1 / visualViewport.scale : 1, W = wc.offsetWidth, H = wc.offsetHeight, vt = bar.classList.contains('vert'), mi = q('mIn'), bw = mi.offsetWidth, bh = mi.offsetHeight, G = 8, dx = (br.left + br.width / 2 - ar.left) / k, dy = (br.top + br.height / 2 - ar.top) / k; wc.style.transformOrigin = (vt ? W + G + bw + dx : W + dx).toFixed(1) + 'px ' + (vt ? H + dy : H + G + bh + dy).toFixed(1) + 'px'; };
+    const paintB = () => { q('mPlay').classList.toggle('on', mv.w === 'a'); q('mRec').classList.toggle('on', mv.w === 'b'); q('mStat').classList.toggle('on', mv.w === 'c'); bar.classList.toggle('fold', mv.f === 2); bar.classList.toggle('half', mv.f === 1); };
+    let tm = 0; const show = w => { clearTimeout(tm); if (w !== 'a') try { if (window.mFloatIs(w)) window.mFloat(w, false); } catch (_) { }
+      const cur = mv.w, go = () => { content(w); place(); origin(w); void wc.offsetWidth; wc.classList.add('open'); mv.w = w; paintB(); if (w !== 'a') try { draw(); gDraw(); } catch (_) { } };
+      if (cur === w) { origin(w); wc.classList.remove('open'); mv.w = ''; paintB(); return; } if (cur) { origin(cur); wc.classList.remove('open'); mv.w = ''; paintB(); tm = setTimeout(go, 190); } else go(); };
+    /* 통계 · 그래프 창을 끌면 창은 닫히고 작은 위젯이 손가락을 따라 나옴. 막대의 그 버튼을 다시 누르면 작은 위젯은 들어가고 창이 열림 */
+    let dg = null; const fl = k => q(k === 'c' ? 'sFloat' : 'gFloat');
+    wc.addEventListener('pointerdown', e => { if (mv.w !== 'b' && mv.w !== 'c') return; if (e.target.closest && e.target.closest('button')) return; dg = { x: e.clientX, y: e.clientY, w: mv.w, id: e.pointerId, on: false }; }, true);
+    addEventListener('pointermove', e => { if (!dg || e.pointerId !== dg.id) return; if (!dg.on) { if (Math.hypot(e.clientX - dg.x, e.clientY - dg.y) < 12) return; dg.on = true; try { window.mFloat(dg.w, true); } catch (_) { } const f = fl(dg.w); f.classList.add('pop'); origin(dg.w); wc.classList.remove('open'); mv.w = ''; paintB(); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('pop'))); }
+      e.preventDefault(); const f = fl(dg.w), x = Math.max(0, Math.min(innerWidth - f.offsetWidth, e.clientX - f.offsetWidth / 2)), y = Math.max(0, Math.min(innerHeight - f.offsetHeight, e.clientY - f.offsetHeight / 2)); f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.right = 'auto'; dg.p = [x, y]; }, { passive: false });
+    const dEnd = e => { if (!dg || (e && e.pointerId !== dg.id)) return; if (dg.on && dg.p) LS(dg.w === 'c' ? 'oni2SFp' : 'oni2GFp', dg.p); dg = null; }; addEventListener('pointerup', dEnd); addEventListener('pointercancel', dEnd);
+    tap('mPlay', () => show('a')); tap('mRec', () => show('b')); tap('mStat', () => show('c'));
+    tap('mFold', () => { mv.f = mv.f === 0 ? 1 : mv.f === 1 ? 2 : 0; if (mv.f && mv.w) { origin(mv.w); wc.classList.remove('open'); mv.w = ''; } paintB(); LS('oni2Bar3', mv.f); });
+    let lastA = ''; const syncA = () => { const m = /x(\d+)/.exec(q('wAuto').textContent || ''), t = m ? 'x' + m[1] : ''; if (t === lastA) return; lastA = t; q('mAuto').classList.toggle('sel', !!t); q('mAutoX').textContent = t; }; setInterval(syncA, 250);
+    tap('mAuto', () => { q('wAuto').click(); syncA(); }); tap('mReal', () => q('wReal').click()); setInterval(() => { const r = q('wReal'); q('mReal').classList.toggle('sel', !!(r && r.classList.contains('act'))); }, 400);
+    setTimeout(() => { const a = q('wA'); a.classList.remove('free'); a.style.left = a.style.top = ''; syncA(); place(); }, 0); content('a'); paintB();
+  } else { tap('mAuto', () => q('wAuto').click()); tap('mReal', () => q('wReal').click()); tap('mPlay', () => { }); tap('mRec', () => { }); tap('mStat', () => { }); tap('mFold', () => { }); }
 
   /* ── 다크 모드의 기기 둘레 빛: 당첨·RUSH 중엔 더 밝게 ── */
   /* PC(2026-12-05, 999 처럼): 번짐 색이 기기 테두리 LED 의 지금 색·밝기를 따라감. 휴대폰은 부하 때문에 예전처럼 고정 색 */
@@ -284,6 +309,7 @@ const UI = (function () {
       const cu = g[g.length - 1][1], tx = (t, X0, Y0, al, col) => { x.font = '700 21px "Malgun Gothic",system-ui,sans-serif'; x.textAlign = al; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText(t, X0, Y0); x.fillStyle = col; x.fillText(t, X0, Y0); };
       tx((cu > 0 ? '+' : '') + Math.round(cu).toLocaleString(), 8, 24, 'left', cu >= 0 ? '#ffd27a' : '#7fc4ff'); tx(n(S.rot) + ' / ' + n(T.tot), W - 8, H - 9, 'right', '#fff'); };
     const up = () => { sb.textContent = SF ? '통계 넣기' : '통계 꺼내기'; gb.textContent = GF ? '그래프 넣기' : '그래프 꺼내기'; sb.classList.toggle('on', SF); gb.classList.toggle('on', GF); sf.classList.toggle('on', SF); gf.classList.toggle('on', GF); paintS(); paintG(); };
+    window.mFloat = (k, on) => { if ((k === 'c' ? SF : GF) !== !!on) (k === 'c' ? sb : gb).onclick(); }; window.mFloatIs = k => k === 'c' ? SF : GF;      /* 막대의 끌어서 꺼내기가 부름(버튼은 숨김, 999 최신판과 같음) */
     sb.onclick = () => { sb.blur(); SF = !SF; LS('oni2SF', SF ? 1 : 0); up(); }; gb.onclick = () => { gb.blur(); GF = !GF; LS('oni2GF', GF ? 1 : 0); up(); }; setInterval(() => { paintS(); paintG(); }, 500); up();
     for (const [el, key] of [[sf, 'oni2SFp'], [gf, 'oni2GFp']]) {      /* 끌어서 옮김(자리 기억) */
       const put = (x, y) => { x = Math.max(0, Math.min(innerWidth - el.offsetWidth, x)); y = Math.max(0, Math.min(innerHeight - el.offsetHeight, y)); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.right = 'auto'; return [x, y]; };

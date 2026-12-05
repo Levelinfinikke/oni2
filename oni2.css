@@ -161,18 +161,46 @@ body.bOff #wB .bd{display:none}
 #dl button{height:38px;padding:0 18px;border:0;border-radius:10px;font:700 13px inherit;font-family:inherit;background:rgba(255,255,255,.12);color:rgba(255,255,255,.92);cursor:pointer}
 #dl button.go{background:var(--orT2);color:#fff;letter-spacing:.12em;font-size:15px;height:46px;padding:0 34px}
 /* 휴대폰: 아래 막대(설정 · 기록 · AUTO · SKIP) */
-#mBar{display:none;position:fixed;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:130;gap:4px;padding:4px;border-radius:11px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-#mBar button{display:flex;align-items:center;justify-content:center;gap:3px;min-width:38px;height:30px;padding:0 8px;border:0;border-radius:7px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.92);font:800 11px/1 "Noto Sans KR",system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
-#mBar button svg{height:14px;width:auto}
-#mBar button.on{background:var(--orT2);color:#fff}
-#mAutoX{font:800 9px/1 system-ui;font-style:normal;color:var(--or2)}#mAutoX:empty{display:none}
-@media (max-width:760px),(pointer:coarse){
- #mBar{display:flex}
- #wcol{left:4px;top:calc(4px + env(safe-area-inset-top));width:200px;max-height:calc(100vh - 60px)}
+/* 휴대폰 아래 막대(999lite 최신판과 같은 구조, 2026-12-06): 접기 · [설정 · 통계 · 그래프] · 오니 챌린지 · AUTO · 5초 · SKIP. 위젯 묶음은 막대 위에 말풍선처럼 열림 */
+#mBar{display:none;position:fixed;left:0;top:0;width:0;height:0;z-index:130;transform-origin:0 0;will-change:transform}
+#mIn{position:absolute;right:0;bottom:0;display:flex;gap:4px;padding:4px;flex-direction:row;align-items:stretch;background:rgba(0,0,0,.5);border:0;border-radius:11px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#mBar.vert #mIn{flex-direction:column}
+#mBtns{display:flex;gap:4px;flex-direction:inherit;overflow:hidden;max-width:420px;max-height:420px;opacity:1;transition:max-width .45s cubic-bezier(.32,.72,0,1),max-height .45s cubic-bezier(.32,.72,0,1),margin .45s cubic-bezier(.32,.72,0,1),opacity .3s}
+#mBtns>button,#mBtnsB>button{flex-shrink:0}
+#mBtnsB{display:flex;gap:4px;flex-direction:inherit;flex-shrink:0;overflow:hidden;max-width:300px;max-height:300px;opacity:1;transition:max-width .45s cubic-bezier(.32,.72,0,1),max-height .45s cubic-bezier(.32,.72,0,1),margin .45s cubic-bezier(.32,.72,0,1),opacity .3s}
+#mBar.half #mBtnsB{max-width:0;margin-right:-4px;opacity:0}
+#mBar.vert.half #mBtnsB{max-width:300px;margin-right:0;max-height:0;margin-bottom:-4px}
+#mBar.fold #mBtns{max-width:0;margin-left:-4px;opacity:0}
+#mBar.vert.fold #mBtns{max-width:420px;margin-left:0;max-height:0;margin-top:-4px}
+#mBar #wcol{position:absolute!important;left:auto!important;top:auto!important;right:0;bottom:calc(var(--bh,34px) + 8px);width:200px!important;overflow-y:auto;transform:scale(.1);opacity:0;visibility:hidden;transition:transform .3s cubic-bezier(.4,0,.7,.2),opacity .22s .05s,visibility 0s .3s}
+#mBar.vert #wcol{right:calc(var(--bw,50px) + 8px);bottom:0}
+#mBar #wcol.open{transform:none;opacity:1;visibility:visible;transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .22s,visibility 0s}
+#mIn button{position:static!important;display:flex!important;align-items:center;justify-content:center;gap:3px;transform:none!important;min-width:34px;width:auto!important;height:26px!important;padding:0 7px!important;margin:0;border-radius:7px!important;box-shadow:none!important;background:rgba(255,255,255,.12)!important;border:0!important;color:rgba(255,255,255,.92)!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+#mBar.vert #mIn button{width:42px!important;padding:0!important}
+#mIn button svg{height:14px;width:auto;display:block}
+#mIn button.on{color:#fff!important;background:var(--orT2,rgba(255,140,60,.42))!important}
+#mIn #mReal img.th{width:22px;height:22px;object-fit:contain;display:block}
+#mReal.sel{background:rgba(255,190,60,.2)!important}
+#mAuto.sel{color:#ff8a3c!important;background:rgba(255,140,60,.2)!important}
+#mAutoX{font:800 9px/1 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-style:normal;letter-spacing:.02em;color:var(--or2)}
+#mAutoX:empty{display:none}
+#mBar.vert #mAuto{flex-direction:column;gap:1px;height:auto!important;min-height:26px;padding:3px 0!important}
+#mIn #mFold{min-width:18px;padding:0 4px!important;background:rgba(255,255,255,.07)!important}
+#mFold b{display:block;width:0;height:0;border:5px solid transparent;border-left:6px solid rgba(255,255,255,.75);border-right:0}
+#mBar.fold #mFold b{transform:scaleX(-1)}
+#mBar.vert #mFold{height:18px!important;width:42px!important}
+#mBar.vert #mFold b{transform:rotate(90deg)}
+#mBar.vert.fold #mFold b{transform:rotate(-90deg)}
+#mIn button:active{filter:brightness(1.5)}
+#wSf,#wGf{display:none!important}
+@media (max-width:760px),(pointer:coarse){#mBar{display:flex}
+ #wAh,#wBh,#wAuto,#wSkip,#wReal{display:none!important}#wA>.bd{padding-top:7px!important}
  #wcol button,#wcol label{height:36px}
- body.mHide #wcol{display:none}
- #wAh,#wBh{display:none!important}
-}
+ body.mA0 #wA>.bd>:not(#wB){display:none!important}body.mA0 #wB{margin-top:0;border-top:0}
+ body.mB0 #wB{display:none!important}
+ body.mBc #gCv,body.mBg #wData,body.mBg #wReset{display:none!important}
+ body.mBc #mBar #wcol,body.mBg #mBar #wcol{touch-action:none}
+ body.mA0.mB0 #wA{display:none!important}}
 #codecWarn,#rkNote{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:400;max-width:min(92vw,520px);padding:10px 14px;background:rgba(40,16,6,.96);box-shadow:0 0 0 1px var(--or) inset;color:#fff;font:600 13px/1.55 "Noto Sans KR",system-ui,sans-serif;border-radius:10px}
 #codecWarn u{float:right;margin-left:10px;cursor:pointer;text-decoration:none;color:var(--or2)}
 html.lightm #wcol .wg{background:rgba(20,16,12,.62)}
@@ -210,4 +238,4 @@ body.novib #machine{translate:none!important}
 #gFloat{position:fixed;right:6px;top:calc(6px + env(safe-area-inset-top));z-index:118;width:124px;height:71px;pointer-events:auto;touch-action:none;cursor:grab;opacity:.62;display:none}#gFloat.on{display:block}
 #wSf.on,#wGf.on{color:#fff;border-color:var(--or2,#ff9a3c)}
 /* 휴대폰(2026-12-06 렉): 기기 그림 위에 겹친 반투명 판의 뒤 흐림(backdrop-filter)은 기기가 매 프레임 바뀔 때마다 다시 계산됨 → 끄고 바탕을 조금 진하게 */
-@media (max-width:760px),(pointer:coarse){.wg,#mBar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.72)!important}}
+@media (max-width:760px),(pointer:coarse){.wg,#mIn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.72)!important}}
