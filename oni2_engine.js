@@ -275,7 +275,13 @@ const ENG = (function () {
   /* 찍은 진동(TUNE[파일].vib = [{t:[시각] 또는 [시작,끝], s:세기 1~9}, …]) → 초당 30칸 세기 표. 쾅 = 세기 S 에서 0.6초 동안 줄어듦, 크레셴도 = S/3 에서 S 까지 (GhoulSim 과 같음). 예전 [시각,'short'] 도 읽음 */
   const VBT = {}; window.ONI2VIBREV = window.ONI2VIBREV || 0;
   const vibNorm = m => Array.isArray(m) ? (m[1] === 'long' ? { t: [m[0], m[0] + .4], s: 8 } : { t: [m[0]], s: m[1] === 'pulse' ? 7 : 6 }) : m;
-  function vibTbl(f) { const o = TUNE[f], L = o && o.vib; if (!L || !L.length) return null; const key = window.ONI2VIBREV + '|' + L.length; if (VBT[f] && VBT[f].k === key) return VBT[f].t;
+  /* 낙하 진동 자동(사용자가 찍은 진동에서 뽑은 규칙, 2026-12-05): mid = 바닥에 닿는 쾅(시작+0.18초) / win(보통 낙하) = 쾅(+0.2초) + 크레셴도(+1.9초 ~ 끝-0.15초), 4.5초보다 짧으면 이어짐(+0.18초 ~ 끝-0.1초).
+   그 낙하 근처(시작-0.5초 ~ 끝)에 직접 찍은 진동이 있으면 자동은 안 넣음 */
+  function dropVib(f) { const ev = (GIM[f] && GIM[f].ev) || [], man = ((TUNE[f] && TUNE[f].vib) || []).map(vibNorm), out = [], own = !!(TUNE[f] && TUNE[f].drop);
+    for (const e of ev) { let k = e[2], a = e[0], b = e[1]; if (MIDK[f] && k === 'drop' && !own) { k = 'mid'; b = a + 6.07; } if (man.some(m => m.t[0] >= a - .5 && m.t[0] <= b)) continue;
+      if (k === 'mid') out.push({ t: [a + .18], s: 9 }); else if (k === 'drop') { if (b - a >= 4.5) { out.push({ t: [a + .2], s: 9 }); out.push({ t: [a + 1.9, Math.min(b - .15, a + 8.9)], s: 9 });      /* 크레셴도는 길어도 7초(찍은 진동 기준) */ } else out.push({ t: [a + .18, b - .1], s: 9, m: 'hold' }); } }
+    return out; }
+  function vibTbl(f) { const o = TUNE[f], L = ((o && o.vib) || []).concat(dropVib(f)); if (!L.length) return null; const key = window.ONI2VIBREV + '|' + L.length; if (VBT[f] && VBT[f].k === key) return VBT[f].t;
     const M = L.map(vibNorm).filter(m => m && m.t && m.t.length), N = Math.ceil(Math.max(...M.map(m => m.t[m.t.length - 1])) * 30) + 20, a = new Uint8Array(N);
     for (const m of M) { const i0 = Math.round(m.t[0] * 30), S = Math.max(1, Math.min(9, m.s || 9)), lo = Math.max(1, Math.round(S / 3));
       if (m.t.length > 1) { const i1 = Math.round(m.t[1] * 30); for (let i = i0; i < i1 && i < N; i++) a[i] = Math.max(a[i], m.m === 'hold' ? S : Math.round(lo + (S - lo) * (i - i0) / Math.max(1, i1 - i0 - 1))); }      /* m:'hold' = 이어짐(처음부터 끝까지 같은 세기), 아니면 크레셴도 */
