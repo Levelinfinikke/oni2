@@ -6,7 +6,7 @@
    저장 = 랭킹 서버(관리자 로그인) → R2 버킷 oni2 의 tune.json. 게임은 열 때 이것을 읽음. 이 PC(localhost)에서 열면 data/tune.json 에도 같이 저장 */
 :root{--o:#ff7a1a;--o2:#ff9a3c;--d:#7c2d12;--bg:#0b0604;--p:#1a0d07;--l:#3a1d0e;--t:#f3e4d6;--m:#b9967c}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--t);font:13px/1.45 "Noto Sans KR",system-ui,sans-serif}
-#login{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85)}#login form{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;min-width:260px}#login input{background:#120804;border:1px solid var(--l);color:var(--t);border-radius:6px;padding:7px 9px;font:inherit}#lgE{color:#f88;min-height:1.2em;font-size:12px}
+#login[hidden]{display:none}/* hidden 이 display:flex 에 덮여 로그인 창이 안 닫히던 문제 */#login{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85)}#login form{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;min-width:260px}#login input{background:#120804;border:1px solid var(--l);color:var(--t);border-radius:6px;padding:7px 9px;font:inherit}#lgE{color:#f88;min-height:1.2em;font-size:12px}
 #app{display:grid;grid-template-columns:330px 1fr;height:100%}
 #side{display:flex;flex-direction:column;border-right:1px solid var(--l);min-height:0}
 #side .top{padding:8px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--l)}
