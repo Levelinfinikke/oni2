@@ -186,3 +186,4 @@ html.lightm #wcol .wg{background:rgba(20,16,12,.62)}
 #helpBox table.tip td{vertical-align:top;line-height:1.6}
 #helpBox table.tip td:first-child{white-space:nowrap}
 body.novib #machine{translate:none!important}
+#mach{color-scheme:normal}      /* 기기 그림(iframe)과 같은 color-scheme → 브라우저가 흰 바탕을 깔지 않음(투명 유지) */
