@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Oni2 편집 (관리자)</title><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Oni2 관리자 편집 화면 (사이트 주소 + #admin → admin.html, 2026-12-05) — 영상 422개마다 자르기·역물 낙하·진동을 정해 저장.
+   저장 = 랭킹 서버(관리자 로그인) → R2 버킷 oni2 의 tune.json. 게임은 열 때 이것을 읽음. 이 PC(localhost)에서 열면 data/tune.json 에도 같이 저장 */
+:root{--o:#ff7a1a;--o2:#ff9a3c;--d:#7c2d12;--bg:#0b0604;--p:#1a0d07;--l:#3a1d0e;--t:#f3e4d6;--m:#b9967c}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--t);font:13px/1.45 "Noto Sans KR",system-ui,sans-serif}
+#login{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85)}#login form{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px;min-width:260px}#login input{background:#120804;border:1px solid var(--l);color:var(--t);border-radius:6px;padding:7px 9px;font:inherit}#lgE{color:#f88;min-height:1.2em;font-size:12px}
+#app{display:grid;grid-template-columns:330px 1fr;height:100%}
+#side{display:flex;flex-direction:column;border-right:1px solid var(--l);min-height:0}
+#side .top{padding:8px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--l)}
+#q{flex:1;min-width:140px;background:#120804;border:1px solid var(--l);color:var(--t);border-radius:6px;padding:5px 8px}
+#flt{background:#120804;border:1px solid var(--l);color:var(--t);border-radius:6px}
+#list{overflow:auto;flex:1}
+.it{padding:5px 8px;border-bottom:1px solid #1f0f07;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+.it:hover{background:#1f0f07}.it.on{background:#3a1806;outline:1px solid var(--o)}
+.it b{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it small{color:var(--m);white-space:nowrap}
+.it i{font-style:normal;color:var(--o2)}
+.rvn{padding:0 8px 6px 14px;color:#e9c9a8;font-size:12px;border-bottom:1px solid #1f0f07;background:#160a05}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
+#stage{position:relative;background:#000;margin:8px;align-self:center;max-width:calc(100% - 16px)}
+#v{display:block;max-width:100%;max-height:58vh}
+#logo{position:absolute;left:30%;width:40%;height:9%;border:2px solid var(--o);background:rgba(255,122,26,.25);border-radius:6px;display:none;pointer-events:none;color:#fff;font-weight:700;text-align:center;font-size:12px}
+#bar{position:relative;height:30px;margin:0 8px;background:#140904;border:1px solid var(--l);border-radius:6px;cursor:pointer}
+#bar .cut{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.65)}
+#bar .dr{position:absolute;top:3px;height:10px;background:var(--o);border-radius:3px;opacity:.85}
+#bar .vb{position:absolute;bottom:2px;width:3px;height:12px;background:#6cf}
+#bar .ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px}
+.row h3{margin:0 6px 0 0;font-size:13px;color:var(--o2);min-width:70px}
+button{background:#201006;border:1px solid #5a2c12;color:var(--t);border-radius:6px;padding:4px 9px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--o);background:#2c1408}button.go{background:linear-gradient(180deg,#ff8a2a,#c2410c);border-color:var(--o2);color:#fff;font-weight:700}
+#tm{font:600 14px/1 ui-monospace,Consolas,monospace;color:#fff;min-width:250px}
+.chip{background:#231107;border:1px solid #4a240f;border-radius:12px;padding:2px 4px 2px 9px;display:inline-flex;gap:4px;align-items:center}
+.chip button{padding:0 6px;border-radius:10px}
+#msg{color:var(--o2);min-height:1.4em}
+.hint{color:var(--m);font-size:12px}
+input[type=range]{accent-color:var(--o)}
+kbd{border:1px solid #5a2c12;border-radius:3px;padding:0 4px;font-size:11px}
+</style></head><body>
+<div id="login" hidden><form id="lgF"><b>Oni2 편집 · 관리자 로그인</b><input id="lgP" type="password" placeholder="관리자 비밀번호" autocomplete="current-password"><button class="go">로그인</button><span id="lgE"></span><a href="./" style="color:var(--m);font-size:12px">← 게임으로</a></form></div>
+<div id="app">
+ <div id="side">
+  <div class="top"><input id="q" placeholder="검색 (이름·파일, 띄어 쓰면 모두 포함)"><select id="flt"><option value="all">전체</option><option value="ed">고친 것</option><option value="drop">낙하 있음</option></select></div>
+  <div id="list"></div>
+ </div>
+ <div id="main">
+  <div id="stage"><video id="v" playsinline preload="auto"></video><div id="logo">로고</div></div>
+  <div id="bar" title="누르면 그 시각으로"></div>
+  <div class="row"><span id="tm">-</span>
+   <button id="bPlay" title="재생/멈춤 (K)">⏯</button><button data-s="-1" title="←">−1s</button><button id="bB1" title=",">◀1f</button><button id="bF1" title=".">1f▶</button><button data-s="1" title="→">+1s</button>
+   <button id="bHead">▶ 처음 3초</button><button id="bTail">▶ 끝 3초</button><button id="bAll">▶ 자른 구간 전체</button>
+   <label class="hint"><input type="checkbox" id="snd"> 소리</label></div>
+  <div class="row"><h3>✂ 자르기</h3><button id="cA">지금 = 시작</button><button id="cB">지금 = 끝</button><button id="cX">자르기 지우기</button><span id="cInfo" class="hint"></span></div>
+  <div class="row"><h3>⬇ 역물 낙하</h3><button id="dA">지금 = 낙하 시작</button><button id="dB">지금 = 다시 올라감(끝)</button>
+   <label class="hint">깊이 <input type="range" id="dY" min="0.25" max="1.02" step="0.005" value="0.617"> <span id="dYv">0.617</span></label>
+   <button id="dAdd" class="go">낙하 추가</button><button id="dRst" title="이 영상의 낙하를 자동 값(분석 결과)으로 되돌림">자동 값으로</button></div>
+  <div class="row" id="dList"></div>
+  <div class="row"><h3>📳 진동</h3><button data-vib="short">지금 = 짧게</button><button data-vib="long">지금 = 길게</button><button data-vib="pulse">지금 = 연타</button><span class="hint">(휴대폰에서 진동 켜기일 때)</span></div>
+  <div class="row" id="vList"></div>
+  <div class="row"><button id="save" class="go">저장 (Ctrl+S)</button><span id="msg"></span><span style="flex:1"></span><span class="hint" id="who"></span><button id="lgOut">로그아웃</button><a href="./" style="color:var(--m)">게임으로</a></div>
+  <div class="row hint">단축키: <kbd>K</kbd> 재생/멈춤 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>,</kbd><kbd>.</kbd> 1프레임 · <kbd>[</kbd> 자르기 시작 · <kbd>]</kbd> 자르기 끝 · <kbd>D</kbd> 낙하 시작 · <kbd>F</kbd> 낙하 끝 · <kbd>V</kbd> 진동(짧게) · 막대 누르기 = 그 시각으로.
+   저장하면 서버(R2)에 올라가 게임에 바로 반영돼요(게임을 새로고침). 자르기는 그 영상 파일 자체에 적용돼서, 그 파일을 쓰는 모든 연출에서 잘려요. 낙하·진동 시각은 영상 파일 기준 초.</div>
+ </div>
+</div>
+<script src="data/marks.js"></script>
+<script>
+const $=id=>document.getElementById(id),v=$('v'),FPS=30,F1=1/FPS;
+const API=(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&/[?&]rankapi=([^&]+)/.exec(location.search)||[])[1]?decodeURIComponent(/[?&]rankapi=([^&]+)/.exec(location.search)[1]):'https://oni2rank.bomullee88.workers.dev',LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let VBASE='',TK=localStorage.getItem('oni2AdmT')||'';
+let RV=[],REP=[],TUNE={},GIM=window.ONI2_GIM||{},cur=null,dirty=false,stopAt=null,dA=null,dB=null;
+const fmt=t=>t==null||isNaN(t)?'-':(Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0'));
+const esc=s=>String(s).replace(/[&<"]/g,m=>'&#'+m.charCodeAt(0)+';');
+const T=f=>TUNE[f]||(TUNE[f]={});
+function clean(f){const o=TUNE[f];if(!o)return;if(o.cut&&o.cut[0]==null&&o.cut[1]==null)delete o.cut;if(o.vib&&!o.vib.length)delete o.vib;if(!Object.keys(o).length)delete TUNE[f]}
+function drops(f){const o=TUNE[f];if(o&&o.drop)return o.drop;const g=GIM[f];return g&&g.ev?g.ev:[]}
+function setDirty(d){dirty=d;$('msg').textContent=d?'저장 안 함 (Ctrl+S)':'저장됨'}
+async function load(){
+ try{const h=await (await fetch('index.html',{cache:'no-cache'})).text(),m=/window\.VBASE="([^"]*)"/.exec(h);VBASE=m?m[1]:''}catch(e){}      /* 영상 저장소 주소는 게임 페이지(index.html)와 같게 */
+ REP=(await (await fetch('videos/_report.json',{cache:'no-cache'})).json()).filter(e=>e.file);
+ try{const r=await fetch('data/tune.json',{cache:'no-cache'});if(r.ok)TUNE=await r.json()}catch(e){}
+ if(VBASE)try{const r=await fetch(VBASE+'tune.json?t='+Date.now(),{cache:'no-store'});if(r.ok)TUNE=await r.json()}catch(e){}      /* 서버에 저장된 값이 있으면 그것부터 */
+ if(!RV.length)$('flt').value='all';
+ REP.sort((a,b)=>a.file.localeCompare(b.file));list();
+ const want=decodeURIComponent(location.hash.slice(1));if(want){const e=REP.find(e=>e.file===want);if(e)pick(e)}}
+function label(e){return (e.n||(e.srcfile||'').replace(/^.*\//,'')||'').trim()}
+function list(){const ws=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),fl=$('flt').value;
+ $('list').innerHTML=REP.filter(e=>{const s=(label(e)+' '+e.file).toLowerCase();if(!ws.every(w=>s.includes(w)))return false;if(fl==='rv')return RV.some(r=>r.file===e.file);if(fl==='ed')return !!TUNE[e.file];if(fl==='drop')return drops(e.file).length>0;return true})
+  .map(e=>{const o=TUNE[e.file]||{},bd=(o.cut?'✂':'')+(drops(e.file).length?'⬇':'')+(o.vib&&o.vib.length?'📳':'');return '<div class="it'+(cur&&cur.file===e.file?' on':'')+'" data-f="'+esc(e.file)+'"><b>'+esc(label(e)||'(이름 없음)')+'</b><i>'+bd+'</i><small>'+esc(e.file.replace('clips_out/',''))+' · '+(e.b-e.a).toFixed(1)+'s</small></div>'+(fl==='rv'?'<div class="rvn">'+esc((RV.find(r=>r.file===e.file)||{}).note||'')+'</div>':'')}).join('')}
+$('list').onclick=e=>{const d=e.target.closest('.it');if(d)pick(REP.find(x=>x.file===d.dataset.f))};
+$('q').oninput=list;$('flt').onchange=list;
+function pick(e){cur=e;dA=dB=null;history.replaceState(null,'','#'+encodeURIComponent(e.file));v.src=VBASE+'videos_mse265/'+e.file.replace('clips_out/','');v.muted=!$('snd').checked;v.currentTime=0;document.title='Oni2 편집 · '+label(e);list();draw()}
+$('snd').onchange=()=>{v.muted=!$('snd').checked};
+function dur(){return v.duration||(cur?cur.b-cur.a:0)}
+function draw(){if(!cur)return;const o=TUNE[cur.file]||{},D=dur()||1,b=$('bar'),x=t=>(Math.max(0,Math.min(1,t/D))*100).toFixed(3)+'%';let h='';
+ if(o.cut){if(o.cut[0]!=null)h+='<div class="cut" style="left:0;width:'+x(o.cut[0])+'"></div>';if(o.cut[1]!=null)h+='<div class="cut" style="left:'+x(o.cut[1])+';right:0"></div>'}
+ for(const d of drops(cur.file))h+='<div class="dr" style="left:'+x(d[0])+';width:calc('+x(d[1])+' - '+x(d[0])+')" title="낙하 '+fmt(d[0])+'~'+fmt(d[1])+'"></div>';
+ for(const z of (o.vib||[]))h+='<div class="vb" style="left:'+x(z[0])+'" title="진동 '+z[1]+' '+fmt(z[0])+'"></div>';
+ h+='<div class="ph" style="left:'+x(v.currentTime)+'"></div>';b.innerHTML=h;
+ $('cInfo').textContent=o.cut?('시작 '+fmt(o.cut[0]??0)+' · 끝 '+fmt(o.cut[1]??D)+' (남는 길이 '+((o.cut[1]??D)-(o.cut[0]??0)).toFixed(2)+'초)'):'자르지 않음 (전체 '+D.toFixed(2)+'초)';
+ $('dList').innerHTML=drops(cur.file).map((d,i)=>'<span class="chip">낙하 '+fmt(d[0])+' ~ '+fmt(d[1])+' · 깊이 '+(+d[3]).toFixed(3)+' <button data-dp="'+i+'">▶</button><button data-dd="'+i+'">✕</button></span>').join('')+(dA!=null||dB!=null?'<span class="hint">새 낙하: '+fmt(dA)+' ~ '+fmt(dB)+'</span>':'');
+ $('vList').innerHTML=(o.vib||[]).map((z,i)=>'<span class="chip">'+({short:'짧게',long:'길게',pulse:'연타'}[z[1]]||z[1])+' '+fmt(z[0])+' <button data-vp="'+i+'">▶</button><button data-vd="'+i+'">✕</button></span>').join('')}
+function tick(){if(cur){$('tm').textContent=fmt(v.currentTime)+' / '+fmt(dur())+'  (원본 '+(cur.id||'')+' '+fmt((cur.a||0)+v.currentTime)+')';
+  const d=drops(cur.file).find(d=>v.currentTime>=d[0]&&v.currentTime<d[1]),L=$('logo');if(d){const k=Math.min(1,(v.currentTime-d[0])/.14),up=Math.max(0,(v.currentTime-(d[1]-.75))/.75);L.style.display='block';L.style.top=((d[3]*Math.min(1,k)*(1-up))*100*.92).toFixed(1)+'%'}else L.style.display='none';
+  if(stopAt!=null&&v.currentTime>=stopAt){v.pause();stopAt=null}
+  const b=$('bar').querySelector('.ph');if(b)b.style.left=(Math.max(0,Math.min(1,v.currentTime/(dur()||1)))*100).toFixed(3)+'%'}requestAnimationFrame(tick)}
+requestAnimationFrame(tick);v.onloadedmetadata=draw;
+const seek=t=>{v.currentTime=Math.max(0,Math.min(dur()-.01,t))};
+$('bar').onclick=e=>{const r=$('bar').getBoundingClientRect();seek((e.clientX-r.left)/r.width*dur())};
+$('bPlay').onclick=()=>{stopAt=null;v.paused?v.play():v.pause()};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>seek(v.currentTime+ +b.dataset.s));
+$('bB1').onclick=()=>{v.pause();seek(v.currentTime-F1)};$('bF1').onclick=()=>{v.pause();seek(v.currentTime+F1)};
+const cutAB=()=>{const o=TUNE[cur.file]||{};return [o.cut&&o.cut[0]!=null?o.cut[0]:0,o.cut&&o.cut[1]!=null?o.cut[1]:dur()]};
+$('bHead').onclick=()=>{const [a]=cutAB();seek(a);stopAt=a+3;v.play()};$('bTail').onclick=()=>{const [,b]=cutAB();seek(Math.max(0,b-3));stopAt=b;v.play()};$('bAll').onclick=()=>{const [a,b]=cutAB();seek(a);stopAt=b;v.play()};
+$('cA').onclick=()=>{if(!cur)return;const o=T(cur.file);o.cut=o.cut||[null,null];o.cut[0]=+v.currentTime.toFixed(3);if(o.cut[1]!=null&&o.cut[1]<=o.cut[0])o.cut[1]=null;setDirty(true);draw();list()};
+$('cB').onclick=()=>{if(!cur)return;const o=T(cur.file);o.cut=o.cut||[null,null];o.cut[1]=+v.currentTime.toFixed(3);if(o.cut[0]!=null&&o.cut[0]>=o.cut[1])o.cut[0]=null;setDirty(true);draw();list()};
+$('cX').onclick=()=>{if(!cur||!TUNE[cur.file])return;delete TUNE[cur.file].cut;clean(cur.file);setDirty(true);draw();list()};
+$('dY').oninput=()=>{$('dYv').textContent=(+$('dY').value).toFixed(3)};
+$('dA').onclick=()=>{dA=+v.currentTime.toFixed(3);draw()};$('dB').onclick=()=>{dB=+v.currentTime.toFixed(3);draw()};
+$('dAdd').onclick=()=>{if(!cur)return;if(dA==null){$('msg').textContent='낙하 시작을 먼저 찍어 주세요';return}const b=dB!=null&&dB>dA+.3?dB:Math.min(dur(),dA+4);const o=T(cur.file);o.drop=drops(cur.file).map(d=>d.slice());o.drop.push([dA,+b.toFixed(3),'drop',+(+$('dY').value).toFixed(3)]);o.drop.sort((x,y)=>x[0]-y[0]);dA=dB=null;setDirty(true);draw();list()};
+$('dRst').onclick=()=>{if(!cur||!TUNE[cur.file])return;delete TUNE[cur.file].drop;clean(cur.file);setDirty(true);draw();list()};
+$('dList').onclick=e=>{const b=e.target;if(b.dataset.dp!=null){const d=drops(cur.file)[+b.dataset.dp];seek(Math.max(0,d[0]-1));stopAt=d[1]+.3;v.play()}else if(b.dataset.dd!=null){const o=T(cur.file);o.drop=drops(cur.file).map(d=>d.slice());o.drop.splice(+b.dataset.dd,1);setDirty(true);draw();list()}};
+document.querySelectorAll('[data-vib]').forEach(b=>b.onclick=()=>{if(!cur)return;const o=T(cur.file);(o.vib=o.vib||[]).push([+v.currentTime.toFixed(3),b.dataset.vib]);o.vib.sort((x,y)=>x[0]-y[0]);try{navigator.vibrate&&navigator.vibrate(b.dataset.vib==='long'?400:b.dataset.vib==='pulse'?[60,50,60,50,60]:80)}catch(e){}setDirty(true);draw();list()});
+$('vList').onclick=e=>{const b=e.target,o=TUNE[cur.file];if(!o||!o.vib)return;if(b.dataset.vp!=null){seek(Math.max(0,o.vib[+b.dataset.vp][0]-1));stopAt=o.vib[+b.dataset.vp][0]+.5;v.play()}else if(b.dataset.vd!=null){o.vib.splice(+b.dataset.vd,1);clean(cur.file);setDirty(true);draw();list()}};
+async function save(){$('msg').textContent='저장 중…';let ok=false,why='';
+ try{const r=await fetch(API+'/adm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:TK,op:'tuneput',tune:TUNE})}),j=await r.json().catch(()=>({}));if(j.ok)ok=true;else if(j.error==='auth'){TK='';localStorage.removeItem('oni2AdmT');showLogin();why='로그인이 끝났어요. 다시 로그인한 뒤 저장해 주세요.'}else why='서버 오류: '+(j.error||r.status)}catch(e){why='서버에 연결하지 못했어요'}
+ if(LOCAL)try{const r=await fetch('data/tune.json',{method:'PUT',body:JSON.stringify(TUNE,null,1)});if(r.ok&&(await r.text())==='ok'&&!ok){ok=true;why=''}}catch(e){}      /* 이 PC: 로컬 파일에도 */
+ if(ok)setDirty(false);else $('msg').textContent='저장 실패 — '+why}
+function showLogin(){$('login').hidden=false;setTimeout(()=>$('lgP').focus(),0)}
+$('lgF').onsubmit=async e=>{e.preventDefault();$('lgE').textContent='';try{const r=await fetch(API+'/adm/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pw:$('lgP').value})}),j=await r.json();if(j.ok){TK=j.t;localStorage.setItem('oni2AdmT',TK);$('lgP').value='';$('login').hidden=true;$('who').textContent='관리자'}else $('lgE').textContent=j.error==='locked'?'잠김 — 잠시 뒤 다시':j.error==='pw'?'비밀번호가 달라요 (남은 시도 '+j.left+')':'로그인 실패'}catch(e){$('lgE').textContent='서버에 연결하지 못했어요'}};
+$('lgOut').onclick=()=>{TK='';localStorage.removeItem('oni2AdmT');showLogin()};
+if(!TK)showLogin();else $('who').textContent='관리자';
+$('save').onclick=save;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='checkbox')return;const k=e.key;
+ if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='s'){e.preventDefault();save();return}
+ if(k==='k'||k==='K'||k===' '){e.preventDefault();$('bPlay').click()}else if(k==='ArrowLeft'){e.preventDefault();seek(v.currentTime-1)}else if(k==='ArrowRight'){e.preventDefault();seek(v.currentTime+1)}
+ else if(k===','){$('bB1').click()}else if(k==='.'){$('bF1').click()}else if(k==='['){$('cA').click()}else if(k===']'){$('cB').click()}
+ else if(k==='d'||k==='D'){$('dA').click()}else if(k==='f'||k==='F'){$('dB').click()}else if(k==='v'||k==='V'){document.querySelector('[data-vib=short]').click()}});
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+load().catch(e=>{document.body.insertAdjacentHTML('afterbegin','<p style="color:#f88;padding:8px">불러오지 못했어요: '+esc(e.message)+'</p>')});
+</script>
+</body></html>

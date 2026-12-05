@@ -180,7 +180,7 @@ const UI = (function () {
     /* 기기 그림 안에서 친 키도 이 페이지의 키로 (기기 그림 자체의 Space=PUSH 대신 999 처럼 SKIP/PUSH) */
     w.addEventListener('keydown', e => { onKey(e); e.stopPropagation(); }, true);
   }
-  mach.addEventListener('load', () => { hookMach(); machAuto(); }); hookMach();
+  mach.addEventListener('load', () => { hookMach(); machAuto(); }); if (!mach.getAttribute('src')) mach.src = mach.dataset.src; hookMach();      /* 기기 그림은 엔진(Sim)이 준비된 뒤에 엶 — 먼저 열리면 단독 미리보기 화면(회색)으로 떴음(2026-12-05) */
   /* 기기 버튼(PUSH): 할 일이 없으면 통상에선 한 번 회전 */
   { const p0 = window.Sim.push; window.Sim.push = () => { if (!started) return; if (!p0() && S.state === 'normal') ENG.spin(); }; }
   setView();

@@ -53,7 +53,8 @@ const ENG = (function () {
     if (!rep) throw new Error(location.protocol === 'file:' ? '파일을 바로 열면(file://) 브라우저가 영상 목록을 읽지 못하게 막아요. ReZeroSim 폴더의 oni2_preview.bat 으로 열어 주세요.' : 'videos/_report.json 을 읽지 못했어요');
     EXP = rep.filter(e => e.file); if (MX.on && MX.warm) MX.warm([...new Set(EXP.map(e => e.file))]);
     for (const e of EXP) if (/^mid( |$)/.test(e.n || '')) RISE[e.file] = 2;
-    try { const r = await fetch('data/tune.json', { cache: 'no-cache' }); if (r.ok) TUNE = await r.json() || {}; } catch (e) { }      /* 편집 화면(tools/edit.html)에서 정한 자르기·낙하·진동 */
+    try { const r = await fetch('data/tune.json', { cache: 'no-cache' }); if (r.ok) TUNE = await r.json() || {}; } catch (e) { }
+    if (window.VBASE) try { const r = await fetch(window.VBASE + 'tune.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (j && typeof j === 'object') TUNE = j; } } catch (e) { }      /* 편집 화면(#admin)에서 저장한 값(R2 버킷 oni2 의 tune.json)이 있으면 그것을 씀 */      /* 편집 화면(tools/edit.html)에서 정한 자르기·낙하·진동 */
     for (const f in TUNE) if (TUNE[f] && TUNE[f].drop) GIM[f] = { ev: TUNE[f].drop.map(e => e.slice()) };
     /* RUSH 뼈대 시작·끝은 marks 의 rush_○○_body 분기를 따름(index 에서 자른 값). 고정값 근처(±10초)에 그 분기가 있으면 시작 = 분기 시각, 끝 = 다음 분기 */
     for (const mo of Object.keys(F.bone)) { const B = F.bone[mo], P = B.parts ? B.parts[0] : B, L = ((DS[P.id] || {}).marks || []).filter(m => !m.del).sort((x, y) => x.t - y.t), i = L.findIndex(m => /^rush_.*_body/.test(m.n || '') && Math.abs(m.t - P.a) < 10);

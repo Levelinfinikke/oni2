@@ -35,8 +35,8 @@ window.ONI2MSE = (() => {
   const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4', { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
   const op = f => { const g0 = gen; return ops = ops.then(f).catch(e => { if (g0 !== gen || (e && e.name === 'QuotaExceededError')) return; fail(e); }); };
-  const sbDo = f => new Promise((res, rej) => { const ok = () => { off(); res(); }, er = () => { off(); rej(new Error('append')); }, off = () => { sb.removeEventListener('updateend', ok); sb.removeEventListener('error', er); };
-    sb.addEventListener('updateend', ok); sb.addEventListener('error', er); try { f(); } catch (e) { off(); rej(e); } });
+  const sbDo = f => new Promise((res, rej) => { const B = sb; if (!B) return rej(new Error('no sourcebuffer')); const ok = () => { off(); res(); }, er = () => { off(); rej(new Error('append')); }, off = () => { B.removeEventListener('updateend', ok); B.removeEventListener('error', er); };      /* 그 순간의 버퍼를 잡아 둠(다시 열면 sb 가 바뀜) */
+    B.addEventListener('updateend', ok); B.addEventListener('error', er); try { f(); } catch (e) { off(); rej(e); } });
   const isBuf = x => { try { const b = sb.buffered; for (let i = 0; i < b.length; i++) if (x >= b.start(i) && x < b.end(i)) return true; } catch (e) { } return false; };
   const bufAt = x => { try { const b = sb.buffered; for (let i = 0; i < b.length; i++) if (b.start(i) <= x + .15 && b.end(i) > x + .05) return Math.max(x, b.start(i)); } catch (e) { } return null; };
   const bufEnd = () => { try { const b = sb.buffered; return b.length ? b.end(b.length - 1) : 0; } catch (e) { return 0; } };
