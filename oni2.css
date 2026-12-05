@@ -209,3 +209,5 @@ body.novib #machine{translate:none!important}
 #sFloat.on{display:block}#sFloat.drag,#gFloat.drag{opacity:.95;cursor:grabbing}#sFloat b{color:#ff9a3c;font-size:12px}#sFloat i{font-style:normal;opacity:.65;margin:0 3px}#sFloat span{color:#ffd27a}#sFloat em{font-style:normal;color:#7dffb0}
 #gFloat{position:fixed;right:6px;top:calc(6px + env(safe-area-inset-top));z-index:118;width:124px;height:71px;pointer-events:auto;touch-action:none;cursor:grab;opacity:.62;display:none}#gFloat.on{display:block}
 #wSf.on,#wGf.on{color:#fff;border-color:var(--or2,#ff9a3c)}
+/* 휴대폰(2026-12-06 렉): 기기 그림 위에 겹친 반투명 판의 뒤 흐림(backdrop-filter)은 기기가 매 프레임 바뀔 때마다 다시 계산됨 → 끄고 바탕을 조금 진하게 */
+@media (max-width:760px),(pointer:coarse){.wg,#mBar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.72)!important}}
