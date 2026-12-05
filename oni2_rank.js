@@ -133,7 +133,7 @@ const RANK = (function () {
     if (on) { q('rDayT').textContent = 'DAY ' + R.day + ' · 오늘 ' + nf(R.sp - R.dayS) + ' / ' + nf(DAYN) + '회전'; q('rNow').textContent = yen(funds()) + ' (' + pmk(funds() - R.fund0) + ')'; q('rGoalT').textContent = '최대 일격 ' + nf(R.ichi || 0) + '구슬 · ' + nf(spNow()) + '회전'; qPaint(q('rQuit'), 0); }
     NKE = !myNick(); if (!myNick()) q('rNick').value = rndNick(); paintNick(); q('rNickE').textContent = ''; q('rSet').hidden = false;
   }
-  q('wReal').onclick = () => { q('wReal').blur(); if (R.on) openSet(); else openRank(); };
+  q('wReal').onclick = () => { q('wReal').blur(); openRank(); };      /* 999 웹판과 같음(2026-12-06): 버튼 = 바로 랭킹 창. 챌린지 중이면 랭킹 창에 익절/포기, 아니면 '도전' → 설정 창 */
   q('rSetX').onclick = q('rBack').onclick = () => { q('rSet').hidden = true; };
   q('rCancel').onclick = () => { q('rSet').hidden = true; openRank(); };
   q('rStart').onclick = () => { q('rStart').blur(); const go = () => start(); if (!q('rNick').readOnly || !myNick()) saveNick(go); else go(); };
@@ -210,6 +210,22 @@ const RANK = (function () {
   function loadRank() { RD = null; paintRank(); Promise.resolve().then(() => getJ('/rank?id=' + DEV)).then(d => { RD = okGame(d) ? d : { nosup: 1 }; if (d && d.now) TOFF = d.now - Date.now(); paintRank(); }).catch(() => { RD = { err: 1 }; paintRank(); }); }
   function openRank() { q('rSet').hidden = true; q('rRank').hidden = false; q('rHof').hidden = true; cdPaint(); quitArm = 0; loadRank(); }
   q('rRankX').onclick = () => { q('rRank').hidden = true; };
+  /* 999 웹판과 같음: 순위 목록을 마우스로 끌어서 스크롤(막대 없이, 아래 끝은 흐리게 — CSS). 끈 뒤의 클릭은 무시 */
+  { const L = q('rRankL'); let d = null; L.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; d = { y: e.clientY, t: L.scrollTop, m: false }; });
+    addEventListener('pointermove', e => { if (!d) return; const dy = e.clientY - d.y; if (!d.m && Math.abs(dy) > 4) { d.m = true; L.classList.add('drag'); } if (d.m) { L.scrollTop = d.t - dy; e.preventDefault(); } });
+    const up = () => { if (d && d.m) { L.classList.remove('drag'); const c = ev => { ev.stopPropagation(); ev.preventDefault(); }; L.addEventListener('click', c, { capture: true, once: true }); setTimeout(() => L.removeEventListener('click', c, { capture: true }), 0); } d = null; }; addEventListener('pointerup', up); addEventListener('pointercancel', up); }
+  /* 랭킹 창 꽃잎(999 웹판의 피안화 흩날림을 Oni2 주황 테마로): 금·주황 꽃잎이 왼쪽 위에서 오른쪽 아래로 흩날리다 아래로 갈수록 배경에 녹음. 창이 열려 있을 때만 그림 */
+  { const box = q('rRank'), hb = box.querySelector('.hb'), cv = document.createElement('canvas'); cv.id = 'rkPet'; hb.insertBefore(cv, hb.firstChild); const g = cv.getContext('2d'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let P = [], raf = 0, last = 0, W = 0, H = 0, dpr = 1; const COL = [['#ffe9a8', '#ffb347', '#c45a12'], ['#ffd76a', '#ff8a2a', '#9e3a0e'], ['#fff3c4', '#ffc04d', '#b4651a']];
+    const mk = init => { const z = Math.random(); return { x: init ? Math.random() * 1.1 - .1 : -.12 + Math.random() * .5, y: init ? Math.random() * 1.1 - .1 : -.1 - Math.random() * .15, s: .5 + z * .8, vx: .03 + Math.random() * .045, vy: .04 + Math.random() * .04, a: Math.random() * 6.283, va: (Math.random() - .5) * 2.2, sw: Math.random() * 6.283, sf: .6 + Math.random() * 1.1, c: COL[(Math.random() * 3) | 0], o: .45 + z * .45, k: Math.random() < .25 }; };
+    const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); const w = hb.clientWidth, h = hb.scrollHeight; if (w !== W || h !== H) { W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; } };
+    const petal = (p, t) => { const L = 11, w = 5.2 * (.55 + .45 * Math.abs(Math.sin(t * p.sf + p.sw))), gr = g.createLinearGradient(0, -L, 0, L); gr.addColorStop(0, p.c[0]); gr.addColorStop(.5, p.c[1]); gr.addColorStop(1, p.c[2]); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -L); g.bezierCurveTo(w, -L * .45, w * .9, L * .55, 0, L); g.bezierCurveTo(-w * .9, L * .55, -w, -L * .45, 0, -L); g.fill(); if (p.k) { g.globalAlpha *= .55; g.fillStyle = '#fff6d8'; g.beginPath(); g.ellipse(0, -L * .3, w * .22, L * .45, 0, 0, 6.283); g.fill(); } };
+    const step = now => { raf = 0; if (box.hidden) { P = []; return; } fit(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (!P.length) for (let i = 0; i < 22; i++) P.push(mk(true)); const t = now / 1000;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      for (let i = 0; i < P.length; i++) { const p = P[i]; p.x += (p.vx + Math.sin(t * p.sf + p.sw) * .02) * dt; p.y += p.vy * dt; p.a += p.va * dt; if (p.y > 1.08 || p.x > 1.1) { P[i] = mk(false); continue; }
+        const fade = p.y > .55 ? Math.max(0, 1 - (p.y - .55) / .5) : 1; g.save(); g.globalAlpha = p.o * fade; g.translate(p.x * W, p.y * H); g.rotate(p.a); g.scale(p.s, p.s * (.45 + .55 * Math.abs(Math.cos(t * p.sf * .8 + p.sw)))); petal(p, t); g.restore(); }
+      raf = requestAnimationFrame(step); };
+    if (!RM) new MutationObserver(() => { if (!box.hidden && !raf) { last = 0; raf = requestAnimationFrame(step); } }).observe(box, { attributes: true, attributeFilter: ['hidden'] }); }
   setInterval(() => { if (R.on && !q('rRank').hidden && !quitArm) qPaint(q('rRankQ'), 0); }, 1000);
   q('rRankT').querySelectorAll('button').forEach(b => b.onclick = () => { b.blur(); RT = b.dataset.v; paintRank(); });
   q('rRankGo').onclick = () => { q('rRankGo').blur(); q('rRank').hidden = true; if (!R.on) openSet(); };
@@ -246,7 +262,14 @@ const RANK = (function () {
     setTimeout(poll, 6000); setInterval(poll, 60000);
     const w = q('wReset'); if (w && w.parentNode) { const row = document.createElement('div'); row.id = 'wRstRow'; w.parentNode.insertBefore(row, w); row.appendChild(w); const nb = document.createElement('button'); nb.id = 'wNote'; nb.title = '랭킹 알림 켜기 / 끄기'; row.appendChild(nb);
       const paintN = () => { const on = ON(); nb.textContent = on ? '🔔 랭킹 알림' : '🔕 알림 꺼짐'; nb.classList.toggle('off', !on); }; paintN();
-      nb.onclick = () => { nb.blur(); LS('oni2Note', ON() ? 0 : 1); paintN(); if (ON()) poll(); else { Qn = []; box.classList.remove('on'); } }; } }
+      nb.onclick = () => { nb.blur(); LS('oni2Note', ON() ? 0 : 1); paintN(); if (ON()) poll(); else { Qn = []; box.classList.remove('on'); } };
+      /* 그래프 보기 스위치(999 웹판과 같음): 7D = 최근 7 DAY, ALL = 전체. 챌린지 중에만 보임. 7D 에선 그래프를 가로로 끌어 지난 날 보기 */
+      const GV = window.ONI2_GV = { v: LS('oni2GV') === 'all' ? 'all' : '7d', off: 0 }, gv = document.createElement('div'); gv.id = 'gvT'; gv.setAttribute('role', 'switch'); gv.title = '그래프 기간: 최근 7일 / 전체'; gv.innerHTML = '<span>7D</span><span>ALL</span><i></i>'; row.appendChild(gv);
+      const gvPaint = () => { const on = !!(R.on && R.days && R.days.length); gv.hidden = !on; gv.classList.toggle('all', GV.v === 'all'); gv.setAttribute('aria-checked', GV.v === 'all'); gv.querySelector('i').textContent = GV.v === 'all' ? 'ALL' : '7D'; }; gvPaint(); setInterval(gvPaint, 1000);
+      gv.addEventListener('click', () => { GV.v = GV.v === 'all' ? '7d' : 'all'; GV.off = 0; LS('oni2GV', GV.v); gvPaint(); UI.redraw(); });
+      const gc = q('gCv'); if (gc) { let dg = null; gc.addEventListener('pointerdown', e => { if (!gc.classList.contains('gv7')) return; e.preventDefault(); e.stopPropagation(); dg = { x: e.clientX, o: GV.off }; try { gc.setPointerCapture(e.pointerId); } catch (_) { } });
+        gc.addEventListener('pointermove', e => { if (!dg) return; const w = window.ONI2_GW; if (!w) return; const r = gc.getBoundingClientRect(), sp = (w.xb - w.xa) / Math.max(1, r.width * (gc.width - 12) / gc.width); GV.off = Math.max(0, Math.min(w.max, dg.o + (e.clientX - dg.x) * sp)); UI.redraw(); });
+        const up = () => { dg = null; }; gc.addEventListener('pointerup', up); gc.addEventListener('pointercancel', up); } } }
   return { on: () => !!R.on, spent, paid, seqEnd, state: () => { }, toast, openRank, openSet, started: () => { },      /* 새로고침·다시 들어올 때는 DAY 를 띄우지 않음 — DAY 가 넘어갈 때·챌린지를 새로 시작할 때만(사용자 2026-12-06) */ get R() { return R; } };
 })();
 window.RANK = RANK;

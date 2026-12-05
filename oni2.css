@@ -242,3 +242,30 @@ body.novib #machine{translate:none!important}
 
 /* 처음 접속할 때 기기 앞 "불러오는 중" 검은 덮개 없앰(사용자 2026-12-06) — 불러오기 실패 안내(.err)만 보임 */
 #start:not(.err){display:none!important}
+
+/* ── 랭킹 창: 999 웹판 디자인을 Oni2 주황 테마로(2026-12-06) — 위는 어둡고 아래로 갈수록 불씨 같은 주황 그라데이션 + 거친 질감 + 흩날리는 금빛 꽃잎(#rkPet) ── */
+#rSet #rRankB1{display:none!important}   /* 챌린지 버튼 = 랭킹 창이라 설정 창의 '랭킹' 버튼은 숨김(999 와 같음) */
+#rRank .hb{width:min(94vw,440px);padding-top:18px;display:flex;flex-direction:column;overflow:hidden!important;background:linear-gradient(180deg,#1b1714 0%,#231711 30%,#4e200c 62%,#8e3610 84%,#b9511a 100%)!important}
+#rRank .hb::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.45;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5  0 0 0 0 .25  0 0 0 0 .08  0 0 0 1.1 -.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+#rkPet{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#rRank .hb>*{flex:none}
+#rRank .hb>:not(#rkPet):not(#rRankX){position:relative;z-index:1}
+#rRankX{z-index:2}
+.rkHero .cr.th{display:block;width:84px;height:84px;margin:2px auto 8px;filter:drop-shadow(0 0 12px rgba(255,190,80,.55))}
+.rkTi{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.rkTi h3{white-space:nowrap;font-size:17px;letter-spacing:.08em}
+#rkCd{justify-self:start;font:600 9.5px/1.25 ui-monospace,Menlo,Consolas,monospace!important;color:#ffd2a8;background:rgba(0,0,0,.38)!important;border:1px solid rgba(255,140,60,.4)!important;border-radius:8px!important;padding:3px 5px!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+#rRank #rkHof{justify-self:end;display:inline-flex;align-items:center;gap:3px;min-width:0;height:auto;padding:3px 6px!important;border-radius:12px!important;font:700 9.5px/1.25 "Noto Sans KR",system-ui,sans-serif!important;color:#ffd76a!important;background:linear-gradient(180deg,#3b2f12,#1e1606)!important;box-shadow:0 0 0 1px rgba(255,215,106,.55) inset!important}
+#rRank #rkHof:hover{box-shadow:0 0 0 1px rgba(255,215,106,.8) inset,0 0 12px rgba(255,200,80,.4)!important}
+#rkHof svg{width:12px;height:12px;flex:none}
+#rRank .btns button.go{background:linear-gradient(180deg,#fff1b8 0%,#ffd76a 45%,#e9a83a 100%)!important;color:#3a1506!important;font-weight:900!important;font-size:14px!important;letter-spacing:.1em;box-shadow:0 0 0 1px rgba(255,236,170,.9) inset,0 4px 16px rgba(0,0,0,.55),0 0 18px rgba(255,200,90,.45)!important;text-shadow:0 1px 0 rgba(255,255,255,.5)}   /* 오니 챌린지 도전: 금색 */
+#rRankL{flex:0 1 auto!important;min-height:90px;max-height:none!important;overflow-y:auto;scrollbar-width:none;cursor:grab;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent)}
+#rRankL::-webkit-scrollbar{display:none}
+#rRankL.drag{cursor:grabbing;user-select:none}   /* 순위 목록: 막대 없이 끌어서(휠·터치도) 보기, 아래 끝이 흐려져 더 있다는 걸 알림 */
+#rRankL li{border-top-color:rgba(255,255,255,.12)}
+/* 그래프 보기 스위치 7D / ALL (999 웹판과 같음) */
+#gvT{flex:none!important;position:relative;align-self:center;width:62px;height:22px;border-radius:11px;background:#2a2a30;box-shadow:inset 0 0 0 1px #3a3a44;cursor:pointer;user-select:none;-webkit-user-select:none;font:800 9.5px system-ui,sans-serif;color:#77777f;transition:background .2s}
+#gvT[hidden]{display:none!important}#gvT span{position:absolute;top:0;line-height:22px;width:50%;text-align:center}#gvT span:first-child{left:0}#gvT span:nth-child(2){right:0}
+#gvT i{position:absolute;top:2px;left:2px;width:30px;height:18px;border-radius:9px;background:#f4f4f6;box-shadow:0 1px 3px rgba(0,0,0,.45);color:#26262c;font-style:normal;line-height:18px;text-align:center;transition:transform .22s cubic-bezier(.3,.7,.3,1)}
+#gvT.all{background:#3a2f18;box-shadow:inset 0 0 0 1px #6b5526}#gvT.all i{transform:translateX(28px)}
+#gCv.gv7{touch-action:pan-y;cursor:grab}#gCv.gv7:active{cursor:grabbing}
