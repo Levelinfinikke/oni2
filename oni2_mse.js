@@ -98,7 +98,7 @@ window.ONI2MSE = (() => {
   M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08) return false; cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); return true; };
   M.time = () => v.currentTime;
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
-  M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join }, t: v.currentTime, miss: M.miss.length });
+  M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join, fs: q.fs }, t: v.currentTime, miss: M.miss.length });
   /* 미리 준비(페이지를 연 뒤 한 번): 재생기 열기 · 모든 영상의 조각 목록(m3u8) 받아 두기 */
   M.warm = names => { setTimeout(async () => { try { if (!M.on || !names.length) return; await idx(cname(names[0])); await open(); let i = 1; const run = async () => { while (i < names.length && M.on) await idx(cname(names[i++])); }; await Promise.all([run(), run(), run()]); } catch (e) { } }, 1200); };
   /* 싱크 되맞춤: 탭을 가렸다 돌아오면 영상만 뒤처질 수 있음 → 돌아올 때, 또 영상 프레임이 0.12초 넘게 계속 늦으면 그 자리로 살짝 다시 찾아감 */

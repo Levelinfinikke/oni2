@@ -131,7 +131,7 @@ const ENG = (function () {
     if (my !== tok || ep !== MXE) return;
     const ov = play_ ? play_.v : V[cur]; if (ov && ov !== v) { const oi = AV().indexOf(ov); if (!acSwitch(oi, 2)) ov.pause(); else setTimeout(() => { if (play_ && play_.v !== ov) ov.pause(); }, 140); }
     MPEND = null; LASTF = c.file; play_ = { clip: c, cb, v, label, toff: r.off, be: Math.min(c.b, r.end - .15), tk: my }; if (HOOK.now) HOOK.now(label || ''); hist('clip', { l: label || '', f: String(c.file).split('/').pop(), a: +(c.a || 0).toFixed(2), b: +(+c.b || 0).toFixed(2), mse: r.flow ? '이어짐' : r.hit ? '찾아감(예약)' : '찾아감', ms: Math.round(performance.now() - t0) });
-    { const o = c.src, other = o === F.idle ? F.normal : o === F.normal ? F.idle : null; if (o === F.normal) prePrep(); if (other) setTimeout(() => { if (play_ && play_.clip.src === o && !PRE && !SEQ && !IDLECUT) prep(other); }, 800); }      /* 대기 ↔ 통상 회전: 서로를 미리 받아 둠(2026-12-06 — 전엔 넘어갈 때마다 그 순간에 받음, 휴대폰에서 멈칫). 회전 결과로 미리 받는 리치·당첨이 먼저 */      /* be: MSE 는 영상 끝에서 ended 가 안 됨 → 실제 끝 조금 앞을 끝으로 */
+    { const o = c.src, other = o === F.idle ? F.normal : o === F.normal ? F.idle : null; if (o === F.normal) prePrep(); if (other) setTimeout(() => { if (play_ && play_.clip.src === o && !PRE && !SEQ && !IDLECUT && !FLOWING) prep(other); }, 800); }      /* 대기 ↔ 통상 회전: 서로를 미리 받아 둠(2026-12-06 — 전엔 넘어갈 때마다 그 순간에 받음, 휴대폰에서 멈칫). 회전 결과로 미리 받는 리치·당첨이 먼저 */      /* be: MSE 는 영상 끝에서 ended 가 안 됨 → 실제 끝 조금 앞을 끝으로 */
     { const G = window.ONI2_GAP = window.ONI2_GAP || []; G.push({ ms: Math.round(performance.now() - t0), pre: r.flow, mse: 1, label: label || '' }); if (G.length > 200) G.shift(); }
   }
   function playV(c, cb, label, keepTok) {
@@ -163,6 +163,16 @@ const ENG = (function () {
   /* 반복 영상(통상 회전·대기)을 지금부터 sec 초 뒤에 끊음 — 그다음 prep 한 영상이 그 자리에 붙어 흘러서 넘어감 */
   /* 미리 고른 길의 첫 영상: 통상 회전이 돌고 있으면 연출 시작 시점에서 끊고 붙임(대기에서 막 넘어오는 중이면 통상 회전이 시작될 때) */
   function prePrep() { const P = PRE; if (!P || P.rot !== S.rot || P.done) return; const c0 = P.rt && P.rt.list && P.rt.list[0]; if (!c0) return; const p = play_; if (!p || p.clip.src !== F.normal) return; P.done = 1; const rem = (P.at - performance.now()) / 1000 - .05; if (rem > .15) cutLoop(rem); prep(c0); }
+  /* 건너뛰기(SKIP · 5초)를 찾아가기 대신 '끊고 이어 붙이기'로 (2026-12-06): 지금 조각을 0.25초 뒤에서 끊고 같은 영상의 to 부분을 그 자리에 붙여 흘러가게 함
+     → 아이폰에서 찾아가기(≈0.5초 멈춤)가 없음. 안 되는 경우(MSE 아님 · 끝이 너무 가까움)는 예전처럼 찾아감 */
+  async function jumpFlow(p, to) {
+    if (!MX.on || !MX.cut || p.toff == null || p.v !== MX.v || MX.v.paused) return tset(p, to);
+    if (p.jmp) return; const my = tok, q0 = (MX.state() || {}).q; if (!MX.cut(MX.time() + .25)) return tset(p, to); p.jmp = 1;      /* 연타: 첫 건너뛰기가 붙는 동안은 무시 */
+    const ok = await MX.queue(p.clip.file, to); if (my !== tok || play_ !== p) return;
+    if (!ok) return tset(p, to);
+    await playMSE(Object.assign({}, p.clip, { a: to }), p.cb, p.label, my);
+    if (q0 && q0.fs != null && my === tok && play_ && play_.v === MX.v) MX.queue(q0.n, q0.fs);      /* 끊으면서 지워진 다음 연출 예약을 새 조각 끝에 다시 */
+  }
   let IDLECUT = 0;
   function cutLoop(sec) { const p = play_; if (!MX.on || !MX.cut || !p || p.toff == null || !(p.clip.src === F.normal || p.clip.src === F.idle)) return false; return MX.cut(MX.time() + Math.max(.12, sec)); }
   const dly = c => c && isFinite(c.a) && isFinite(c.b) && c.b > c.a ? Math.max(120, Math.min(800, (c.b - c.a) * 330)) : 800;      /* 짧은 영상(가짜 선고지 '1단계에서 끊음' 등)은 일찍 예약 — 0.8초 뒤면 이미 끝나 예약을 못 하던 문제 */
@@ -171,7 +181,7 @@ const ENG = (function () {
   function prep(clip) {
     try {
       if (!play_ || S.spd >= 20) return; const m = ONI2C.map(clip, EXP); if (!m || !m.parts.length) return; let p = m.parts[0]; const cu = TUNE[p.file] && TUNE[p.file].cut; const a = cu && cu[0] != null && p.a < cu[0] ? cu[0] : p.a;
-      if (MX.on && !clip.noMse) { MX.ok(p.file).then(ok => { if (ok) MX.queue(p.file, a || 0); else prep(Object.assign({}, clip, { noMse: 1 })); }); return; }      /* MSE: 그 영상의 MSE 파일이 있으면 지금 조각 끝에 이어 붙여 예약, 없으면 쉬는 재생기에 준비 */
+      if (MX.on && !clip.noMse) return MX.ok(p.file).then(ok => { if (ok) return MX.queue(p.file, a || 0); prep(Object.assign({}, clip, { noMse: 1 })); });      /* MSE: 그 영상의 MSE 파일이 있으면 지금 조각 끝에 이어 붙여 예약, 없으면 쉬는 재생기에 준비 */
       const v = V[1 - cur]; if (v === play_.v || (XF && XF.v === v)) return; const src = vsrc(p.file);
       if (v.dataset.src !== src) { v.pause(); v.dataset.src = src; v.dataset.key = p.file; v.preload = 'auto'; v.src = src; v.addEventListener('loadedmetadata', () => { try { if (v !== play_.v) v.currentTime = a || 0; } catch (e) { } }, { once: true }); }
       else if (Math.abs(v.currentTime - (a || 0)) > .05) { v.pause(); v.currentTime = a || 0; }
@@ -370,9 +380,13 @@ const ENG = (function () {
   function win(w, from, g) { S.rq = 0;
     set('win'); firstHit('n'); const pre = !w && from == null && !g ? preTake('win') : (PRE = null); let rt = pre ? pre.rt : winRoute(w, from, g);
     cuWin(rt);
+    if (S.flowWin) { S.flowWin = 0; const c1 = rt && rt.list[0]; if (c1) return flowTo(c1, () => winRun(rt, w, from)); }      /* SKIP(다음 당첨까지): 통상 회전 영상 끝에 당첨 첫 영상을 붙인 뒤 넘어감(2026-12-06) */
+    winRun(rt, w, from);
+  }
+  function winRun(rt, w, from) {
     if (rt) {
       const L = rt.list.map(c => [c, '당첨: ' + (c.name || c.n || '')]);
-      if (rt.end === 'count3000' || rt.end === 'hakugeicount3000') { const hk = rt.end === 'hakugeicount3000'; return seq(L, () => { set('bonus'); play(hk ? F.hakugeiCount : F.count3000, () => { paid(3000, hk ? 'hakugei 3000 bonus' : '3000 bonus'); S.rot = 0; rushEntry(); }, hk ? 'hakugei 3000 계수' : '3000 계수'); }, hk ? F.hakugeiCount : F.count3000); }
+      if (rt.end === 'count3000' || rt.end === 'hakugeicount3000') { const hk = rt.end === 'hakugeicount3000'; return seq(L, () => { set('bonus'); play(hk ? F.hakugeiCount : F.count3000, () => { paid(3000, hk ? 'hakugei 3000 bonus' : '3000 bonus'); S.rot = 0; rushEntry(); }, hk ? 'hakugei 3000 계수' : '3000 계수'); prepSoon(F.rushIntro); }, hk ? F.hakugeiCount : F.count3000); }
       return seq(L, () => bonus(), JN());
     }
     w = w || (NWIN.length ? pick(NWIN) : null); const L = []; if (w && from !== 'judge') L.push([w, '당첨 연출: ' + w.name]); seq(L, () => bonus(), JN());
@@ -401,6 +415,12 @@ const ENG = (function () {
   }
   /* RUSH intro 를 미리 골라 둠(같은 모드면 같은 영상) · RUSH 뼈대 첫 장면 — 앞 영상 끝에 이어 붙여 찾아가기(아이폰 ≈0.5초 멈춤) 없이 넘어가게 (2026-12-06) */
   function itPick(m, from) { const P = S.itPre; if (P && P.m === m && P.from === from) return P.it; const it = RZR.introFor(m, from, RND); S.itPre = { m, from, it }; return it; }
+  /* 지금 영상을 0.25초 뒤에서 끊고 c1 을 그 자리에 붙인 뒤 go() — go 가 c1 을 틀면 찾아가기 없이 흘러감. MSE 가 아니거나 못 끊으면 바로 go() (2026-12-06) */
+  let FLOWING = 0;      /* flowTo 가 붙이는 중: 대기↔통상 미리 받기 타이머가 예약을 덮어쓰지 않게 */
+  function flowTo(c1, go) { const p0 = play_, tk = tok; if (!MX.on || !p0 || p0.toff == null || !c1 || p0.v !== MX.v || MX.v.paused || !MX.cut(MX.time() + .25)) return go();
+    p0.cb = null; p0.jmp = 1; p0.clip = Object.assign({}, p0.clip, { onTime: null }); FLOWING = 1; let done = 0; const fin = () => { if (done) return; done = 1; FLOWING = 0; clearTimeout(k); if (tok === tk) go(); }, k = setTimeout(fin, 2500);      /* 붙이기가 늦으면 그냥 넘어감 */
+    Promise.resolve(prep(c1)).then(fin, fin); }
+  function boneAt(m, L) { const B0 = F.bone[m]; if (!B0) return null; const PS0 = B0.parts || [{ id: B0.id, a: B0.a, b: B0.b, r0: ST - 1, r1: 0 }], p = PS0.find(p => !(p.r1 > L)); return p ? { id: p.id, a: tOf(p, Math.min(p.r0, L)), b: p.b, minCover: .25 } : null; }      /* rush(…, from=L) 의 첫 조각과 같은 장면 */
   function boneFirst() { const B0 = F.bone[S.mode]; if (!B0) return null; const P0 = B0.parts ? B0.parts[0] : { id: B0.id, a: B0.a, b: B0.b, r0: ST - 1, r1: 0 }; return { id: P0.id, a: tOf(P0, P0.r0), b: P0.b, minCover: .25 }; }
   function rushEntry() {
     S.chain = 0; S.rushPt = 0; T.rushN++; if (HOOK.rushIn) HOOK.rushIn(); save(); set('bonus');
@@ -408,7 +428,7 @@ const ENG = (function () {
       const fix = S.pendMode || S.fixMode; S.pendMode = null; if (fix) { S.mode = fix; play(F.select[fix], () => rush(), 'select rush_' + fix); return prepSoon(boneFirst); }
       set('select'); const f = $('sel'); f.style.display = 'block'; f.src = 'rush_select.html'; V[cur].pause(); if (MX.on) MX.leave();
       f.onload = () => { if (!f.contentWindow.RushSelect) return; f.contentWindow.addEventListener('rushselect', e => { setTimeout(() => { f.style.display = 'none'; f.src = 'about:blank'; S.mode = e.detail.mode; play(F.select[S.mode], () => rush(), 'select rush_' + S.mode); prepSoon(boneFirst); }, 0); }); };
-    }, 'rush intro');
+    }, 'rush intro'); prepSoon(() => { const fix = S.pendMode || S.fixMode; return fix ? F.select[fix] : null; });      /* 모드가 정해져 있으면 그 모드 선택 영상을 미리 */
   }
   const rushDraw = () => { if (window.OSRC) { const r = OSRC.round(); S.svRound = r; return r && r[0] > 0 ? r[0] : 0; } for (let k = 1; k <= ST; k++) if (RND() < P_RUSH * Math.min(4, S.mult)) return k; return 0; };      /* 서버 지갑: RUSH 한 판(144회)의 당첨 회전은 서버가 정함 */
   /* RUSH 뼈대: 조각마다 남은 횟수 r0→r1. 꽝 회전에는 가짜 선고지가 끼어들고, 끝나면 그 자리부터 뼈대를 이어 감.
@@ -430,8 +450,11 @@ const ENG = (function () {
     }
     let pi = 0; const rtok = () => tok;
     /* SKIP: 가짜 선고지·조각 이음매에서 멈추지 않고 당첨이면 바로 당첨, 꽝이면 바로 RUSH 끝 */
-    S.rushSkip = () => { S.rushSkip = S.rushSwitch = null; tok++; play_ = null; if (OVL) ovlClose(); if (hitSpin) { S.left = hitLeft; hud(); rushWin(hitSpin, S.rk); } else { S.left = 0; hud(); rushEnd(); } };
-    S.rushSwitch = m => { if (!F.bone[m]) return; S.rushSkip = S.rushSwitch = null; tok++; play_ = null; S.mode = m; rush(true, hitSpin, Math.min(ST, S.left)); };
+    S.rushSkip = () => { S.rushSkip = S.rushSwitch = null; if (OVL) ovlClose(); const c1 = hitSpin ? (rwPlan(hitSpin).p.list[0] || null) : (S.totPre === undefined ? (S.totPre = RZR.total(S.mode, RND)) : S.totPre);
+      flowTo(c1, () => { tok++; play_ = null; if (hitSpin) { S.left = hitLeft; hud(); rushWin(hitSpin, S.rk); } else { S.left = 0; hud(); rushEnd(); } }); };      /* 당첨 첫 영상 · TOTAL 을 이어 붙인 뒤 넘어감(2026-12-06) */
+    S.rushSwitch = m => { if (!F.bone[m]) return; S.rushSkip = S.rushSwitch = null; const L = Math.min(ST, S.left), go = () => { tok++; play_ = null; S.mode = m; rush(true, hitSpin, L); };
+      /* 모드 바꾸기(2026-12-06): 지금 뼈대를 0.25초 뒤에서 끊고 새 모드 뼈대의 그 횟수 장면을 이어 붙인 뒤 넘어감 → 찾아가기 멈춤 없음 */
+      flowTo(boneAt(m, L), go); };
     const nextOf = () => { const n = PS[pi]; if (n) return n.fake ? n.fake : { id: n.id, a: n.a, b: n.b, minCover: .25 }; if (hitSpin) { const P = rwPlan(hitSpin); return P && P.p.list[0]; } if (S.totPre === undefined) S.totPre = RZR.total(S.mode, RND); return S.totPre; };
     const nextPart = () => {
       if (pi >= PS.length) { S.rushSkip = S.rushSwitch = null; return rushEnd(); } const p = PS[pi++]; if (p.fake) { play(p.fake, nextPart, '가짜 선고지: ' + p.fake.name); prepSoon(nextOf, dly(p.fake)); return; }
@@ -470,12 +493,12 @@ const ENG = (function () {
   /* 건너뛰기: ① 통상 대기 → 다음 당첨까지의 회전을 한 번에  ② RUSH 뼈대 → 당첨 회전으로(꽝이면 끝 2초 전)  ③ 그 밖 → 영상 끝 2초 전 */
   function skip() {
     const p = play_;
-    if (S.state === 'normal' && window.OSRC) { if (S.busy || !canSpin()) return; S.busy = true; return OSRC.skip().then(k => { if (k == null || !window.OSRC) { S.busy = false; return; } S.rot += k + 1; spent(k + 1); const h = OSRC.normal(); S.svHit = h && h !== 'lose' ? h : null; gpush(); hud(); if (S.svHit) win(); else S.busy = false; }); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */      /* 서버 지갑: 다음 당첨까지를 서버가 한 번에 확정 */
-    if (S.state === 'normal') { if (S.busy || !canSpin()) return; let k = Math.max(1, Math.ceil(Math.log(1 - RND()) / Math.log(1 - Math.min(.9, P_NORMAL * S.mult)))); if (HOOK.skipCap) { const c = HOOK.skipCap(k); if (c < k) { S.rot += c; spent(c); gpush(); hud(); return; } } S.busy = true; S.rot += k; spent(k); gpush(); hud(); return win(); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */
+    if (S.state === 'normal' && window.OSRC) { if (S.busy || !canSpin()) return; S.busy = true; return OSRC.skip().then(k => { if (k == null || !window.OSRC) { S.busy = false; return; } S.rot += k + 1; spent(k + 1); const h = OSRC.normal(); S.svHit = h && h !== 'lose' ? h : null; gpush(); hud(); if (S.svHit) { S.flowWin = 1; win(); } else S.busy = false; }); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */      /* 서버 지갑: 다음 당첨까지를 서버가 한 번에 확정 */
+    if (S.state === 'normal') { if (S.busy || !canSpin()) return; let k = Math.max(1, Math.ceil(Math.log(1 - RND()) / Math.log(1 - Math.min(.9, P_NORMAL * S.mult)))); if (HOOK.skipCap) { const c = HOOK.skipCap(k); if (c < k) { S.rot += c; spent(c); gpush(); hud(); return; } } S.busy = true; S.rot += k; spent(k); gpush(); hud(); S.flowWin = 1; return win(); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */
     if (S.state === 'rush' && S.rushSkip) return S.rushSkip();
-    if (!p || p.clip.loop) return; ballFlush(p); let to = (p.be != null ? p.be : p.clip.b) - 2; if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; }      /* 키프레임에 맞춰 건너뜀(휴대폰에서 바로 그려짐, 2026-12-06) */ if (tf(p) < to) tset(p, to);
+    if (!p || p.clip.loop) return; ballFlush(p); let to = (p.be != null ? p.be : p.clip.b) - 2; if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; }      /* 키프레임에 맞춰 건너뜀(휴대폰에서 바로 그려짐, 2026-12-06) */ if (tf(p) < to) jumpFlow(p, to);
   }
-  function seek5() { const p = play_; if (!p || p.clip.loop) return; let to = Math.min((p.be != null ? p.be : p.clip.b) - .3, tf(p) + 5); if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; } tset(p, to); }
+  function seek5() { const p = play_; if (!p || p.clip.loop) return; let to = Math.min((p.be != null ? p.be : p.clip.b) - .3, tf(p) + 5); if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; } if (to > tf(p) + .3) jumpFlow(p, to); }
   /* SKIP 버튼 · Space (999 와 같음): 모드 고르기 → 결정 / 버튼 구간 → PUSH / 그 밖 → 건너뛰기 */
   function pressSkip() { hist('SKIP', { at: play_ ? +tf(play_).toFixed(2) : null }); if (selWin()) return push(); if (FX.btn) return push(); if (btnTarget() != null) return push(); skip(); }
   function startAt(val) {
