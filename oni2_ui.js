@@ -318,7 +318,7 @@ const UI = (function () {
       el.addEventListener('pointermove', e => { if (d) put(e.clientX - d.dx, e.clientY - d.dy); });
       const end = () => { if (!d) return; d = null; el.classList.remove('drag'); const r = el.getBoundingClientRect(); LS(key, [r.left, r.top]); }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); }
   }
-  return { draw, gDraw, redraw, setAuto, get started() { return started; }, LS, mob, inC };
+  return { draw, gDraw, redraw, setAuto, setV, get autoIdx() { return ai; }, get started() { return started; }, LS, mob, inC };      /* setV·autoIdx: 리모컨(oni2_remote.js)이 소리 크기·AUTO 단계를 바꿈 */
 })();
 
 /* ── 영상 미리 받기: 서비스 워커(sw.js)가 받아 둔 영상을 저장소에서 꺼내 줌. 휴대폰은 처음에 안내, PC 는 PLAY 창의 버튼 ──

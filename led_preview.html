@@ -129,7 +129,9 @@ function drawCnt(){g.save();g.filter='none';g.fillStyle='#050505';g.fillRect(567
 // 렘 고지 램프(스크린 우측 상단): 평소 꺼짐. OK버튼을 누른 시간에 따라 고지 확률(백25/청50/녹75/자99%), 당첨이면 떼는 순간 점등
 const remI=new Image();remI.src=D.remLamp;let remOn=0;const FXD={};const SIMX=()=>(SIMV&&SIMV.fx)||{};   /* Oni2 엔진이 Sim.view().fx 로 주는 선고지 신호(시각은 Date.now 기준) */
 document.getElementById('remBtn').onclick=()=>remOn=performance.now();
-window.addEventListener('pointerup',()=>{if(okDown){const h=(performance.now()-okT)/1000,p=h<3?0:h<10?.25:h<17?.5:h<24?.75:.99;let on=Math.random()<p;if(SIMM)try{if(parent.Sim.okRelease)on=!!parent.Sim.okRelease(h,p)}catch(e){}if(on)remOn=performance.now()}},true);   /* Oni2: 당첨 변동일 때만 점등(엔진이 정함) */
+const okUp=()=>{if(okDown){const h=(performance.now()-okT)/1000,p=h<3?0:h<10?.25:h<17?.5:h<24?.75:.99;let on=Math.random()<p;if(SIMM)try{if(parent.Sim.okRelease)on=!!parent.Sim.okRelease(h,p)}catch(e){}if(on)remOn=performance.now()}};window.addEventListener('pointerup',okUp,true);
+/* 부모 화면의 리모컨 OK(2026-12-06): 기기 OK 를 누른 것과 똑같이 — 누르는 동안 버튼 눌림·철퇴 램프 색, 떼면 렘 램프 판정 */
+window.okBtn=down=>{if(down){if(!okDown){okDown=1;okT=performance.now();simOn('ok')}}else if(okDown){okUp();okDown=0}};   /* Oni2: 당첨 변동일 때만 점등(엔진이 정함) */
 const nzC=document.createElement('canvas');nzC.width=160;nzC.height=120;const nzG=nzC.getContext('2d');
 function iwScreen(SR,c){c=c||g;const X=SIMX(),nw=Date.now(),[x,y,w,h]=SR;if(!(X.mono>nw||X.noise>nw))return;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.filter='none';
  if(X.mono>nw){c.globalCompositeOperation='saturation';c.fillStyle='hsl(0,0%,50%)';c.fillRect(x,y,w,h)}   /* 위화감 画面モノクロ */
