@@ -173,11 +173,17 @@ function lightZone(z,L,col,clip,dy,cm,cmy){if(LGS&&z.n==='로고 글자'&&!z._lg
  o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,dy);if(HC){o.drawImage(cm,0,cmy||0)}
  if(clip){o.fillStyle='#000';o.beginPath();clip(o);o.fill()}
  g.globalCompositeOperation='screen';g.globalAlpha=Math.min(1,L*.75);g.drawImage(off,0,0);
- g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,L*.25);g.filter='blur(6px)';g.drawImage(off,0,0);g.filter='none';
+ g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,L*.25);soft(g,off,6);
  g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 function BTNX(){const X=SIMX();return (X.drop&&Date.now()-X.drop>120&&Date.now()-X.drop<4600)?'rainbow':X.btn}   /* 버튼 색: 先バレ(빨강·무지개) 또는 落ちブル 뒤 4.5초 무지개(예시 영상 buttondrop: 내려앉자마자 버튼·날개 무지개) */
 function tintZone(z,col,dy){dy=dy||0;o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle=col;o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,dy);
  g.globalCompositeOperation='multiply';g.globalAlpha=.9;g.drawImage(off,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}   /* 흰 플라스틱(하단 테두리 날개)을 그 색으로 물들임 — screen 만 쓰면 빨강이 분홍빛 흰색이 됨 (사용자 2026-12-05: 先バレ 때 하단 테두리도 빨강) */
+/* 가벼운 흐림(2026-12-06 렉 줄이기): 기기 전체 크기 canvas 에 blur 필터를 걸면 프레임마다 매우 무거움(구역마다 1번씩 → 프레임 335ms 중 절반) →
+   작게 줄였다가(1/k) 부드럽게 키워 같은 번짐을 냄. px = 예전 blur 픽셀 */
+function soft(c,src,px){if(!(px>=1)){c.drawImage(src,0,0,D.W,D.H);return}const k=Math.max(2,px*.8),w=Math.max(1,Math.round(D.W/k)),h=Math.max(1,Math.round(D.H/k));const q=soft.q||(soft.q=document.createElement('canvas'));if(q.width!==w||q.height!==h){q.width=w;q.height=h}
+ const x=q.getContext('2d');x.globalCompositeOperation='copy';x.globalAlpha=1;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='medium';x.drawImage(src,0,0,w,h);c.imageSmoothingEnabled=true;c.drawImage(q,0,0,D.W,D.H)}
+/* 기기 바탕을 어둡게 한 그림을 밝기별로 미리 만들어 둠(매 프레임 brightness 필터 대신) */
+function dimBase(b){const m=dimBase.m||(dimBase.m=new Map()),k=b+'|'+(base.width||0);let c=m.get(k);if(c&&c._src===base)return c;c=document.createElement('canvas');c.width=D.W;c.height=D.H;const x=c.getContext('2d');x.filter='brightness('+b+'%)';x.drawImage(base,0,0);c._src=base;if(m.size>6)m.clear();m.set(k,c);return c}
 function wedge(k,n){const V=D.V;return c=>{const a0=-Math.PI/2+k*2*Math.PI/n,a1=a0+2*Math.PI/n;c.moveTo(V.cx,V.cy);c.arc(V.cx,V.cy,200,a0,a1);c.closePath()}}
 function charGrad(t,col){return c=>{const gr=c.createLinearGradient(0,D.H*.5,0,D.H*.19);const p=(t*.5)%1;
  for(let i=0;i<=10;i++){const x=i/10,v=.25+.75*Math.max(0,Math.cos((x-p)*Math.PI*2));gr.addColorStop(x,col.replace(')',','+v.toFixed(2)+')').replace('rgb','rgba'))}c.fillStyle=gr;c.fillRect(0,0,D.W,D.H)}}
@@ -233,10 +239,10 @@ function trkFrame(T,rt){const j=T.j,fi=Math.max(0,Math.min(T.F-1,Math.round((rt-
  const Lz={};T.zs.forEach((z,k)=>Lz[z]=Math.min(1.25,.08+S[k]/n[k]/255*1.5));return {Lz,fi,cc:d.subarray(o0,o0+T.N*3)}}
 // 트랙 구역 그리기: 영상에서 읽은 색 = 그 자리 겉모습이라, 기기 그림(무늬)에 색을 곱해 그 구역을 덮어 그림(꺼진 칸은 어둡게) + 약한 번짐
 const tzc=document.createElement('canvas');tzc.width=D.W;tzc.height=D.H;const tz=tzc.getContext('2d');
-function trkZone(z,srcC,bl,bimg){if(LGS&&z.n==='로고 글자'&&!z._lg)return;srcC=srcC||trkCv;bl=bl||2;tz.globalCompositeOperation='source-over';tz.clearRect(0,0,D.W,D.H);tz.drawImage(bimg||base0,0,0);tz.globalCompositeOperation='multiply';tz.filter='blur('+bl+'px)';tz.drawImage(srcC,0,0,D.W,D.H);tz.filter='none';
+function trkZone(z,srcC,bl,bimg){if(LGS&&z.n==='로고 글자'&&!z._lg)return;srcC=srcC||trkCv;bl=bl||2;tz.globalCompositeOperation='source-over';tz.clearRect(0,0,D.W,D.H);tz.drawImage(bimg||base0,0,0);tz.globalCompositeOperation='multiply';soft(tz,srcC,bl);
  tz.globalCompositeOperation='destination-in';tz.drawImage(z.im,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.drawImage(tzc,0,0);
- o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.filter='blur('+bl+'px)';o.drawImage(srcC,0,0,D.W,D.H);o.filter='none';o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,0);
- g.globalCompositeOperation='lighter';g.globalAlpha=.2+.3*HYPE;g.filter='blur('+(7+5*HYPE)+'px)';g.drawImage(off,0,0);/* 번짐을 줄여 무늬가 또렷하게 */g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+ o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);soft(o,srcC,bl);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,0);
+ g.globalCompositeOperation='lighter';g.globalAlpha=.2+.3*HYPE;soft(g,off,7+5*HYPE);/* 번짐을 줄여 무늬가 또렷하게 */g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 /* LED 빛 그림(사용자 제안 2026-12-04: 액정 사각형 중심을 기준으로 영상 주변 빛을 방향·거리 그대로 기기 그림에 옮김, 구역에 매이지 않고 색·패턴만): src/led_field.py → assets/led_field/<클립>.mp4(97x150).
    view().field = {src, t, play} 이면 숨은 video 로 맞춰 틀어, 크게 늘리고 흐리게 해서 모든 LED 구역에 칠함(트랙 trkZone 과 같은 방식). 칸 트랙(view().track)이 있으면 그게 먼저 */
 const FV=document.createElement('video');FV.muted=true;FV.playsInline=true;FV.preload='auto';const fdCv=document.createElement('canvas');fdCv.width=97;fdCv.height=150;const fdG=fdCv.getContext('2d',{willReadFrequently:true});
@@ -323,11 +329,13 @@ let LPS=[];fetch('assets/lowpanel_sources.json').then(r=>r.json()).then(j=>LPS=j
 const lpc=document.createElement('canvas');lpc.width=D.W;lpc.height=D.H;const lpg=lpc.getContext('2d');let lpMask=null;
 function lowPanelGlow(TRK,FLD,MIX){if(!SIMM||!LPS.length||SIMX().off>Date.now())return;const z=Z.find(z=>z.n==='하단 패널');if(!z||!z.on)return;
  if(!lpMask){if(!DESIGN_DIM.done)return;const c=document.createElement('canvas');c.width=D.W;c.height=D.H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(z.im,0,0);const m=x.getImageData(0,0,D.W,D.H),d=m.data;for(let i=3;i<d.length;i+=4)d[i]=Math.min(255,d[i]*2.4);x.putImageData(m,0,0);lpMask=c}
- const XB=BTNX();const cols=LPS.map(([x,y],k)=>{let r,gg,b;
+ const XB=BTNX();const RD=XB?null:MIX?[mixG.getImageData(0,0,mixG.canvas.width,mixG.canvas.height).data,mixG.canvas.width,2]:FLD?[fdG.getImageData(0,0,97,150).data,97,8]:TRK?[trkG.getImageData(0,0,trkG.canvas.width,trkG.canvas.height).data,trkG.canvas.width,2]:null;   /* 픽셀 읽기는 프레임마다 한 번(칸마다 읽으면 그래픽 카드를 여러 번 멈춤) */
+ const pxAt=(x,y)=>{const [d,w,s]=RD,xx=Math.min(w-1,Math.round(x/s)),yy=Math.min((d.length/4/w|0)-1,Math.round(y/s)),i=(yy*w+xx)*4;return [d[i],d[i+1],d[i+2]]};
+ const cols=LPS.map(([x,y],k)=>{let r,gg,b;
    if(XB){const q=XB==='rainbow'?hsv2rgb((Date.now()/2.78+k*5)%360,1,255).map(v=>v>200?v:0):[255,0,0];return [q[0],q[1],q[2],255]}   /* 先バレ: 날개 빛도 빨강·무지개 */
-   if(MIX){const p=mixG.getImageData(Math.round(x/2),Math.round(y/2),1,1).data;r=p[0];gg=p[1];b=p[2]}
-   else if(FLD){const p=fdG.getImageData(Math.min(96,Math.round(x/8)),Math.min(149,Math.round(y/8)),1,1).data;r=p[0]*1.4;gg=p[1]*1.4;b=p[2]*1.4}
-   else if(TRK){const p=trkG.getImageData(Math.round(x/2),Math.round(y/2),1,1).data;r=p[0];gg=p[1];b=p[2]}
+   if(MIX){const p=pxAt(x,y);r=p[0];gg=p[1];b=p[2]}
+   else if(FLD){const p=pxAt(x,y);r=p[0]*1.4;gg=p[1]*1.4;b=p[2]*1.4}
+   else if(TRK){const p=pxAt(x,y);r=p[0];gg=p[1];b=p[2]}
    else{const q=hsv2rgb(lrnHue,.8,210);r=q[0];gg=q[1];b=q[2]}
    return [r,gg,b,Math.max(r,gg,b,1)]});
  lpg.globalCompositeOperation='source-over';lpg.clearRect(0,0,D.W,D.H);lpg.globalCompositeOperation='lighter';
@@ -352,7 +360,7 @@ const VBALL=620,VSTEP=40,VSPARK=900;
 /* 구슬 들어간 시각(사용자 2026-12-04: 영상 말고 우리 계수 영상의 입상음으로 자체 계산): assets/count_balls.json {계수 파일: [초…]} — 입상음을 넣은 시각(count_flash·count_mix·count_digits), 편집본 소리와 ±0.02초.
    view().cf/ct = 지금 틀고 있는 파일·시각. 구슬 10개가 한 바퀴: 1~9번째는 칸, 10번째는 가운데 → 번쩍 0.9초 + 미니 렘 → 다음 구슬까지 꺼짐 */
 /* 칸 색 진하게: 흰 플라스틱에 색을 곱해 물들이고(trkZone 방식) 빛 번짐 */
-const vcc=document.createElement('canvas');vcc.width=vcc.height=1;const vcg=vcc.getContext('2d');function vCell(z,col,L){vcg.fillStyle=col;vcg.fillRect(0,0,1,1);trkZone(z,vcc,0);if(L>1){g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.6,(L-1)*1.5);g.filter='blur(4px)';o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle=col;o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,0);g.drawImage(off,0,0);g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
+const vcc=document.createElement('canvas');vcc.width=vcc.height=1;const vcg=vcc.getContext('2d');function vCell(z,col,L){vcg.fillStyle=col;vcg.fillRect(0,0,1,1);trkZone(z,vcc,0);if(L>1){g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(.6,(L-1)*1.5);o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle=col;o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,0);soft(g,off,4);g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
 let BRTv=55,CBALL=null;fetch('assets/count_balls.json').then(r=>r.json()).then(j=>CBALL=j).catch(()=>CBALL={});
 const sdBox={x:548,y:712,w:64,h:62};let sdSprite=null,sdBack=null;
 function sdPrep(){if(sdSprite||!base0.complete||!base0.naturalWidth)return;const b=sdBox,c=document.createElement('canvas');c.width=b.w;c.height=b.h;const x=c.getContext('2d');
@@ -372,9 +380,9 @@ function vWheel(now,byN){sdPrep();if(SIMX().off>Date.now())return;{const X=SIMX(
    LED 색은 부드러운 빛(soft-light 45%)으로만 덧입힘 + 가장자리에 약한 번짐. 칸 색은 자기 구역 칸끼리만 섞음 */
 function charZone(z,srcC){tz.globalCompositeOperation='source-over';tz.clearRect(0,0,D.W,D.H);tz.filter='brightness(85%)';tz.drawImage(base0,0,0);tz.filter='none';tz.globalCompositeOperation='destination-in';tz.drawImage(z.im,0,0);
  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.drawImage(tzc,0,0);
- o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.filter='blur(3px)';o.drawImage(srcC,0,0,D.W,D.H);o.filter='none';o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,0);
+ o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);soft(o,srcC,3);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,0);
  g.globalCompositeOperation='soft-light';g.globalAlpha=.45;g.drawImage(off,0,0);
- g.globalCompositeOperation='lighter';g.globalAlpha=.15+.15*HYPE;g.filter='blur(9px)';g.drawImage(off,0,0);g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+ g.globalCompositeOperation='lighter';g.globalAlpha=.15+.15*HYPE;soft(g,off,9);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 /* 배운 액정 → LED 대응(src/led_learn_map.py → assets/led_map_model.json, 기기 전체 영상 두 편 약 11시간): 클립 화면 8x6 칸색·움직임·당첨/RUSH 여부 → LED 구역 묶음 16개 색.
    실제 트랙(참고·기기 전체 영상)이 없는 시각에 씀: 배운 값 75% + 그 클립 빛 그림 25%. */
 let MAPM=null,MAPG=null,GH=[],mapPrevL=null,mapPrevT=0,mapDL=0;fetch('assets/led_map_model.json').then(r=>r.json()).then(j=>MAPM=j).catch(()=>{});
@@ -411,7 +419,7 @@ function frame(now){requestAnimationFrame(frame);const DM=SIMM||document.getElem
  const rate=hAng>3?(autoIdx>=0?AUTO[autoIdx][1]:1)*(+document.getElementById('vs').value):0;shot+=dt*rate;if(now>flashUntil){balls+=dt*rate;if(balls>=150){balls=0;flashUntil=now+1200}}
  const fl=now<flashUntil,cells=fl?10:Math.floor(balls/15);
  document.getElementById('vc').textContent=fl?'150발 — 깜박임':'구슬 '+Math.floor(balls)+' / 150 · '+cells+'칸';
- g.globalCompositeOperation='source-over';g.globalAlpha=1;g.filter='none';g.clearRect(0,0,D.W,D.H);if(DM){g.fillStyle='#000';g.fillRect(SR[0],SR[1],SR[2],SR[3]);if(SIMM){simScreen(g,SR);iwScreen(SR)}else if(vid.readyState>=2)g.drawImage(vid,SR[0],SR[1],SR[2],SR[3])}BRTv=(SIMM&&SIMV&&SIMV.lm!=='video'&&((SIMV.track&&TRKS[SIMV.track.id])||(SIMV.field&&FV.readyState>=2)))?25:55;const BRT=BRTv;g.filter='brightness('+BRT+'%)';g.drawImage(base,0,0);LGS=lgA>0&&DR&&SIMM?{y:lgY,a:lgA,b:lgB}:null;LOGOL=null;if(lgA>0&&!LGS){g.globalAlpha=lgA;if(lgB>.3)g.filter='brightness(55%) blur('+lgB.toFixed(1)+'px)';g.drawImage(logoSp,0,lgY);g.filter='brightness(55%)';g.globalAlpha=1}/* Oni2: 움직이는 로고는 맨 마지막에(drawLogoTop) */drawCtl(now,dt);
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;g.filter='none';g.clearRect(0,0,D.W,D.H);if(DM){g.fillStyle='#000';g.fillRect(SR[0],SR[1],SR[2],SR[3]);if(SIMM){simScreen(g,SR);iwScreen(SR)}else if(vid.readyState>=2)g.drawImage(vid,SR[0],SR[1],SR[2],SR[3])}BRTv=(SIMM&&SIMV&&SIMV.lm!=='video'&&((SIMV.track&&TRKS[SIMV.track.id])||(SIMV.field&&FV.readyState>=2)))?25:55;const BRT=BRTv;g.filter='none';g.drawImage(dimBase(BRT),0,0);g.filter='brightness('+BRT+'%)';LGS=lgA>0&&DR&&SIMM?{y:lgY,a:lgA,b:lgB}:null;LOGOL=null;if(lgA>0&&!LGS){g.globalAlpha=lgA;if(lgB>.3)g.filter='brightness(55%) blur('+lgB.toFixed(1)+'px)';g.drawImage(logoSp,0,lgY);g.filter='brightness(55%)';g.globalAlpha=1}/* Oni2: 움직이는 로고는 맨 마지막에(drawLogoTop) */drawCtl(now,dt);
  // PUSH: 캡만 0.08초에 12px(원본 24px) 눌림, 뗄 때 0.16초
  pr=down?Math.min(1,pr+dt/.08):Math.max(0,pr-dt/.16);const py=Math.round(12*pr);
  // 낙하 선고지: 중력 가속 + 바닥에서 작게 튕김, 4초 뒤 천천히 원위치

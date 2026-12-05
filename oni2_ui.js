@@ -245,12 +245,14 @@ const UI = (function () {
   /* ── 다크 모드의 기기 둘레 빛: 당첨·RUSH 중엔 더 밝게 ── */
   /* PC(2026-12-05, 999 처럼): 번짐 색이 기기 테두리 LED 의 지금 색·밝기를 따라감. 휴대폰은 부하 때문에 예전처럼 고정 색 */
   const glC = document.createElement('canvas').getContext('2d'), glHsl = c => { glC.fillStyle = '#000'; glC.fillStyle = c; const m = /^#([0-9a-f]{6})$/i.exec(glC.fillStyle), r = /rgba?\(([^)]+)\)/.exec(glC.fillStyle); let R, G, Bb; if (m) { const n = parseInt(m[1], 16); R = n >> 16; G = n >> 8 & 255; Bb = n & 255; } else if (r) [R, G, Bb] = r[1].split(',').map(Number); else return null; R /= 255; G /= 255; Bb /= 255; const mx = Math.max(R, G, Bb), mn = Math.min(R, G, Bb), d = mx - mn; let h = 0; if (d) h = mx === R ? ((G - Bb) / d) % 6 : mx === G ? (Bb - R) / d + 2 : (R - G) / d + 4; return [Math.round(h * 60 + 360) % 360, d ? Math.round(d / (1 - Math.abs(mx + mn - 1)) * 100) : 0]; };
+  let glSm = null;
   setInterval(() => { const st = S.state; if (mob || QK.light) { const a = /win|bonus|rush|select/.test(st) ? .42 : st === 'reach' ? .3 : .2, h = st === 'rush' || st === 'rushwin' ? 330 : 24; H_.style.setProperty('--gla', a); H_.style.setProperty('--glh', h); H_.style.setProperty('--gls', '90%'); return; }
     let cv = null; try { cv = q('mach').contentWindow.document.getElementById('cv'); } catch (e) { } if (!cv || !cv.width) return;
-    try { const g = cv.getContext('2d'); let R = 0, G = 0, Bb = 0, n = 0; for (const [x, y] of [[.955, .14], [.96, .24], [.962, .34], [.962, .44], [.958, .54], [.045, .24], [.04, .34], [.04, .44]]) { const d = g.getImageData(Math.round(cv.width * x), Math.round(cv.height * y), 2, 2).data; for (let i = 0; i < 16; i += 4) { if (d[i + 3] < 128) continue; R += d[i]; G += d[i + 1]; Bb += d[i + 2]; n++; } }
+    try { const sm = glSm || (glSm = document.createElement('canvas')); sm.width = 50; sm.height = 50; const x = sm.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 50, 50); const D = x.getImageData(0, 0, 50, 50).data; let R = 0, G = 0, Bb = 0, n = 0;      /* 그래픽 카드에서 읽는 건 한 번만(예전엔 8번씩 120ms 마다 → 렉) — 작게 줄인 그림에서 같은 자리를 봄 */
+      for (const [px, py] of [[.955, .14], [.96, .24], [.962, .34], [.962, .44], [.958, .54], [.045, .24], [.04, .34], [.04, .44]]) { const i = (Math.min(49, Math.round(py * 50)) * 50 + Math.min(49, Math.round(px * 50))) * 4; if (D[i + 3] < 128) continue; R += D[i]; G += D[i + 1]; Bb += D[i + 2]; n++; }
       if (!n) return; R /= n; G /= n; Bb /= n; const mx = Math.max(R, G, Bb), mn = Math.min(R, G, Bb), sat = mx ? (mx - mn) / mx : 0, hs = glHsl('rgb(' + Math.round(R) + ',' + Math.round(G) + ',' + Math.round(Bb) + ')');
       if (hs && sat > .18) { H_.style.setProperty('--glh', hs[0]); H_.style.setProperty('--gls', Math.round(40 + sat * 55) + '%'); }
-      H_.style.setProperty('--gla', Math.max(.06, Math.min(.6, (mx / 255) * .35 + sat * .3)).toFixed(2)); } catch (e) { } }, 120);      /* 기기 양옆 테두리 LED 자리의 지금 색(999 의 오른쪽 기둥 LED 와 같은 방식) */
+      H_.style.setProperty('--gla', Math.max(.06, Math.min(.6, (mx / 255) * .35 + sat * .3)).toFixed(2)); } catch (e) { } }, 300);      /* 기기 양옆 테두리 LED 자리의 지금 색(999 의 오른쪽 기둥 LED 와 같은 방식) */
   const acKick = () => { if (ENG.acWake) ENG.acWake(); };      /* 기기 그림(iframe) 안의 터치도 소리 장치를 깨움 */
 
   /* ── 시작: 자료를 불러오면 바로 대기 화면 ── */
