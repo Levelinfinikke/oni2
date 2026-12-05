@@ -312,13 +312,14 @@ const ENG = (function () {
     if (S.state !== 'normal' || S.busy || !canSpin()) return; showSpin(); S.busy = true; S.rot++; spent(1);
     const OS = window.OSRC, svh = OS ? OS.normal() : null; if (OS) S.svHit = svh && svh !== 'lose' ? svh : null;      /* 오니 챌린지(서버 지갑): 당첨·종류는 서버가 정함 */
     const hit = OS ? !!S.svHit : (S.force || RND() < P_NORMAL * S.mult), reach = !hit && S.spd < 20 && RND() < 1 / 14 && (REACH.length || GX1.length); S.force = false; gpush(); hud(); hesoIn(); if (!hit) cuSpinMiss();
-    const done = () => setTimeout(() => hit ? (vib([60, 40, 120]), win()) : reach ? lose() : (S.busy = false, S.auto && setTimeout(spin, Math.max(0, 250 / S.spd))), hit || reach ? 500 / Math.min(4, S.spd) : 0);
+    const done = () => setTimeout(() => hit ? (vib([60, 40, 120]), win()) : reach ? lose() : (S.busy = false, S.auto ? setTimeout(spin, Math.max(0, 250 / S.spd)) : S.rq > 0 && (S.rq--, setTimeout(spin, 0))), hit || reach ? 500 / Math.min(4, S.spd) : 0);
     if (S.spd >= 20 && !hit) { if (T.tot % 20 === 0) save(); return done(); }
-    setTimeout(done, 900 / Math.min(4, S.spd));
+    setTimeout(done, (S.rq > 0 ? 350 : 900) / Math.min(4, S.spd));      /* 연타로 쌓인 회전은 짧게(999 의 RQ 와 같음) */
   }
-  function lose(r, g) { set('reach'); let rt = r ? null : route('lose', g); rt = merihari(rt, () => route('lose', g)); cuLose(rt); if (rt) { const L = rt.list.map(c => [c, '꽝: ' + (c.name || c.n || '')]); if (rt.end === 'lose') L.push([F.lose, 'lose']); return seq(L, normal); } if (!r && !REACH.length) return normal(); r = r || pick(REACH); seq([[r, '꽝 리치: ' + r.name], [F.lose, 'lose']], normal); }
+  function queueSpin() { if (S.state !== 'normal') return; if (!S.busy) return spin(); S.rq = Math.min(3, (S.rq || 0) + 1); }      /* 회전 중에 누르면 버리지 않고 최대 3번 쌓아 둠(999 와 같음, 2026-12-06 — 전엔 0.9초 동안 누른 것이 무시됨) */
+  function lose(r, g) { S.rq = 0; set('reach'); let rt = r ? null : route('lose', g); rt = merihari(rt, () => route('lose', g)); cuLose(rt); if (rt) { const L = rt.list.map(c => [c, '꽝: ' + (c.name || c.n || '')]); if (rt.end === 'lose') L.push([F.lose, 'lose']); return seq(L, normal); } if (!r && !REACH.length) return normal(); r = r || pick(REACH); seq([[r, '꽝 리치: ' + r.name], [F.lose, 'lose']], normal); }
   function firstHit(kind) { T.first++; if (HOOK.first) HOOK.first(kind); }
-  function win(w, from, g) {
+  function win(w, from, g) { S.rq = 0;
     set('win'); firstHit('n'); let rt = (w || from === 'judge') ? null : route('win', g);
     const nat = r => r && (r.end === 'count3000' || r.end === 'hakugeicount3000'), SVH = S.svHit; S.svHit = null; S.svEnter = SVH ? SVH[0] === 'r' : null;
     if (SVH && rt) { const want = SVH[0] === '3'; for (let i = 0; i < 40 && nat(rt) !== want; i++) { if (want && i > 4 && C777) break; rt = route('win') || rt; } }      /* 서버 지갑: 3000 인지 아닌지는 서버가 정함 → 길을 다시 고름(3000 은 저절로 3000 길 또는 change 777) */
@@ -550,7 +551,7 @@ const ENG = (function () {
   function setCust(o) { if (o.r) Object.assign(CU.r, o.r); for (const k in o) if (k !== 'r') CU[k] = o[k]; cuSave(); }
 
   window.Sim = { view, push, okPress, okRelease, selKey, selClick, get balls() { return BAL.c != null ? BAL.c : BAL.n; }, get EXP() { return EXP; }, S, F, get T() { return T; }, spin, skip, win, rushEntry, rush, endClip, startAt, get playing() { return play_ && { file: play_.clip.file, t: tf(play_), label: play_.label }; } };
-  return { acWake, vib, charge(n) { if (n > 0) { S.rot += n; spent(n); gpush(); hud(); } }, MX, CU, setCust, FX, load, begin, spin, skip, seek5, push, pressSkip, selKey, startAt, rushDirect, resetStats, setVol, setMuted, save, hud, msg, cost, gpush,
+  return { acWake, queueSpin, vib, charge(n) { if (n > 0) { S.rot += n; spent(n); gpush(); hud(); } }, MX, CU, setCust, FX, load, begin, spin, skip, seek5, push, pressSkip, selKey, startAt, rushDirect, resetStats, setVol, setMuted, save, hud, msg, cost, gpush,
     get T() { return T; }, S, F, HOOK, MNAME, ST, get muted() { return muted; }, get VOL() { return VOL; }, get busy() { return S.busy || S.state !== 'normal'; }, get playing() { return play_; }, get sel() { return !!selWin(); },
     get EXP() { return EXP; }, vabs, isBtnNow: () => btnTarget() != null, okPress, setChBalls, get chOn() { return BAL.c != null; }, get balls() { return BAL.c != null ? BAL.c : BAL.n; } };
 })();

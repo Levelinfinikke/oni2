@@ -201,3 +201,11 @@ body.novib #machine{translate:none!important}
 /* 함께 켤 수 없는 커스텀 묶음(999lite 와 같음, 2026-12-06) */
 #rCfg .xg{margin:10px 0;padding:6px 10px 2px;border:1px solid rgba(255,150,70,.35);border-radius:10px;background:rgba(255,140,60,.06)}
 #rCfg .xg>em{display:block;font-style:normal;font-size:11px;font-weight:700;color:#ffb27a;margin:0 0 2px}
+
+/* 999 최신판과 같음(2026-12-06): H.265 안내 · 휴대폰 통계·그래프 꺼내기 */
+#codecWarn{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:400;max-width:min(92vw,520px);padding:10px 14px;background:rgba(40,16,4,.96);border:1px solid var(--or2,#ff9a3c);color:#fff;font:600 13px/1.55 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;border-radius:6px}
+#codecWarn b{color:#ffd08a}#codecWarn u{float:right;margin-left:10px;cursor:pointer;text-decoration:none;color:#ffb27a}
+#sFloat{position:fixed;right:6px;top:calc(84px + env(safe-area-inset-top));z-index:118;display:none;padding:3px 7px 4px;border-radius:8px;background:rgba(0,0,0,.3);color:#fff;opacity:.72;pointer-events:auto;touch-action:none;cursor:grab;font:700 10px/1.35 "Malgun Gothic",system-ui,sans-serif;white-space:nowrap}
+#sFloat.on{display:block}#sFloat.drag,#gFloat.drag{opacity:.95;cursor:grabbing}#sFloat b{color:#ff9a3c;font-size:12px}#sFloat i{font-style:normal;opacity:.65;margin:0 3px}#sFloat span{color:#ffd27a}#sFloat em{font-style:normal;color:#7dffb0}
+#gFloat{position:fixed;right:6px;top:calc(6px + env(safe-area-inset-top));z-index:118;width:124px;height:71px;pointer-events:auto;touch-action:none;cursor:grab;opacity:.62;display:none}#gFloat.on{display:block}
+#wSf.on,#wGf.on{color:#fff;border-color:var(--or2,#ff9a3c)}

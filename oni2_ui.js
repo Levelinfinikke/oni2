@@ -184,7 +184,9 @@ const UI = (function () {
   }
   mach.addEventListener('load', () => { hookMach(); machAuto(); }); if (!mach.getAttribute('src')) mach.src = mach.dataset.src; hookMach();      /* 기기 그림은 엔진(Sim)이 준비된 뒤에 엶 — 먼저 열리면 단독 미리보기 화면(회색)으로 떴음(2026-12-05) */
   /* 기기 버튼(PUSH): 할 일이 없으면 통상에선 한 번 회전 */
-  { const p0 = window.Sim.push; window.Sim.push = () => { if (!started) return; if (!p0() && S.state === 'normal') ENG.spin(); }; }
+  { const p0 = window.Sim.push; window.Sim.push = () => { if (!started) return; if (!p0() && S.state === 'normal') ENG.queueSpin(); }; }      /* 연타: 쌓아서 이어 돌림 */
+  let upHT = 0; addEventListener('keyup', e => { if (e.key === 'ArrowUp') { clearTimeout(upHT); window.Sim.hold(false); } });
+  { let hp = null; window.Sim.hold = on => { if (!started) return; if (on) { if (hp == null && S.state === 'normal') { hp = ai; setAuto(SP.length - 1); } } else if (hp != null) { const k = hp; hp = null; setAuto(k); } }; }      /* 기기 버튼 꾹 = 누르는 동안 50배속(999 와 같음), 떼면 원래 AUTO 로 */
   setView();
 
   /* ── 키 ── */
@@ -197,7 +199,7 @@ const UI = (function () {
     if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; ENG.pressSkip(); }
     else if (e.key === 'Enter') { e.preventDefault(); if (S.state === 'normal') ENG.spin(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!ENG.selKey(e.key) && e.key === 'ArrowRight') ENG.seek5(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) window.Sim.push(); }      /* ↑ = PUSH (기기 버튼) */
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) { window.Sim.push(); clearTimeout(upHT); upHT = setTimeout(() => window.Sim.hold(true), 450); } }      /* ↑ 꾹 = 기기 버튼 꾹 */      /* ↑ = PUSH (기기 버튼) */
     else if (e.key === 'ArrowDown') { e.preventDefault(); if (!e.repeat) handleStep(); }      /* ↓ = 핸들(AUTO 배속) */
     else if (e.repeat) return;
     else if (k === 'm') { ENG.setMuted(!ENG.muted); }
@@ -267,6 +269,28 @@ const UI = (function () {
     setTimeout(chk, 30000); setInterval(chk, 300000);
     let lrot = -1; setInterval(() => { if (!nv) return; const idle = !started || (S.state === 'normal' && !S.busy && !S.auto && S.rot === lrot && document.querySelectorAll('.rbox:not([hidden])').length === 0 && q('helpBox').hidden); lrot = S.rot; if (!idle) { idle0 = 0; return; } if (!idle0) idle0 = Date.now(); else if (Date.now() - idle0 > 20000) { try { ENG.save(); } catch (e) { } location.reload(); } }, 1000); }      /* 회전 수가 그대로일 때만 · 새로고침 전에 기록 저장 */
 
+  /* ── 999 최신판과 같음(2026-12-06): H.265 를 못 트는 브라우저 안내 · 휴대폰에서 통계·그래프를 작게 꺼내 두기 ── */
+  if (/^https?:$/.test(location.protocol) && !(ENG.MX && ENG.MX.on) && !/[?&]nomse/.test(location.search)) setTimeout(() => { if (ENG.MX && ENG.MX.on) return; const d = document.createElement('div'); d.id = 'codecWarn'; d.innerHTML = '<u>✕</u><b>이 브라우저에서는 게임 영상이 나오지 않아요.</b><br>크롬·엣지 최신판(PC·안드로이드) 또는 사파리(아이폰·맥)로 열어 주세요.'; document.body.appendChild(d); d.querySelector('u').onclick = () => d.remove(); }, 1500);
+  if (matchMedia('(max-width:760px),(pointer:coarse)').matches) {
+    const rw = q('wReset').parentNode, mkB = (id, t) => { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = t; rw.appendChild(b); return b; };
+    const sb = mkB('wSf', '통계 꺼내기'), gb = mkB('wGf', '그래프 꺼내기'), sf = document.createElement('div'), gf = document.createElement('canvas'); sf.id = 'sFloat'; gf.id = 'gFloat'; gf.width = 248; gf.height = 142; document.body.append(sf, gf);
+    let SF = LS('oni2SF') === 1, GF = LS('oni2GF') === 1; const n = v => Math.round(v || 0).toLocaleString();
+    const paintS = () => { if (!SF) return; const T = ENG.T; sf.innerHTML = '<b>' + n(T.hits) + '</b><i>대박</i><span>' + (T.first ? '1/' + (T.tot / T.first).toFixed(1) : '-') + '</span><br><em>' + n(S.rot) + '</em><i>/</i><em>' + n(T.tot) + '</em>'; };
+    const paintG = () => { if (!GF) return; const T = ENG.T, g = T.g && T.g.length ? T.g : [[0, 0]], x = gf.getContext('2d'), W = gf.width, H = gf.height, pl = 4, pr = 4, pt = 30, pb = 30, x1 = Math.max(1, g[g.length - 1][0]); let lo = 0, hi = 0; for (const p of g) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; } if (hi - lo < 1000) { hi += 500; lo -= 500; }
+      const X = v => pl + (W - pl - pr) * v / x1, Y = v => pt + (H - pt - pb) * (hi - v) / (hi - lo); x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(0,0,0,.38)'; x.beginPath(); if (x.roundRect) x.roundRect(0, 0, W, H, 12); else x.rect(0, 0, W, H); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.setLineDash([5, 5]); x.beginPath(); x.moveTo(pl, Y(0)); x.lineTo(W - pr, Y(0)); x.stroke(); x.setLineDash([]);
+      x.strokeStyle = '#ff9a3c'; x.lineWidth = 3; x.lineJoin = 'round'; x.beginPath(); g.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); x.stroke();
+      const cu = g[g.length - 1][1], tx = (t, X0, Y0, al, col) => { x.font = '700 21px "Malgun Gothic",system-ui,sans-serif'; x.textAlign = al; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText(t, X0, Y0); x.fillStyle = col; x.fillText(t, X0, Y0); };
+      tx((cu > 0 ? '+' : '') + Math.round(cu).toLocaleString(), 8, 24, 'left', cu >= 0 ? '#ffd27a' : '#7fc4ff'); tx(n(S.rot) + ' / ' + n(T.tot), W - 8, H - 9, 'right', '#fff'); };
+    const up = () => { sb.textContent = SF ? '통계 넣기' : '통계 꺼내기'; gb.textContent = GF ? '그래프 넣기' : '그래프 꺼내기'; sb.classList.toggle('on', SF); gb.classList.toggle('on', GF); sf.classList.toggle('on', SF); gf.classList.toggle('on', GF); paintS(); paintG(); };
+    sb.onclick = () => { sb.blur(); SF = !SF; LS('oni2SF', SF ? 1 : 0); up(); }; gb.onclick = () => { gb.blur(); GF = !GF; LS('oni2GF', GF ? 1 : 0); up(); }; setInterval(() => { paintS(); paintG(); }, 500); up();
+    for (const [el, key] of [[sf, 'oni2SFp'], [gf, 'oni2GFp']]) {      /* 끌어서 옮김(자리 기억) */
+      const put = (x, y) => { x = Math.max(0, Math.min(innerWidth - el.offsetWidth, x)); y = Math.max(0, Math.min(innerHeight - el.offsetHeight, y)); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.right = 'auto'; return [x, y]; };
+      const p0 = LS(key); if (p0 && p0.length === 2) setTimeout(() => put(p0[0], p0[1]), 0); let d = null;
+      el.addEventListener('pointerdown', e => { e.preventDefault(); const r = el.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; el.classList.add('drag'); el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointermove', e => { if (d) put(e.clientX - d.dx, e.clientY - d.dy); });
+      const end = () => { if (!d) return; d = null; el.classList.remove('drag'); const r = el.getBoundingClientRect(); LS(key, [r.left, r.top]); }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); }
+  }
   return { draw, gDraw, redraw, setAuto, get started() { return started; }, LS, mob, inC };
 })();
 
