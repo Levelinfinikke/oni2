@@ -100,11 +100,13 @@ async function load(){
  try{const r=await fetch('data/tune.json',{cache:'no-cache'});if(r.ok)TUNE=await r.json()}catch(e){}
  if(VBASE)try{const r=await fetch(VBASE+'tune.json?t='+Date.now(),{cache:'no-store'});if(r.ok)TUNE=await r.json()}catch(e){}      /* 서버에 저장된 값이 있으면 그것부터 */
  for(const f in TUNE)if(TUNE[f].vib)TUNE[f].vib=TUNE[f].vib.map(vibNorm);
+ try{const r=await fetch('data/ends.json',{cache:'no-cache'});if(r.ok)ENDS=await r.json()}catch(e){}
  try{const r=await fetch('data/auto_tune.json',{cache:'no-cache'});if(r.ok)AUTO=await r.json()}catch(e){}      /* 자동 제안(로고 30fps 분석 낙하 · RUSH 마지막 10회 진동 · 충격 후보) */
  REP.sort((a,b)=>a.file.localeCompare(b.file));list();
  const want=decodeURIComponent(location.hash.slice(1));if(want){const e=REP.find(e=>e.file===want);if(e)pick(e)}}
 /* 게임에서 이 영상을 쓰는 끝: 이 영상의 시작 다음에 오는 분기 표시(marks)까지 */
-function usedEnd(e){try{const M=(window.ONI2_MARKS||{})[e.id];if(!M||e.srcfile)return null;const L=(M.marks||M).filter(m=>!m.del&&m.t>e.a+.05).sort((a,b)=>a.t-b.t);return L.length?Math.min(e.b-e.a,L[0].t-e.a):null}catch(x){return null}}
+let ENDS=null;      /* 게임이 실제로 쓰는 끝(data/ends.json = 영상 자르기 기준). 없을 때만 다음 표시로 어림 */
+function usedEnd(e){try{if(ENDS){const v=ENDS[e.file.split('/').pop()];return v>0?Math.min(e.b-e.a,v):null}const M=(window.ONI2_MARKS||{})[e.id];if(!M||e.srcfile)return null;const L=(M.marks||M).filter(m=>!m.del&&m.t>e.a+.05).sort((a,b)=>a.t-b.t);return L.length?Math.min(e.b-e.a,L[0].t-e.a):null}catch(x){return null}}
 function label(e){return (e.n||(e.srcfile||'').replace(/^.*\//,'')||'').trim()}
 function list(){$('okN').textContent='검토 '+REP.filter(e=>isOk(e.file)).length+'/'+REP.length;const ws=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),fl=$('flt').value;
  $('list').innerHTML=REP.filter(e=>{const s=(label(e)+' '+e.file).toLowerCase();if(!ws.every(w=>s.includes(w)))return false;if(fl==='ed')return !!TUNE[e.file];if(fl==='drop')return drops(e.file).length>0;if(fl==='vib')return vibs(e.file).length>0;if(fl==='todo')return !isOk(e.file);if(fl==='done')return isOk(e.file);return true})

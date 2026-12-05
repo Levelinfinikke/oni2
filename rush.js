@@ -34,7 +34,7 @@
   if (typeof module === 'object' && module.exports) { try { T = require('./rush_times.js') } catch (e) { } }
   const tkey = (c, kind) => c.id + '@' + c.a.toFixed(2) + ':' + kind, tt = (c, kind, def) => { const v = T[tkey(c, kind)]; return v != null ? v : def != null ? c.a + def : null };
   function classify(n, memo) {
-    const k0 = norm(n), bad = /\(bad\)/i.test(n); if (!k0 || /\d+over|참고용|^rush select$|^select rush|^rush intro$|body/.test(k0)) return null;
+    const k0 = norm(n), bad = /\(bad\)/i.test(n); if (!k0 || /\d+over|참고용|^rush select$|^select rush|^rush intro$|body|count/.test(k0)) return null;      /* 계수 영상(petelgeus count 6000·1500count 등)은 당첨 연출이 아님 — 계수는 COUNT 편집본으로만 (2026-12-05) */
     let modes = []; const has = w => new RegExp('(^| )' + w + '( |$)').test(k0);
     if (has('oni')) modes.push('oni'); if (has('rem')) modes.push('rem'); if (has('emilia')) modes.push('emilia'); if (has('petelgeus')) modes.push('petelgeuse');
     if (!modes.length) modes = /astreaspeak/.test(k0) ? ['emilia'] : /lateglow/.test(k0) ? ['rem'] : [];
