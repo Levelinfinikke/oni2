@@ -175,6 +175,9 @@ function lightZone(z,L,col,clip,dy,cm,cmy){if(LGS&&z.n==='로고 글자'&&!z._lg
  g.globalCompositeOperation='screen';g.globalAlpha=Math.min(1,L*.75);g.drawImage(off,0,0);
  g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,L*.25);g.filter='blur(6px)';g.drawImage(off,0,0);g.filter='none';
  g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+function BTNX(){const X=SIMX();return (X.drop&&Date.now()-X.drop>120&&Date.now()-X.drop<4600)?'rainbow':X.btn}   /* 버튼 색: 先バレ(빨강·무지개) 또는 落ちブル 뒤 4.5초 무지개(예시 영상 buttondrop: 내려앉자마자 버튼·날개 무지개) */
+function tintZone(z,col,dy){dy=dy||0;o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle=col;o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,dy);
+ g.globalCompositeOperation='multiply';g.globalAlpha=.9;g.drawImage(off,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}   /* 흰 플라스틱(하단 테두리 날개)을 그 색으로 물들임 — screen 만 쓰면 빨강이 분홍빛 흰색이 됨 (사용자 2026-12-05: 先バレ 때 하단 테두리도 빨강) */
 function wedge(k,n){const V=D.V;return c=>{const a0=-Math.PI/2+k*2*Math.PI/n,a1=a0+2*Math.PI/n;c.moveTo(V.cx,V.cy);c.arc(V.cx,V.cy,200,a0,a1);c.closePath()}}
 function charGrad(t,col){return c=>{const gr=c.createLinearGradient(0,D.H*.5,0,D.H*.19);const p=(t*.5)%1;
  for(let i=0;i<=10;i++){const x=i/10,v=.25+.75*Math.max(0,Math.cos((x-p)*Math.PI*2));gr.addColorStop(x,col.replace(')',','+v.toFixed(2)+')').replace('rgb','rgba'))}c.fillStyle=gr;c.fillRect(0,0,D.W,D.H)}}
@@ -320,8 +323,8 @@ let LPS=[];fetch('assets/lowpanel_sources.json').then(r=>r.json()).then(j=>LPS=j
 const lpc=document.createElement('canvas');lpc.width=D.W;lpc.height=D.H;const lpg=lpc.getContext('2d');let lpMask=null;
 function lowPanelGlow(TRK,FLD,MIX){if(!SIMM||!LPS.length||SIMX().off>Date.now())return;const z=Z.find(z=>z.n==='하단 패널');if(!z||!z.on)return;
  if(!lpMask){if(!DESIGN_DIM.done)return;const c=document.createElement('canvas');c.width=D.W;c.height=D.H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(z.im,0,0);const m=x.getImageData(0,0,D.W,D.H),d=m.data;for(let i=3;i<d.length;i+=4)d[i]=Math.min(255,d[i]*2.4);x.putImageData(m,0,0);lpMask=c}
- const XB=SIMX().btn;const cols=LPS.map(([x,y],k)=>{let r,gg,b;
-   if(XB){const q=XB==='rainbow'?hsv2rgb((Date.now()/5+k*25)%360,1,255):[255,25,25];return [q[0],q[1],q[2],255]}   /* 先バレ: 날개 빛도 빨강·무지개 */
+ const XB=BTNX();const cols=LPS.map(([x,y],k)=>{let r,gg,b;
+   if(XB){const q=XB==='rainbow'?hsv2rgb((Date.now()/2.78+k*5)%360,1,255).map(v=>v>200?v:0):[255,0,0];return [q[0],q[1],q[2],255]}   /* 先バレ: 날개 빛도 빨강·무지개 */
    if(MIX){const p=mixG.getImageData(Math.round(x/2),Math.round(y/2),1,1).data;r=p[0];gg=p[1];b=p[2]}
    else if(FLD){const p=fdG.getImageData(Math.min(96,Math.round(x/8)),Math.min(149,Math.round(y/8)),1,1).data;r=p[0]*1.4;gg=p[1]*1.4;b=p[2]*1.4}
    else if(TRK){const p=trkG.getImageData(Math.round(x/2),Math.round(y/2),1,1).data;r=p[0];gg=p[1];b=p[2]}
@@ -456,7 +459,7 @@ function frame(now){requestAnimationFrame(frame);const DM=SIMM||document.getElem
     if(SIMM&&z.n==='로고 글자'&&X.logoSp>nw){lightZone(z,2,'hsl('+((nw/3)%360|0)+',100%,62%)');return}   /* 위화감 タイトルロゴ特殊点灯 */
     if(SIMM&&/다이아몬드/.test(z.n)&&X.dia0>nw)return;   /* 위화감 結晶石ランプ消灯 */
     if(SIMM&&z.n==='철퇴'&&X.star>nw){if((nw/140|0)%2)lightZone(z,1.6,'#c070ff');return}   /* 위화감 モーニングスターランプ点滅 */
-    if(z.n==='하단 패널'&&SIMM&&X.btn){lightZone(z,1.8,X.btn==='rainbow'?'hsl('+((nw/5+40)%360|0)+',100%,58%)':'#ff1414');return}   /* 先バレ: 버튼 양옆 날개(하단 패널)도 같은 색(빨강·무지개) — 사용자 2026-12-05 */
+    if(z.n==='하단 패널'&&SIMM&&BTNX()){const hc=BTNX()==='rainbow'?'hsl('+((nw/2.78)%360|0)+',100%,55%)':'#ff1010';lightZone(z,1.3,hc);tintZone(z,hc);return}   /* 先バレ: 버튼 양옆 날개(하단 패널)도 같은 색(빨강·무지개) — 사용자 2026-12-05 */
    if((z.n==='큰 다이아몬드'&&X.dia>nw)||(z.n==='로고 글자'&&X.logo>nw)){lightZone(z,1.8,z.n==='로고 글자'?'#ffffff':'#ff9a2a');return}}   /* Oni2 선고지: 弱系リーチ 마름모 램프 · リーチ後ロゴ 전체 점등 */
    if(MIX&&z.n==='캐릭터'){charZone(z,mixCv);return}   /* 캐릭터는 따로 */
    if(MIX&&z.n!=='버튼'&&!(z.n==='다이아몬드패널'&&dy>0)&&!(z.n==='로고 글자'&&DR)){trkZone(z,mixCv,1.5);return}   // 빛 그림 + 칸
@@ -485,11 +488,11 @@ function frame(now){requestAnimationFrame(frame);const DM=SIMM||document.getElem
   if(z.n==='로고 글자'&&P==='pv'){lightZone(z,L,col);   // 하얀 글자가 금색으로 빛나게: 금색을 곱해 물들임
    o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle='#ffb020';o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,0);
    g.globalCompositeOperation='multiply';g.globalAlpha=.85;g.drawImage(off,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';return}
-  if(z.n==='버튼'&&SIMM&&SIMX().btn){col=SIMX().btn==='rainbow'?'hsl('+((Date.now()/5)%360|0)+',100%,58%)':'#ff1414';L=2.2}   /* Oni2 선고지: 先バレ 빨강·무지개 버튼 (엔진 fx) */
+  if(z.n==='버튼'&&SIMM&&BTNX()){col=BTNX()==='rainbow'?'hsl('+((Date.now()/2.78)%360|0)+',100%,58%)':'#ff1414';L=2.2}   /* 무지개: 예시 영상(rainbowppokyung)처럼 버튼·날개가 같은 색으로 1초에 한 바퀴 */   /* Oni2 선고지: 先バレ 빨강·무지개 버튼 (엔진 fx) */
   else if(z.n==='버튼'&&SIMM&&SIMB){col='#ffffff';L=(now/160|0)%2?2:.6}   // 누를 수 있는 버튼 구간
   else if(z.n==='버튼'&&SIMM&&SIMX().heso>Date.now()){const k=(SIMX().heso-Date.now())/3000;col='#cdbdff';L=1.5*Math.min(1,k*4)}   /* 통상 입상(헤소 IN): 버튼 띠가 연보라로 3초 — 실기 영상 heso in */
   else if(z.n==='버튼'&&SIMM)L=0;   /* 버튼 LED 는 평소 꺼짐(사용자 2026-12-05) — 입상·先バレ·버튼 구간에서만 켜짐 */
-  if(z.n==='버튼'){const Lb=L*SOFT['버튼'];lightZone({im:bSt},Lb,col);lightZone({im:bMv},Lb,col,null,dy,aClip,0);lightZone({im:bCap},Lb,col,null,dy+py,cClip,dy);return}
+  if(z.n==='버튼'){const Lb=L*SOFT['버튼'];lightZone({im:bSt},Lb,col);lightZone({im:bMv},Lb,col,null,dy,aClip,0);lightZone({im:bCap},Lb,col,null,dy+py,cClip,dy);if(SIMM&&BTNX()&&typeof col==='string'){tintZone({im:bSt},col);tintZone({im:bMv},col,dy)}return}   /* 先バレ: 버튼 띠·받침도 진한 빨강(예시 영상 ppokyung example) */
   if(z.n==='다이아몬드패널'&&dy>0){
    // 보이는 버튼 뒤 = 몸체 자리 − 떨어진 몸체
    vg.globalCompositeOperation='source-over';vg.clearRect(0,0,D.W,D.H);vg.drawImage(bClip,0,0);vg.globalCompositeOperation='destination-out';vg.drawImage(bClip,0,dy);

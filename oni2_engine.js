@@ -170,6 +170,7 @@ const ENG = (function () {
   function endClip() { const p = play_; if (!p) return; play_ = null; ballFlush(p); p.cb && p.cb(); }
   setInterval(() => {
     const p = play_; if (!p) return; const t = tf(p); ballTick(p, t); if (p.clip.onTime) p.clip.onTime(t); if (play_ !== p) return;
+    { const f = p.clip.file, bd = (TUNE[f] && TUNE[f].bdrop) || (AUTO[f] && AUTO[f].bdrop); if (bd && !fast() && !p.v.paused) for (const t0 of bd) if (t >= t0 && t < t0 + .5 && !(p.bdd || (p.bdd = {}))[t0]) { p.bdd[t0] = 1; FX.drop = Date.now(); vib([40, 30, 40]); }      /* 영상 속 버튼 낙하음(src/oni2_bdrop_scan.py → auto_tune bdrop, 편집 화면 TUNE.bdrop 우선) 순간 버튼 낙하 + 무지개 — 소리는 영상에 이미 있음 (2026-12-05) */ }
     { const tb = vibTbl(p.clip.file), fi = Math.floor(t * 30); vibFrame(tb && fi >= 0 && fi < tb.length && !p.v.paused ? tb[fi] : 0); }      /* 진동(편집 화면에서 찍은 세기 표, GhoulSim 방식) */
     if (p.tk !== tok) return;      /* 이미 다른 재생을 시작함(새 클립을 받는 중): 끝·반복 처리를 하지 않음 — 반복 재시작이 진행 중인 재생을 취소하던 문제 */
     const pe = p.be != null ? p.be : p.clip.b;
@@ -321,6 +322,7 @@ const ENG = (function () {
     const nat = r => r && (r.end === 'count3000' || r.end === 'hakugeicount3000'), SVH = S.svHit; S.svHit = null; S.svEnter = SVH ? SVH[0] === 'r' : null;
     if (SVH && rt) { const want = SVH[0] === '3'; for (let i = 0; i < 40 && nat(rt) !== want; i++) { if (want && i > 4 && C777) break; rt = route('win') || rt; } }      /* 서버 지갑: 3000 인지 아닌지는 서버가 정함 → 길을 다시 고름(3000 은 저절로 3000 길 또는 change 777) */
     else if (rt && !g && nat(rt) && RND() >= Math.min(1, P3K_NAT / P3NAT)) for (let i = 0; i < 12 && nat(rt); i++) rt = route('win') || rt;      /* 저절로 3000 은 5% 만 남김 */
+    if (CU.premium && rt && !g && nat(rt) && !rt.list.some(c => PREM.test(c.n || ''))) for (let i = 0; i < 20; i++) { const r2 = route('win'); if (r2 && nat(r2) && r2.list.some(c => PREM.test(c.n || ''))) { rt = r2; break; } }      /* プレミア 커스텀: 3000 길 안에서 프리미엄 연출이 든 길을 고름(3000 비율은 그대로, 2026-12-05 검수: 전엔 소리만 바뀌었음) */
     if (SVH && rt && SVH[0] !== '3' && nat(rt)) rt = { list: rt.list.filter(c => !/^(bonus3000|hakugei3000)$/.test(c.n || '')), end: 'judge' };      /* 서버가 3000 이 아니라는데 3000 길만 나옴: 3000 화면은 빼고 judge 로 */
     if (SVH && SVH[0] === '3' && (!rt || (!nat(rt) && !C777))) rt = { list: rt ? rt.list : [], end: 'count3000' };      /* 서버가 3000 인데 길을 못 만듦: 바로 3000 계수 → RUSH (돈은 서버와 같게) */
     if (rt && !nat(rt) && C777 && (SVH ? SVH[0] === '3' : RND() < (P3K - P3K_NAT) / (1 - P3K_NAT))) {      /* change 777: 이 당첨을 3000 으로 승격 → bonus3000 → 3000 계수 → RUSH */
@@ -466,11 +468,12 @@ const ENG = (function () {
     if (big && RND() < (CU.premium ? .35 : .1)) later(500, () => sfx('premium'));
     if (big && RND() < (CU.ochiburu ? .45 : .15)) CTX.drop = Math.max(1, Math.floor(CTX.list.length * .6));
   }
+  const PREM = /zenkaiten|autowin|omake|x3 rainbow|x3 intercept|goldrem|gold re|tadano emilia|special button|goldbutton/;
   function cuLose(rt) { CTX = { win: false, big: false, list: rt ? rt.list : [], drop: -1, used: {} }; }
   /* メリハリ: 꽝 길에 금색이 나오면 다시 고르고, 빨강 계열은 70% 다시 고름 */
   function merihari(rt, again) {
     if (!CU.merihari || !rt) return rt;
-    for (let i = 0; i < 10; i++) { const n = rt.list.map(c => c.n || '').join(' '); if (/gold/i.test(n) || (/red/i.test(n) && RND() < .7)) { const r2 = again(); if (r2) rt = r2; else break; } else break; }
+    for (let i = 0; i < 40; i++) { const n = rt.list.map(c => c.n || '').join(' '); if (/gold/i.test(n) || (i < 10 && /red/i.test(n) && RND() < .7)) { const r2 = again(); if (r2) rt = r2; else break; } else break; }
     return rt;
   }
   /* 先読み('딱' 반복) 신뢰도 → 꽝일 때 나오는 확률 */
@@ -526,7 +529,7 @@ const ENG = (function () {
   function cuRushPush() {
     const rp = S.rp, p = play_; if (!rp || !p || S.state !== 'rush') return false; if (FX.btn) return cuPush();
     const t = tf(p) + (p.clip.off || 0), left = rp.hitT != null ? rp.hitT - t : Infinity, six = S.rk === '6000', R2 = CU.r; rp.n = (rp.n || 0) + 1;
-    if (R2.btnSakibare && rp.n === 1) { if (left < 12 && RND() < .55) sakibare(six && RND() < .4 ? 'rainbow' : 'red', true, six); return R2.btnSakibare; }
+    if (R2.btnSakibare && rp.n === 1) { if (left < 12 && (!R2.nashi || six) && RND() < .55) sakibare(six && RND() < .4 ? 'rainbow' : 'red', true, six); return R2.btnSakibare; }
     if (R2.kirisaki && !rp.ks && (rp.n === (R2.btnSakibare ? 2 : 1))) { rp.ks = 1; if (six && left < 20 && RND() < .6) { FX.slash = Date.now(); vib([30, 20, 200]); setTimeout(() => { if (S.rushSkip && S.rp === rp) { S.skipEn = true; S.rushSkip(); } }, 650); } return true; }
     return R2.btnSakibare || R2.kirisaki;
   }
