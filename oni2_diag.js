@@ -27,6 +27,7 @@
     try { const f = document.getElementById('mach'), w = f && f.contentWindow, s = window.Sim && Sim.view(); L.push('액정 ' + (w && w.lcdDirect ? (s && w.lcdDirect(s) ? '진짜 영상' : '캔버스') : '?') + ' · 기기 그림 ' + (w && w.document && w.document.getElementById('cv') ? '있음' : '없음')); } catch (e) { L.push('액정 ?'); }
     const G = (window.ONI2_GAP || []).slice(-4).map(g => g.ms + 'ms' + (g.pre ? '(이어짐)' : ''));
     if (G.length) L.push('전환 ' + G.join(' · '));
+    if (STALL.length) { L.push('— 멈춤 기록(0.13초 넘게 프레임 없음) —'); STALL.slice(-8).forEach(x => L.push(x.t + ' ' + x.ms + 'ms · ' + x.sk + ' · ' + x.lab + ' · ' + x.lg)); }
     L.push('— MSE 기록 —'); (M.log || []).slice(-9).forEach(t => L.push(String(t)));
     if (ERR.length) { L.push('— 오류 —'); ERR.forEach(t => L.push(t)); }
     return L.map(esc).join('<br>');
@@ -50,6 +51,10 @@
     document.body.appendChild(box); paint(); clearInterval(tick); tick = setInterval(() => { if (!box) return; if (Math.random() < .2) countCache(); paint(); }, 700);
   }
   window.oni2Diag = open;
+  /* 멈춤 기록(2026-12-06 아이폰 '전환마다 0.5초 멈춤'): 영상이 재생 중인데 다음 프레임이 0.13초 넘게 안 나오면 길이·연출·MSE 상태를 남김 */
+  const STALL = window.ONI2_STALL = []; (function hook() { const M = window.ONI2MSE; if (!M || !M.v || !M.v.requestVideoFrameCallback) return void setTimeout(hook, 1000); const v = M.v; let last = 0, lastM = 0;
+    v.addEventListener('pause', () => { last = 0; }); v.addEventListener('seeking', () => { STALL.seekAt = performance.now(); });
+    const f = (now, md) => { const mt = md && md.mediaTime != null ? md.mediaTime : v.currentTime, sk0 = STALL.seekAt && STALL.seekAt > last, lost = last ? (sk0 ? now - last : (now - last) - (mt - lastM) * 1000) : 0;      /* 그 사이에 위치를 옮겼으면(찾아감) 걸린 실제 시간 */ if (last && !document.hidden && lost > 120) {      /* 실제로 흐른 시간보다 영상 시각이 0.12초 넘게 덜 흐름 = 멈춤(창이 느리게 그려지는 것과 구분) */ let pl = null; try { pl = window.Sim && Sim.playing; } catch (e) { } STALL.push({ ms: Math.round(lost), t: new Date().toTimeString().slice(3, 8), lab: pl ? pl.label.slice(0, 22) : '(연출 사이)', sk: sk0 ? '찾아감' : '흐름', lg: String((M.log || []).slice(-1)[0] || '').slice(0, 40) }); if (STALL.length > 12) STALL.shift(); } last = v.paused ? 0 : now; lastM = mt; v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); })();
   /* 오른쪽 위 구석 세 번 */
   let taps = []; addEventListener('pointerdown', e => { if (e.clientX < innerWidth - 70 || e.clientY > 70) { taps = []; return; } const n = performance.now(); taps = taps.filter(t => n - t < 1000); taps.push(n); if (taps.length >= 3) { taps = []; open(); } }, true);
   /* 영상이 안 나오면 자동: 시작 뒤 10초 동안 재생기 시각이 그대로거나 준비가 안 됨 */

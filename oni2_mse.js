@@ -94,6 +94,9 @@ window.ONI2MSE = (() => {
     pump(); return { off: P.off, end: P.end - P.off, flow, hit, ms: Math.round(performance.now() - T0) }; };      /* end = 이 조각이 실제로 끝나는 파일 시각(영상 끝이 요청 끝보다 앞일 수 있음) */
   /* 키프레임 맞추기(2026-12-06 SKIP 멈칫): 파일 시각 t 바로 앞(또는 그 자리)의 키프레임 — 조각은 키프레임마다 시작. 위치표를 아직 못 받았으면 t 그대로 */
   const KF = {}; M.kf = (f, t) => { const n = cname(f), ix = KF[n]; if (!ix) { idx(n).then(v => { if (v) KF[n] = v; }); return t; } let k = null; for (const s of ix.seg) { if (s.t <= t + .001) k = s.t; else break; } return k == null ? t : k; };
+  /* 끊고 이어 붙이기(2026-12-06 아이폰 전환 0.5초 멈춤): 지금 조각(반복 영상 등)을 버퍼 시각 at 에서 끝내고, 다음 예약 조각이 바로 거기에 붙게 함 → 건너뛰기(찾아감) 없이 흘러서 넘어감 */
+  M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08) return false; cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); return true; };
+  M.time = () => v.currentTime;
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
   M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join }, t: v.currentTime, miss: M.miss.length });
   /* 미리 준비(페이지를 연 뒤 한 번): 재생기 열기 · 모든 영상의 조각 목록(m3u8) 받아 두기 */
