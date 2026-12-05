@@ -167,7 +167,7 @@ const ENG = (function () {
   function endClip() { const p = play_; if (!p) return; play_ = null; ballFlush(p); p.cb && p.cb(); }
   setInterval(() => {
     const p = play_; if (!p) return; const t = tf(p); ballTick(p, t); if (p.clip.onTime) p.clip.onTime(t); if (play_ !== p) return;
-    { const vb = TUNE[p.clip.file] && TUNE[p.clip.file].vib; if (vb) { const t0 = p.vt != null ? p.vt : t - .05; for (const z of vb) if (z[0] > t0 && z[0] <= t) vib(VIBP[z[1]] || 80); } p.vt = t; }      /* 진동 */
+    { const tb = vibTbl(p.clip.file), fi = Math.floor(t * 30); vibFrame(tb && fi >= 0 && fi < tb.length && !p.v.paused ? tb[fi] : 0); }      /* 진동(편집 화면에서 찍은 세기 표, GhoulSim 방식) */
     if (p.tk !== tok) return;      /* 이미 다른 재생을 시작함(새 클립을 받는 중): 끝·반복 처리를 하지 않음 — 반복 재시작이 진행 중인 재생을 취소하던 문제 */
     const pe = p.be != null ? p.be : p.clip.b;
     if (p.clip.loop && p.toff != null && !p.lq && pe - t < 3) { p.lq = 1; MX.queue(p.clip.file, p.clip.a || 0); }      /* MSE 반복: 끝나기 3초 전에 처음 부분을 이어 붙여 예약 → 이음매 없이 다시 */
@@ -271,6 +271,19 @@ const ENG = (function () {
   const MCH = document.getElementById('machine'); let SHK = null, shR = 0, shPh = 0, shL = 0;
   function shStep(now) { shR = 0; const s = SHK; if (!s || window.__hold) { SHK = null; MCH.style.translate = ''; return; } const k = (now - s.t0) / s.d; if (k >= 1) { SHK = null; MCH.style.translate = ''; return; } shR = requestAnimationFrame(shStep); if (now - shL < 30) return; shL = now;
     shPh ^= 1; const r = s.a * Math.pow(1 - k, .6) * MCH.offsetWidth * .006, dx = (shPh ? 1 : -1) * r * (.6 + .4 * Math.random()), dy = (Math.random() - .5) * r * 1.2; MCH.style.translate = dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px'; }
+  /* 찍은 진동(TUNE[파일].vib = [{t:[시각] 또는 [시작,끝], s:세기 1~9}, …]) → 초당 30칸 세기 표. 쾅 = 세기 S 에서 0.6초 동안 줄어듦, 크레셴도 = S/3 에서 S 까지 (GhoulSim 과 같음). 예전 [시각,'short'] 도 읽음 */
+  const VBT = {}; window.ONI2VIBREV = window.ONI2VIBREV || 0;
+  const vibNorm = m => Array.isArray(m) ? (m[1] === 'long' ? { t: [m[0], m[0] + .4], s: 8 } : { t: [m[0]], s: m[1] === 'pulse' ? 7 : 6 }) : m;
+  function vibTbl(f) { const o = TUNE[f], L = o && o.vib; if (!L || !L.length) return null; const key = window.ONI2VIBREV + '|' + L.length; if (VBT[f] && VBT[f].k === key) return VBT[f].t;
+    const M = L.map(vibNorm).filter(m => m && m.t && m.t.length), N = Math.ceil(Math.max(...M.map(m => m.t[m.t.length - 1])) * 30) + 20, a = new Uint8Array(N);
+    for (const m of M) { const i0 = Math.round(m.t[0] * 30), S = Math.max(1, Math.min(9, m.s || 9)), lo = Math.max(1, Math.round(S / 3));
+      if (m.t.length > 1) { const i1 = Math.round(m.t[1] * 30); for (let i = i0; i < i1 && i < N; i++) a[i] = Math.max(a[i], Math.round(lo + (S - lo) * (i - i0) / Math.max(1, i1 - i0 - 1))); }
+      else for (let k = 0; k < 18 && i0 + k < N; k++) a[i0 + k] = Math.max(a[i0 + k], Math.round(S * Math.pow(1 - k / 18, .6))); }
+    VBT[f] = { k: key, t: a }; return a; }
+  let vbOn = 0, vbPh = 0, vbBuzz = 0;
+  function vibFrame(a) { if (!a || document.body.classList.contains('novib') || window.__hold) { if (vbOn) { vbOn = 0; if (!SHK) MCH.style.translate = ''; } return; }
+    const HX = window.HYPER ? 2 : 1; vbOn = 1; vbPh ^= 1; const r = a * HX / 9 * MCH.offsetWidth * .006, dx = (vbPh ? 1 : -1) * r * (.6 + .4 * Math.random()), dy = (Math.random() - .5) * r * 1.2; MCH.style.translate = dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px';
+    const now = performance.now(); if (navigator.vibrate && a * HX >= 5 && now - vbBuzz > 250 / HX && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) { vbBuzz = now; try { navigator.vibrate(a * HX >= 8 ? 120 * HX : 60 * HX); } catch (e) { } } }      /* 999lite 와 같은 흔들림 · 세기 5 이상이면 휴대폰도 진동 */
   function shake(ms, a) { if (document.body.classList.contains('novib') || window.__hold) return; const H = window.HYPER ? 2 : 1, now = performance.now(); if (SHK && now - SHK.t0 < SHK.d && SHK.a > a * H) return; SHK = { t0: now, d: Math.max(250, ms) * (H > 1 ? 1.4 : 1), a: a * H }; if (!shR) shR = requestAnimationFrame(shStep); }
   const vib = p => { try { if (document.body.classList.contains('novib')) return; const tot = Array.isArray(p) ? p.reduce((x, y) => x + y, 0) : (+p || 0); shake(Math.min(1800, tot + 150), tot >= 600 ? 9 : tot >= 200 ? 7 : 5);
     if (navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) navigator.vibrate(window.HYPER ? (Array.isArray(p) ? p.map((x, i) => i % 2 ? x : x * 2) : p * 2) : p); } catch (e) { } };      /* 한 번도 누르기 전엔 브라우저가 막고 오류를 냄 */
