@@ -239,3 +239,6 @@ body.novib #machine{translate:none!important}
 #wSf.on,#wGf.on{color:#fff;border-color:var(--or2,#ff9a3c)}
 /* 휴대폰(2026-12-06 렉): 기기 그림 위에 겹친 반투명 판의 뒤 흐림(backdrop-filter)은 기기가 매 프레임 바뀔 때마다 다시 계산됨 → 끄고 바탕을 조금 진하게 */
 @media (max-width:760px),(pointer:coarse){.wg,#mIn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.72)!important}}
+
+/* 처음 접속할 때 기기 앞 "불러오는 중" 검은 덮개 없앰(사용자 2026-12-06) — 불러오기 실패 안내(.err)만 보임 */
+#start:not(.err){display:none!important}

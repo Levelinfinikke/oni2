@@ -204,7 +204,7 @@
     [/^special button$/, g => plain(g) && !/^(oniSP|battleSP|storySP|onidrop|onibutton|mid logo drop|모든 oniSP)/.test(g.n), anyT, .4],      // リーチ後ボタン: SP 발전 전 영상에만 [/^omake_premium/, plain, anyT, .4],
     [/^baby$/, g => !g.btn && /^x1( |$)/.test(g.n), early, 1], [/^despair drop$/, g => !g.btn && /^x[12]( |$)/.test(g.n), anyT, .5], [/^zero logo drop red$/, g => !g.btn && /^zero x2( |$)/.test(g.n), early, 1],
     [/^hakugei vilhelm (weak|strong)$/, g => g.E.includes('hakugei3'), g => g.b - 1.06, 1],
-    [/^헤소입상 예고$/, g => !g.btn && !g.ins && /^((zone |zerozone )?battleSP|oniSP|storySP) /.test(g.n) && g.b - g.a > 6, anyT, 1, 'ret'],      // SP 중 헤소 입상 렘 연출: 끼어들었다가 SP 의 같은 지점으로 돌아옴
+    /* 헤소입상 예고 자동 끼어들기 삭제(사용자 2026-12-06): battleSP 중 OK 버튼을 눌렀을 때만 확률적으로(엔진 cuOk → heso()) */
   ];
   function intercept(g, v, R, ok, C) {
     const shut = g.F === 'zone' || (g.F === 'zero' && !EXIT.zero(g)) || C.z || C.zr;      // 닫힌 계열(zone 전체, zero x3 전) 안에서는 같은 계열 끼어들기만

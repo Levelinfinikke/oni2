@@ -180,7 +180,7 @@ const ENG = (function () {
     if (p.toff != null && t >= pe - .5 && t < pe && !p.fxPause && !window.__hold) { if (Math.abs(t - (p.st || -1)) < .001) { if (!p.stT) p.stT = performance.now(); else if (performance.now() - p.stT > 600) { p.stT = 0; if (p.clip.loop) { if (!p.lr) { p.lr = 1; play(p.clip.src, p.cb, p.label); } return; } return endClip(); } } else { p.st = t; p.stT = 0; } }      /* MSE: 끝 0.5초 안에서 0.6초 넘게 멈춤(마지막 조각을 못 받음) → 끝난 것으로 */
     if (t >= pe || p.v.ended) { if (p.clip.loop) { if (p.toff != null) { if (p.lr) return; p.lr = 1; play(p.clip.src, p.cb, p.label); return; } p.v.currentTime = p.clip.a; p.v.play().catch(() => { }); } else endClip(); }
   }, 40);
-  const seq = (list, done) => { const me = { list, i: 0 }; SEQ = me; const nx = () => { if (SEQ === me) SEQ.nx = nx; if (me.i >= list.length) { if (SEQ === me) SEQ = null; return done && done(); } const k = me.i++, [c, l] = list[k]; try { cuClip(c, k, list); } catch (e) { } play(c, nx, l); if (list[me.i]) prepLater(list[me.i][0]); }; me.nx = nx; nx(); };      /* SEQ = 지금 도는 길(커스텀 연출이 다음 클립·이어 틀기를 봄) */
+  const seq = (list, done) => { const me = { list, i: 0 }; SEQ = me; const nx = () => { if (SEQ === me) SEQ.nx = nx; if (me.i >= list.length) { if (SEQ === me) SEQ = null; return done && done(); } const k = me.i++, [c, l] = list[k]; try { cuClip(c, k, list); } catch (e) { } play(c, nx, l); if (list[me.i]) prepLater(list[me.i][0]); else if (done === normal) prepLater(F.normal); };      /* 길의 마지막 영상: 다음은 통상 회전 → 미리 받아 둠 */ me.nx = nx; nx(); };      /* SEQ = 지금 도는 길(커스텀 연출이 다음 클립·이어 틀기를 봄) */
 
   /* ── 역물(로고) 낙하: data/marks.js 의 ONI2_GIM (클립 파일 키 = clips_out/…) ── */
   function logoEv(f, t) { const r = GIM[f]; if (!r || !r.ev) return null; const e = r.ev.find(e => t >= e[0] && t < e[1]); if (!e && MIDK[f] && !(TUNE[f] && TUNE[f].drop)) { const m = r.ev.find(e => e[2] === 'drop' && t >= e[0] && t < e[0] + 6.07); if (m) return { t, a: m[0], b: m[0] + 6.07, k: 'mid', y: m[3] - .03, r: .75, rs: m[5] }; }
@@ -188,7 +188,8 @@ const ENG = (function () {
   /* ── RUSH 모드 고르기(rush_select.html) · PUSH ── */
   let OVL = null;
   const selWin = () => { const f = $('sel'); try { return f.style.display === 'block' && f.contentWindow && f.contentWindow.RushSelect ? f.contentWindow : null; } catch (e) { return null; } };
-  function isCountNow() { const p = play_; if (!p) return false; const c = p.clip, sn = ((c.src && (c.src.n || c.src.name)) || '').trim(); if (/^count1500 direct$/.test(sn) || (SEQ && SEQ.list.slice(0, SEQ.i).some(([x]) => /^(last ?chance|lastchance)/i.test((x.n || x.name || '').trim())))) return false;      /* 라스트 찬스 뒤 1500 계수(편의점 → count1500 direct 등)에서는 RUSH 모드 고르기 없음(사용자 2026-12-06) */ return /count|계수/i.test((p.label || '') + ' ' + ((c.src && c.src.file) || '') + ' ' + ((c.ex && c.ex.srcfile) || '')); }
+  function isChalCount() { const p = play_; if (!p) return false; const c = p.clip, sn = ((c.src && (c.src.n || c.src.name)) || '').trim(); return /^count1500( direct)?$|^challenge bonus$/.test(sn) || /challengebonus1500count|count1500/i.test([p.label, c.src && c.src.file, c.ex && c.ex.srcfile, c.file].filter(Boolean).join('|')); }      /* 'challenge bonus'(이름표에 다음 단계 count1500 이 붙어 계수로 잘못 셌음)도 */      /* 챌린지 보너스 1500 계수(challengebonus1500count): PUSH·OK 로 RUSH 모드 고르기·바꾸기 안 됨(사용자 2026-12-06) */
+  function isCountNow() { const p = play_; if (!p) return false; const c = p.clip, sn = ((c.src && (c.src.n || c.src.name)) || '').trim(); if (isChalCount() || /^count1500 direct$/.test(sn) || (SEQ && SEQ.list.slice(0, SEQ.i).some(([x]) => /^(last ?chance|lastchance)/i.test((x.n || x.name || '').trim())))) return false;      /* 라스트 찬스 뒤 1500 계수(편의점 → count1500 direct 등)에서는 RUSH 모드 고르기 없음(사용자 2026-12-06) */ return /count|계수/i.test((p.label || '') + ' ' + ((c.src && c.src.file) || '') + ' ' + ((c.ex && c.ex.srcfile) || '')); }
   function btnTarget() {
     const p = play_; if (!p || !p.clip.btn) return null; const c = p.clip, off = c.off || 0, now = tf(p) + off, end = (p.be != null ? p.be : c.b) + off, m = ((DS[c.id] || {}).marks || []).find(m => !m.del && Math.abs(m.t - c.t) < .01); if (m && isBe(m)) return null;
     const r = m && bsbe(c.id, m), to = r && r.be > now + .05 && r.be < end - .05 ? r.be : end - .03; return to > now ? to - off : null;
@@ -199,7 +200,7 @@ const ENG = (function () {
     f.onload = () => { const w = f.contentWindow; if (!w || !w.RushSelect || !OVL) return; w.RushSelect.set(OVL === 'rush' ? S.mode : (S.pendMode || S.mode || 'oni')); w.addEventListener('rushselect', e => { const m = e.detail.mode, k = OVL; setTimeout(() => { if (!k) return; if (OVL === k) ovlClose();      /* 350ms 사이에 계수가 끝나 창이 닫혀도 고른 모드는 남김 */ if (k === 'rush') { if (S.state === 'rush' && m !== S.mode && S.rushSwitch) S.rushSwitch(m); } else S.pendMode = m; msg('다음 RUSH: ' + MNAME[m], 1400); }, 350); }); };
   }
   function ovlClose() { const f = $('sel'); OVL = null; f.style.display = 'none'; f.classList.remove('port'); f.src = 'about:blank'; }
-  function okPress() { if (selWin()) return push(); if (cuOk()) return true; if (S.state === 'rush' && !OVL) { ovlOpen('rush'); return true; } return false; }
+  function okPress() { if (selWin()) return push(); if (cuOk()) return true; if (S.state === 'rush' && !OVL && !isChalCount()) { ovlOpen('rush'); return true; } return false; }
   function push() { const w = selWin(); if (w) { w.RushSelect.confirm(); return true; } if (isCountNow()) { ovlOpen(); return true; } if (S.state === 'rush' ? (!OVL && cuRushPush()) : cuPush()) return true;
     if (play_) { const W = BTNBE[play_.clip.file]; if (W) { const now = tf(play_), w = W.find(x => now >= x[0] - .25 && now < x[1] - .03); if (w) { tset(play_, w[1]); return true; } return true; } }      /* 버튼이 떠 있는 동안 누르면 그 버튼의 be(누른 뒤 결과)로 — 버튼이 없을 때 누르면 아무 일 없음(실기와 같음, 2026-12-06) */
     const t = btnTarget(); if (t != null && play_) { const c = play_.clip, m = ((DS[c.id] || {}).marks || []).find(m => !m.del && Math.abs(m.t - c.t) < .01), r = m && bsbe(c.id, m); if (r && r.be > tf(play_) + (c.off || 0)) { tset(play_, t); return true; } }      /* be 를 아는 버튼은 be 로 먼저(예전엔 아래 endClip 이 먼저라 결과까지 건너뛰어 SKIP 처럼 됨) */
@@ -316,15 +317,17 @@ const ENG = (function () {
     if (S.state !== 'normal' || S.busy || !canSpin()) return; showSpin(); S.busy = true; S.rot++; spent(1);
     const OS = window.OSRC, svh = OS ? OS.normal() : null; if (OS) S.svHit = svh && svh !== 'lose' ? svh : null;      /* 오니 챌린지(서버 지갑): 당첨·종류는 서버가 정함 */
     const hit = OS ? !!S.svHit : (S.force || RND() < P_NORMAL * S.mult), reach = !hit && S.spd < 20 && RND() < 1 / 14 && (REACH.length || GX1.length); S.force = false; gpush(); hud(); hesoIn(); if (!hit) cuSpinMiss();
+    PRE = null; if ((hit || reach) && S.spd < 20) { try { const rt = hit ? winRoute() : route('lose'); PRE = { k: hit ? 'win' : 'lose', rt, rot: S.rot }; const c0 = rt && rt.list && rt.list[0]; if (c0) prep(c0); } catch (e) { PRE = null; } }
     const done = () => setTimeout(() => hit ? win() /* 통상 첫 당첨 연출 시작 진동 없앰(사용자 2026-12-06) */ : reach ? lose() : (S.busy = false, S.auto ? setTimeout(spin, Math.max(0, 250 / S.spd)) : S.rq > 0 && (S.rq--, setTimeout(spin, 0))), hit || reach ? 500 / Math.min(4, S.spd) : 0);
     if (S.spd >= 20 && !hit) { if (T.tot % 20 === 0) save(); return done(); }
     setTimeout(done, (S.rq > 0 ? 350 : 900) / Math.min(4, S.spd));      /* 연타로 쌓인 회전은 짧게(999 의 RQ 와 같음) */
   }
   function queueSpin() { if (S.state !== 'normal') return; if (!S.busy) return spin(); S.rq = Math.min(3, (S.rq || 0) + 1); }      /* 회전 중에 누르면 버리지 않고 최대 3번 쌓아 둠(999 와 같음, 2026-12-06 — 전엔 0.9초 동안 누른 것이 무시됨) */
-  function lose(r, g) { S.rq = 0; set('reach'); let rt = r ? null : route('lose', g); rt = merihari(rt, () => route('lose', g)); cuLose(rt); if (rt) { const L = rt.list.map(c => [c, '꽝: ' + (c.name || c.n || '')]); if (rt.end === 'lose') L.push([F.lose, 'lose']); return seq(L, normal); } if (!r && !REACH.length) return normal(); r = r || pick(REACH); seq([[r, '꽝 리치: ' + r.name], [F.lose, 'lose']], normal); }
+  function lose(r, g) { S.rq = 0; set('reach'); const pre = !r && !g ? preTake('lose') : (PRE = null); let rt = r ? null : pre ? pre.rt : route('lose', g); rt = merihari(rt, () => route('lose', g)); cuLose(rt); if (rt) { const L = rt.list.map(c => [c, '꽝: ' + (c.name || c.n || '')]); if (rt.end === 'lose') L.push([F.lose, 'lose']); return seq(L, normal); } if (!r && !REACH.length) return normal(); r = r || pick(REACH); seq([[r, '꽝 리치: ' + r.name], [F.lose, 'lose']], normal); }
   function firstHit(kind) { T.first++; if (HOOK.first) HOOK.first(kind); }
-  function win(w, from, g) { S.rq = 0;
-    set('win'); firstHit('n'); let rt = (w || from === 'judge') ? null : route('win', g);
+  /* 미리 고른 길(2026-12-06 아이폰 전환 렉): 회전 결과가 정해지는 순간 길을 골라 첫 영상을 미리 받기 시작 — 예전엔 0.9초 뒤 win()/lose() 에서 고르고 그때 받기 시작해 휴대폰에선 몇 초 멈춤 */
+  let PRE = null; const preTake = k => { const P = PRE; PRE = null; return P && P.k === k && P.rot === S.rot ? P : null; };
+  function winRoute(w, from, g) { let rt = (w || from === 'judge') ? null : route('win', g);
     const nat = r => r && (r.end === 'count3000' || r.end === 'hakugeicount3000'), SVH = S.svHit; S.svHit = null; S.svEnter = SVH ? SVH[0] === 'r' : null;
     if (SVH && rt) { const want = SVH[0] === '3'; for (let i = 0; i < 40 && nat(rt) !== want; i++) { if (want && i > 4 && C777) break; rt = route('win') || rt; } }      /* 서버 지갑: 3000 인지 아닌지는 서버가 정함 → 길을 다시 고름(3000 은 저절로 3000 길 또는 change 777) */
     else if (rt && !g && nat(rt) && RND() >= Math.min(1, P3K_NAT / P3NAT)) for (let i = 0; i < 12 && nat(rt); i++) rt = route('win') || rt;      /* 저절로 3000 은 5% 만 남김 */
@@ -335,6 +338,9 @@ const ENG = (function () {
     if (rt && !nat(rt) && C777 && (SVH ? SVH[0] === '3' : RND() < (P3K - P3K_NAT) / (1 - P3K_NAT))) {      /* change 777: 이 당첨을 3000 으로 승격 → bonus3000 → 3000 계수 → RUSH */
       const b3 = RZG.GR.find(x => x.n === 'bonus3000'); rt = { list: rt.list.concat([C777], b3 ? [b3] : []), end: 'count3000' };
     }
+    return rt; }
+  function win(w, from, g) { S.rq = 0;
+    set('win'); firstHit('n'); const pre = !w && from == null && !g ? preTake('win') : (PRE = null); let rt = pre ? pre.rt : winRoute(w, from, g);
     cuWin(rt);
     if (rt) {
       const L = rt.list.map(c => [c, '당첨: ' + (c.name || c.n || '')]);
