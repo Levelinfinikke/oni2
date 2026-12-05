@@ -22,6 +22,7 @@ const UI = (function () {
   /* 기기 그림의 조작부: 핸들 클릭 = AUTO 다음 단계(PLAY 창 AUTO 와 같음) · STOP/핸들 끌기 = 끄기 · OK = RUSH 중 모드 바꾸기 · TAKE = 챌린지 익절 창 */
   window.Sim.onMachine = k => {
     if (!started) { machAuto(); return; }
+    if (ENG.sel && (k === 'lever' || /^auto:/.test(k))) { if (k === 'lever') ENG.selKey('ArrowRight'); machAuto(); return; }      /* RUSH 선택 화면이 떠 있으면 핸들은 카드 넘기기(AUTO 속도를 바꾸지 않음, 2026-12-06) */
     if (k === 'lever') setAuto(ai + 1 >= SP.length ? -1 : ai + 1);
     else if (/^auto:-?\d$/.test(k)) { const i = +k.slice(5); if (i !== ai) setAuto(i); }      /* 핸들을 끌어 돌린 각도의 배속 */
     else if (k === 'stop') { if (ai >= 0) setAuto(-1); else machAuto(); }
