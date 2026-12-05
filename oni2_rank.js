@@ -6,7 +6,7 @@
 const RANK = (function () {
   const q = id => document.getElementById(id), S = ENG.S, LS = UI.LS;
   const API = window.ONI2_RANK_API || 'https://oni2rank.bomullee88.workers.dev', GAME = 'oni2', NICK = /^[A-Za-z぀-ゟ゠-ヿ一-鿿가-힣ㄱ-ㆎ]{1,8}$/u, HOUR = 3600000, DAYMS = 86400000;
-  const DAYN = 4000, COMPN = 99999, YEN = 4, KEEP = .93, FUND0 = 100000, RATE = 14;
+  const DAYN = 4000, COMPN = 99999, YEN = 4, KEEP = .93, FUND0 = 100000, RATE = 15;      /* 회전율 15(사용자 2026-12-06) */
   let R = LS('oni2Real') || { on: false }; const saveR = () => LS('oni2Real', R);
   const net = () => (R.out || 0) * KEEP - (R.inb || 0), funds = () => R.fund0 + net() * YEN, spinYen = () => 250 / RATE * YEN;
   const yen = v => Math.round(v).toLocaleString() + '엔', kk = v => (Math.round(v / 100) / 10).toLocaleString() + 'k', pmk = v => (v >= 0 ? '+' : '−') + kk(Math.abs(v)), nf = v => Math.round(v).toLocaleString();
