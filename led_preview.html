@@ -194,9 +194,12 @@ function lightZone(z,L,col,clip,dy,cm,cmy){if(LGS&&z.n==='로고 글자'&&!z._lg
 function zUnion(zs){const m=zUnion.m||(zUnion.m=new Map()),k=zs.map(z=>z.n).join('|');let c=m.get(k);if(c&&zs.every((z,i)=>c._ims[i]===z.im)){m.delete(k);m.set(k,c);return c}if(!zs.every(z=>!(z.im instanceof HTMLImageElement)||(z.im.complete&&z.im.naturalWidth)))return null;
  if(!c){if(m.size>=4){const k0=m.keys().next().value;c=m.get(k0);m.delete(k0)}else c=document.createElement('canvas');c.width=D.W;c.height=D.H}else{m.delete(k);c.getContext('2d').clearRect(0,0,D.W,D.H)}const x=c.getContext('2d');x.globalCompositeOperation='source-over';for(const z of zs)x.drawImage(z.im,0,0);c._ims=zs.map(z=>z.im);m.set(k,c);return c}   /* 캔버스는 최대 4장을 돌려 씀(아이폰은 캔버스 메모리 한도를 넘으면 그림이 안 나옴) */   /* 구역 마스크 합친 그림(조합마다 한 번) */
 function NOLED(){if(!SIMM)return false;try{return parent.document.body.classList.contains('noled')}catch(e){return false}}
+/* 先バレ LED(2026-12-06 사용자: 단색이라 어색 → 평소 LED 무늬 그대로, 색만 빨강·무지개로): 평소 칸 그림(mixCv)의 밝기는 두고 색상만 바꿈(canvas 'color' 합성) */
+let XBT='#ff2020';function xbHue(XB){return XB==='rainbow'?(Date.now()/2.78)%360:0}
+const xbC=document.createElement('canvas'),xbG=xbC.getContext('2d');function xbMix(XB){if(xbC.width!==mixCv.width||xbC.height!==mixCv.height){xbC.width=mixCv.width;xbC.height=mixCv.height}xbG.globalCompositeOperation='copy';xbG.drawImage(mixCv,0,0);xbG.globalCompositeOperation='color';xbG.fillStyle='hsl('+(xbHue(XB)|0)+',100%,50%)';xbG.fillRect(0,0,xbC.width,xbC.height);xbG.globalCompositeOperation='saturation';xbG.fillStyle='hsl(0,100%,50%)';xbG.fillRect(0,0,xbC.width,xbC.height);xbG.globalCompositeOperation='destination-in';xbG.drawImage(mixCv,0,0);xbG.globalCompositeOperation='source-over';return xbC}
 function BTNX(){const X=SIMX();return (X.drop&&Date.now()-X.drop>120&&Date.now()-X.drop<4600)?'rainbow':X.btn}   /* 버튼 색: 先バレ(빨강·무지개) 또는 落ちブル 뒤 4.5초 무지개(예시 영상 buttondrop: 내려앉자마자 버튼·날개 무지개) */
-function tintZone(z,col,dy){dy=dy||0;o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle=col;o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,dy);
- g.globalCompositeOperation='multiply';g.globalAlpha=.9;g.drawImage(off,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}   /* 흰 플라스틱(하단 테두리 날개)을 그 색으로 물들임 — screen 만 쓰면 빨강이 분홍빛 흰색이 됨 (사용자 2026-12-05: 先バレ 때 하단 테두리도 빨강) */
+function tintZone(z,col,dy,al){dy=dy||0;o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle=col;o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,dy);
+ g.globalCompositeOperation='multiply';g.globalAlpha=al||.9;g.drawImage(off,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}   /* 흰 플라스틱(하단 테두리 날개)을 그 색으로 물들임 — screen 만 쓰면 빨강이 분홍빛 흰색이 됨 (사용자 2026-12-05: 先バレ 때 하단 테두리도 빨강) */
 /* 가벼운 흐림(2026-12-06 렉 줄이기): 기기 전체 크기 canvas 에 blur 필터를 걸면 프레임마다 매우 무거움(구역마다 1번씩 → 프레임 335ms 중 절반) →
    작게 줄였다가(1/k) 부드럽게 키워 같은 번짐을 냄. px = 예전 blur 픽셀 */
 function soft(c,src,px){if(!(px>=1)){c.drawImage(src,0,0,D.W,D.H);return}const k=Math.max(1.5,Math.min(3,px*.45)),w=Math.max(1,Math.round(D.W/k)),h=Math.max(1,Math.round(D.H/k));const q=soft.q||(soft.q=document.createElement('canvas'));if(q.width!==w||q.height!==h){q.width=w;q.height=h}
@@ -348,10 +351,10 @@ let LPS=[];fetch('assets/lowpanel_sources.json').then(r=>r.json()).then(j=>LPS=j
 const lpc=document.createElement('canvas');lpc.width=D.W;lpc.height=D.H;const lpg=lpc.getContext('2d');let lpMask=null;
 function lowPanelGlow(TRK,FLD,MIX){if(!SIMM||!LPS.length||SIMX().off>Date.now())return;if(NOLED()&&!BTNX())return;const z=Z.find(z=>z.n==='하단 패널');if(!z||!z.on)return;
  if(!lpMask){if(!DESIGN_DIM.done)return;const c=document.createElement('canvas');c.width=D.W;c.height=D.H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(z.im,0,0);const m=x.getImageData(0,0,D.W,D.H),d=m.data;for(let i=3;i<d.length;i+=4)d[i]=Math.min(255,d[i]*2.4);x.putImageData(m,0,0);lpMask=c}
- const XB=BTNX();const RD=XB?null:MIX?[mixG.getImageData(0,0,mixG.canvas.width,mixG.canvas.height).data,mixG.canvas.width,2]:FLD?[fdG.getImageData(0,0,97,150).data,97,8]:TRK?[trkG.getImageData(0,0,trkG.canvas.width,trkG.canvas.height).data,trkG.canvas.width,2]:null;   /* 픽셀 읽기는 프레임마다 한 번(칸마다 읽으면 그래픽 카드를 여러 번 멈춤) */
+ const XB=BTNX();const RD=MIX?[mixG.getImageData(0,0,mixG.canvas.width,mixG.canvas.height).data,mixG.canvas.width,2]:FLD?[fdG.getImageData(0,0,97,150).data,97,8]:TRK?[trkG.getImageData(0,0,trkG.canvas.width,trkG.canvas.height).data,trkG.canvas.width,2]:null;   /* 픽셀 읽기는 프레임마다 한 번(칸마다 읽으면 그래픽 카드를 여러 번 멈춤) */
  const pxAt=(x,y)=>{const [d,w,s]=RD,xx=Math.min(w-1,Math.round(x/s)),yy=Math.min((d.length/4/w|0)-1,Math.round(y/s)),i=(yy*w+xx)*4;return [d[i],d[i+1],d[i+2]]};
  const cols=LPS.map(([x,y],k)=>{let r,gg,b;
-   if(XB){const q=XB==='rainbow'?hsv2rgb((Date.now()/2.78+k*5)%360,1,255).map(v=>v>200?v:0):[255,0,0];return [q[0],q[1],q[2],255]}   /* 先バレ: 날개 빛도 빨강·무지개 */
+   if(XB){let v=255;if(RD){const p=pxAt(x,y);v=Math.max(90,Math.min(255,Math.max(p[0],p[1],p[2])*(FLD&&!MIX?1.4:1)*1.15))}const q=hsv2rgb((xbHue(XB)+(XB==='rainbow'?k*5:0))%360,1,v);return [q[0],q[1],q[2],v]}   /* 先バレ: 날개 LED 칸도 평소 밝기 그대로, 색만 빨강·무지개 */
    if(MIX){const p=pxAt(x,y);r=p[0];gg=p[1];b=p[2]}
    else if(FLD){const p=pxAt(x,y);r=p[0]*1.4;gg=p[1]*1.4;b=p[2]*1.4}
    else if(TRK){const p=pxAt(x,y);r=p[0];gg=p[1];b=p[2]}
@@ -428,20 +431,25 @@ function bakedAt(f,t){if(!BKI||!f||!BKI[f]||!MX.ok)return null;let B=BKC[f];if(B
  for(let c=0;c<I.N*3;c++)CC[c]=B[o+c];REACT=B[o+I.N*3]/100;HYPE=B[o+I.N*3+1]/255;MX.symOn=true;if(bakedAt.lB===B&&bakedAt.lF===fi&&bakedAt.lR)return bakedAt.lR;bakedAt.lB=B;bakedAt.lF=fi;return bakedAt.lR=mixRender(null,true)}/* 자료는 15fps — 같은 칸이면 그대로(2026-12-06 렉) */
 /* 휴대폰 가볍게(2026-12-06 사용자 '모바일 렉이 너무 심해'): 화면은 초당 30번, 무거운 LED 계산은 초당 15번(자료가 원래 15칸) —
    그 사이 프레임은 액정 영상만 새로 그리고 기기·LED 는 직전 그림(액정 위에 겹치는 부분만 OV 로 떠 둠)을 덮음. 움직이는 동안(로고·버튼·핸들·베어 가르기)은 매번 다 그림 */
+let FRC=0,LBC=null,LBCok=false;function liteSnap(t0){const d=performance.now()-t0;FRC=FRC?FRC*.8+d*.2:d;if(!LITE||!(LGS||(SIMM&&SIMG))){LBCok=false;return}if(!LBC){LBC=document.createElement('canvas');LBC.width=D.W;LBC.height=D.H}const x=LBC.getContext('2d');x.globalCompositeOperation='copy';x.globalAlpha=1;x.drawImage(cv,0,0);LBCok=true}   /* FRC: 한 프레임 그리는 데 걸린 시간(ms, 평균) · LBC: 로고를 얹기 직전의 기기 그림(휴대폰 로고 움직임용) */
 const LITE=(()=>{try{return SIMM&&parent.matchMedia('(pointer:coarse),(max-width:760px)').matches}catch(e){return false}})();let liteF=0,liteL=0,liteCap=false,OVc=null,OVok=false;
 function liteCapture(){if(!OVc)OVc=document.createElement('canvas');const [x,y,w,h]=SR.map(Math.round);if(OVc.width!==w||OVc.height!==h){OVc.width=w;OVc.height=h}const o2=OVc.getContext('2d');o2.globalCompositeOperation='copy';o2.drawImage(cv,x,y,w,h,0,0,w,h);o2.globalCompositeOperation='destination-in';o2.drawImage(base,x,y,w,h,0,0,w,h);o2.globalCompositeOperation='source-over';OVok=true}
 function liteLCD(){const [x,y,w,h]=SR;g.save();g.globalCompositeOperation='source-over';g.globalAlpha=1;g.filter='none';g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#000';g.fillRect(x,y,w,h);simScreen(g,SR);iwScreen(SR);g.drawImage(OVc,Math.round(x),Math.round(y));g.restore()}
-function frame(now){requestAnimationFrame(frame);
- if(LITE){if(now-liteF<31)return;liteF=now;if(liteCap){liteCap=false;try{liteCapture()}catch(e){OVok=false}}
-  const X0=SIMX(),mot=!!(SIMM&&SIMG)||dv>0||dropT0>0||dropAt>0||pr>0||down||!!drag||Math.abs(hTarget-hAng)>.3||(X0.slash&&Date.now()-X0.slash<900)||X0.vib>Date.now()||!!LGS;
-  if(!mot&&now-liteL<64&&LCV){try{lcdDraw();return}catch(e){}}liteL=now}const DM=SIMM||document.getElementById('demoOn').checked,vt=SIMM?0:(vid.currentTime||0);
+function frame(now){requestAnimationFrame(frame);const _t0=performance.now();let liteLogo=false;
+ if(LITE&&now-liteF<31)return;
+ if(SIMM){try{const s0=parent.Sim.view();SIMG=s0&&s0.logo||null;if(SIMG)SIMG=Object.assign({},SIMG,{t:SIMG.t+Math.min(.12,(FRC+16)/1000)})}catch(e){}}   /* 로고 싱크(2026-12-06 휴대폰에서 늦음): 로고 위치는 이 프레임에 새로 받은 영상 시각으로(예전엔 직전 프레임 값) + 그리는 데 걸리는 시간만큼 앞당김 — 영상은 진짜 video 로 바로 보이기 때문 */
+ if(LITE){liteF=now;
+  const X0=SIMX(),mot=dv>0||dropT0>0||dropAt>0||pr>0||down||!!drag||Math.abs(hTarget-hAng)>.3||(X0.slash&&Date.now()-X0.slash<900)||X0.vib>Date.now(),lgm=!!(SIMM&&SIMG)||!!LGS;
+  if(!mot&&!lgm&&now-liteL<64&&LCV){try{lcdDraw();return}catch(e){}}
+  if(!mot&&lgm&&now-liteL<64&&LBCok)liteLogo=true;else liteL=now}   /* 로고만 움직이는 중: LED 는 초당 15번, 그 사이 프레임은 직전 기기 그림(LBC) 위에 로고만 다시 얹음 */const DM=SIMM||document.getElementById('demoOn').checked,vt=SIMM?0:(vid.currentTime||0);
  let lgY=0,lgA=0;   // 낙하 중인 로고 스프라이트 위치·투명도
  if(DM&&vt>=LG_DROP&&vt<LG_DROP+.3){const k=(vt-LG_DROP)/.3;lgY=260*k*k;lgA=1-k}
  if(DM&&vt>=LG_UP&&vt<LG_UP+.45){const k=1-(vt-LG_UP)/.45;lgY=120*k*k;lgA=1-k}
  let lgB=0;if(SIMM&&SIMG&&LGM[SIMG.k]){const f=lgmAt(SIMG.k,SIMG.t-SIMG.a,SIMG.rs,SIMG.b-SIMG.a),dd=SIMG.y*f;lgY=SIMG.y*.3534*D.H*f;lgA=SIMG.y<.5?1:dd<=.15?1:dd>=.35?0:1-(dd-.15)/.2;lgB=0}/* 절반 넘게 떨어지는 낙하(mid 등)는 영상 속 실제 로고가 보이므로 깊이 0.15~0.35 에서 우리 로고를 지움(사용자 2026-12-05) *//* 쿵쿵(2번 살짝 내려갔다 올라옴, live02 82.90초 실측 60fps): 흐려지지 않고 그대로 보임 */else if(SIMM&&SIMG){const RS=SIMG.r||.75/* 올라오는 시간(초): 낙하마다 다를 수 있음, mid 는 느림 */,Y=SIMG.y*.3534*D.H,up=(SIMG.t-(SIMG.b-RS))/RS;
   if(up>0){const u=Math.min(1,up);lgY=Y*(1-u);lgA=u<.4?0:u<.9?(u-.4)/.5:1;lgB=4*(1-u)}
   else{const k=Math.min(1,(SIMG.t-SIMG.a)/.14),e=k*k;lgY=Y*e;lgA=k<.35?1-.1*k/.35:.9*(1-(k-.35)/.65);lgB=k<.35?6*k/.35:6+4*(k-.35)/.65}}
- const DR=DM?((vt>=LG_DROP&&vt<LG_UP+.45)||!!(SIMM&&SIMG)):document.getElementById('drop').checked;base=DM?(DR?baseDH:baseH):(DR?baseD:base0);if(SIMM){if(!vid.paused)vid.pause()}else if(DM&&vid.paused)vid.play().catch(()=>{});if(!base.complete)return;const t=(now-t0)/1000,P=SIMM?'demo':document.getElementById('pat').value,dt=(now-lastT)/1000;lastT=now;
+ const DR=DM?((vt>=LG_DROP&&vt<LG_UP+.45)||!!(SIMM&&SIMG)):document.getElementById('drop').checked;base=DM?(DR?baseDH:baseH):(DR?baseD:base0);if(SIMM){if(!vid.paused)vid.pause()}else if(DM&&vid.paused)vid.play().catch(()=>{});if(!base.complete)return;
+ if(liteLogo){try{LGS=lgA>0&&DR&&SIMM?{y:lgY,a:lgA,b:lgB}:null;g.globalCompositeOperation='source-over';g.globalAlpha=1;g.filter='none';g.clearRect(0,0,D.W,D.H);g.drawImage(LBC,0,0);if(LCV)lcdDraw();drawLogoTop();return}catch(e){LBCok=false}}const t=(now-t0)/1000,P=SIMM?'demo':document.getElementById('pat').value,dt=(now-lastT)/1000;lastT=now;
  // 구슬 계수: 15발 = 1칸, 150발 = 10칸 다 차면 1.2초 깜박이고 0부터
  const rate=hAng>3?(autoIdx>=0?AUTO[autoIdx][1]:1)*(+document.getElementById('vs').value):0;shot+=dt*rate;if(now>flashUntil){balls+=dt*rate;if(balls>=150){balls=0;flashUntil=now+1200}}
  const fl=now<flashUntil,cells=fl?10:Math.floor(balls/15);
@@ -495,7 +503,7 @@ function frame(now){requestAnimationFrame(frame);
     if(SIMM&&z.n==='로고 글자'&&X.logoSp>nw){lightZone(z,2,'hsl('+((nw/3)%360|0)+',100%,62%)');return}   /* 위화감 タイトルロゴ特殊点灯 */
     if(SIMM&&/다이아몬드/.test(z.n)&&X.dia0>nw)return;   /* 위화감 結晶石ランプ消灯 */
     if(SIMM&&z.n==='철퇴'&&X.star>nw){if((nw/140|0)%2)lightZone(z,1.6,'#c070ff');return}   /* 위화감 モーニングスターランプ点滅 */
-    if(z.n==='하단 패널'&&SIMM&&BTNX()){const hc=BTNX()==='rainbow'?'hsl('+((nw/2.78)%360|0)+',100%,55%)':'#ff1010';lightZone(z,1.3,hc);tintZone(z,hc);return}   /* 先バレ: 버튼 양옆 날개(하단 패널)도 같은 색(빨강·무지개) — 사용자 2026-12-05 */
+    if(z.n==='하단 패널'&&SIMM&&BTNX()){const XB=BTNX(),hc='hsl('+(xbHue(XB)|0)+',100%,55%)';if(MIX){trkZone(z,xbMix(XB),1.5);tintZone(z,hc,0,.4)}else{lightZone(z,1.3,hc);tintZone(z,hc)}return}   /* 평소 무늬(칸 그림)를 빨강·무지개로 바꿔 칠하고 흰 플라스틱은 살짝만 물들임 */   /* 先バレ: 버튼 양옆 날개(하단 패널)도 같은 색(빨강·무지개) — 사용자 2026-12-05 */
    if((z.n==='큰 다이아몬드'&&X.dia>nw)||(z.n==='로고 글자'&&X.logo>nw)){lightZone(z,1.8,z.n==='로고 글자'?'#ffffff':'#ff9a2a');return}}   /* Oni2 선고지: 弱系リーチ 마름모 램프 · リーチ後ロゴ 전체 점등 */
    if(MIX&&z.n==='캐릭터'){charZone(z,mixCv);return}   /* 캐릭터는 따로 */
    if(MIX&&z.n!=='버튼'&&!(z.n==='다이아몬드패널'&&dy>0)&&!(z.n==='로고 글자'&&DR)){if(!(LGS&&z.n==='로고 글자'))MZ.push(z);return}   // 빛 그림 + 칸
@@ -524,11 +532,13 @@ function frame(now){requestAnimationFrame(frame);
   if(z.n==='로고 글자'&&P==='pv'){lightZone(z,L,col);   // 하얀 글자가 금색으로 빛나게: 금색을 곱해 물들임
    o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle='#ffb020';o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,0);
    g.globalCompositeOperation='multiply';g.globalAlpha=.85;g.drawImage(off,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';return}
-  if(z.n==='버튼'&&SIMM&&BTNX()){col=BTNX()==='rainbow'?'hsl('+((Date.now()/2.78)%360|0)+',100%,58%)':'#ff1414';L=2.2}   /* 무지개: 예시 영상(rainbowppokyung)처럼 버튼·날개가 같은 색으로 1초에 한 바퀴 */   /* Oni2 선고지: 先バレ 빨강·무지개 버튼 (엔진 fx) */
+  if(z.n==='버튼'&&SIMM&&BTNX()){const XB=BTNX(),h0=xbHue(XB),v=MIX&&MIX.BT?Math.max(...MIX.BT)/255*REACT:.6;L=.55+.7*Math.min(1,v);
+   col=c=>{const gr=c.createLinearGradient(D.W*.4,0,D.W*.62,0),ts=performance.now()/1000;for(let k=0;k<=6;k++){const p=k/6,hh=(h0+(XB==='rainbow'?36*(p-.5):8*Math.sin(ts*1.7+p*3))+360)%360,li=46+12*Math.sin(ts*2.6-p*4),a=.75+.25*Math.sin(ts*2.1+p*5);gr.addColorStop(p,'hsla('+(hh|0)+',88%,'+(li|0)+'%,'+a.toFixed(2)+')')}c.fillStyle=gr;c.fillRect(0,0,D.W,D.H)};
+   XBT='hsl('+(h0|0)+',85%,55%)'}   /* 先バレ 버튼(사용자 2026-12-06 '버튼만 쨍한 단색'): 단색 덩어리 대신 색이 살짝 흐르고 숨 쉬는 그라데이션 · 밝기는 평소 버튼 칸을 따라감 */   /* 무지개: 예시 영상(rainbowppokyung)처럼 버튼·날개가 같은 색으로 1초에 한 바퀴 */   /* Oni2 선고지: 先バレ 빨강·무지개 버튼 (엔진 fx) */
   else if(z.n==='버튼'&&SIMM&&SIMB){col='#ffffff';L=(now/160|0)%2?2:.6}   // 누를 수 있는 버튼 구간
   else if(z.n==='버튼'&&SIMM&&SIMX().heso>Date.now()){const k=(SIMX().heso-Date.now())/3000;col='#cdbdff';L=1.5*Math.min(1,k*4)}   /* 통상 입상(헤소 IN): 버튼 띠가 연보라로 3초 — 실기 영상 heso in */
   else if(z.n==='버튼'&&SIMM)L=0;   /* 버튼 LED 는 평소 꺼짐(사용자 2026-12-05) — 입상·先バレ·버튼 구간에서만 켜짐 */
-  if(z.n==='버튼'){const Lb=L*SOFT['버튼'];lightZone({im:bSt},Lb,col);lightZone({im:bMv},Lb,col,null,dy,aClip,0);lightZone({im:bCap},Lb,col,null,dy+py,cClip,dy);if(SIMM&&BTNX()&&typeof col==='string'){tintZone({im:bSt},col);tintZone({im:bMv},col,dy)}return}   /* 先バレ: 버튼 띠·받침도 진한 빨강(예시 영상 ppokyung example) */
+  if(z.n==='버튼'){const Lb=L*SOFT['버튼'];lightZone({im:bSt},Lb,col);lightZone({im:bMv},Lb,col,null,dy,aClip,0);lightZone({im:bCap},Lb,col,null,dy+py,cClip,dy);if(SIMM&&BTNX()){const tc=typeof col==='string'?col:XBT;tintZone({im:bSt},tc,0,.35);tintZone({im:bMv},tc,dy,.35)}return}   /* 先バレ: 버튼 띠·받침도 진한 빨강(예시 영상 ppokyung example) */
   if(z.n==='다이아몬드패널'&&dy>0){
    // 보이는 버튼 뒤 = 몸체 자리 − 떨어진 몸체
    vg.globalCompositeOperation='source-over';vg.clearRect(0,0,D.W,D.H);vg.drawImage(bClip,0,0);vg.globalCompositeOperation='destination-out';vg.drawImage(bClip,0,dy);
@@ -544,7 +554,7 @@ function frame(now){requestAnimationFrame(frame);
   // 다이아몬드패널 빛이 입상구 쪽에 비침: 같은 색·같은 때, 세기 35%
   if(z.n==='다이아몬드패널'&&byN['다이아몬드패널 반사'])lightZone(byN['다이아몬드패널 반사'],L*.35,col);
   // 역물이 떨어져 뒷배경 판이 보일 때: 판의 흰 선이 테두리 패널과 같이 빛남
-  if(z.n==='테두리 패널'&&DR&&byN['테두리 패널 뒤판'])lightZone(byN['테두리 패널 뒤판'],L*.4,col)});if(MZ.length){const u=zUnion(MZ);if(u)trkZone({im:u},mixCv,1.5);else MZ.forEach(z=>trkZone(z,mixCv,1.5))}if(FZ.length){const u=zUnion(FZ);if(u)trkZone({im:u},fdCv,5);else FZ.forEach(z=>trkZone(z,fdCv,5))}lowPanelGlow(TRK,FLD,MIX);drawRem(now);drawSlash();drawLogoTop()}
+  if(z.n==='테두리 패널'&&DR&&byN['테두리 패널 뒤판'])lightZone(byN['테두리 패널 뒤판'],L*.4,col)});if(MZ.length){const u=zUnion(MZ);if(u)trkZone({im:u},mixCv,1.5);else MZ.forEach(z=>trkZone(z,mixCv,1.5))}if(FZ.length){const u=zUnion(FZ);if(u)trkZone({im:u},fdCv,5);else FZ.forEach(z=>trkZone(z,fdCv,5))}lowPanelGlow(TRK,FLD,MIX);drawRem(now);drawSlash();liteSnap(_t0);drawLogoTop()}
 /* 2026-12-05: 낙하·쿵쿵 중인 로고를 맨 위 레이어로, 로고 글자 LED 도 로고와 같이 움직임(예전엔 어둡게 깔리고 다른 LED·테두리에 덮였음) */
 let CHC=null;function drawLogoTop(){if(!LGS)return;const z=Z.find(z=>z.n==='로고 글자'),zc={im:FRMI};
  if(FRMI.complete&&FRMI.naturalWidth){if(!CHC){CHC=document.createElement('canvas');CHC.width=D.W;CHC.height=D.H}const cg=CHC.getContext('2d');cg.globalCompositeOperation='source-over';cg.clearRect(0,0,D.W,D.H);cg.drawImage(cv,0,0);cg.globalCompositeOperation='destination-in';cg.drawImage(zc.im,0,0)}      /* 앞 패널(테두리·캐릭터·패널, 로고를 떼도 안 바뀌는 부분)은 로고·지지대보다 앞: 지금 그림(LED 켜진 채)에서 그 모양만 떠 두었다가 로고 뒤에 다시 얹음(사용자 2026-12-05) */

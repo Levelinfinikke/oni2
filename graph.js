@@ -220,6 +220,7 @@
       if (I && I.insBack != null) list.push({ ...g, b: g.a + I.insAt, cut: true }, I, { ...g, a: g.a + I.insBack });
       else if (I) { if (I.insAt > .1) list.push({ ...g, b: g.a + I.insAt, cut: true }); seen.add(g); g = I; continue }      // 시작 지점에 끼어들면(예: fourchoose 결과) 주인 분기를 통째로 바꿔치기
       else list.push(v);
+      if (g.aGold && R === 'win' && v === g) return { list, end: 'judge' };      /* goldbutton 바로 뒤 같은 영상의 b(aGold)는 이미 당첨 결과 장면 → 여기서 judge 로 끝(뒤에 '○○ win' 이 또 붙어 elsa 당첨 연출이 두 번 나왔음, 2026-12-06) */
       seen.add(g); const te = g.E.filter(e => T.includes(e)), nx = narrow(g, list, G.NX[R].get(g).filter(h => okx(h) && !seen.has(h)), R);
       if (te.length && (!nx.length || Math.random() < .5 || g.E.length === te.length)) return { list, end: pick(te) }; if (!nx.length) return null;
       const same = nx.filter(h => h.id === g.id && !h.virt && Math.abs(h.a - g.b) < .05), nmK = h => h.btn && (!h.n || h.n === 'b') ? '' : h.n, alt = same.length ? nx.filter(h => nmK(h) !== nmK(same[0])) : [];

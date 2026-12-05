@@ -81,7 +81,7 @@ window.ONI2MSE = (() => {
     const fs = Math.max(0, from || 0); if (q && q.n === n && Math.abs(q.fs - fs) < .02) return true; dropQ();
     q = mk(n, ix, fs, cur && isFinite(cur.end) ? cur.end : coldJoin()); pump(); return true; };
   /* 재생: 예약된 조각이면 그대로 흘러감(이음매 없음), 아니면 새 자리에 받아 찾아감. 돌려주는 off: 버퍼 시각 = off + 파일 시각 */
-  M.start = async (f, from, to) => { if (!M.on) return null; const me = ++sid, n = cname(f), ix = await idx(n); if (!ix || me !== sid) return null; try { await open(); } catch (e) { return null; } if (me !== sid) return null;      /* 더 새 start 가 있으면 이건 버림(늦게 위치를 옮겨 화면이 멈추던 문제) */
+  M.start = async (f, from, to) => { if (!M.on) return null; const me = ++sid, n = cname(f), ix = await idx(n); if (ix) KF[n] = ix; if (!ix || me !== sid) return null; try { await open(); } catch (e) { return null; } if (me !== sid) return null;      /* 더 새 start 가 있으면 이건 버림(늦게 위치를 옮겨 화면이 멈추던 문제) */
     const fs = Math.max(0, from || 0); let P = q && q.n === n && Math.abs(q.fs - fs) < .02 ? q : null;
     const hit = !!P; if (P) q = null; else { dropQ(); P = mk(n, ix, fs, coldJoin()); }
     P.end = Math.min(P.off + ix.end, P.off + (to != null ? to : ix.end)); tailT = Math.max(tailT, P.end);
@@ -91,6 +91,8 @@ window.ONI2MSE = (() => {
     if (!flow) { const ok = await waitBuf(t0, 4000); if (me !== sid || cur !== P) return null; if (!ok && !M.on) return null; const s0 = Math.min(t0 + .15, bufAt(t0) || t0);
       if (Math.abs(v.currentTime - s0) > .01 || v.readyState < 3) await new Promise(r => { const k = setTimeout(r, 1500); v.addEventListener('seeked', () => { clearTimeout(k); r(); }, { once: true }); try { v.currentTime = s0; } catch (e) { clearTimeout(k); r(); } }); if (me !== sid || cur !== P) return null; }
     pump(); return { off: P.off, end: P.end - P.off, flow, hit, ms: Math.round(performance.now() - T0) }; };      /* end = 이 조각이 실제로 끝나는 파일 시각(영상 끝이 요청 끝보다 앞일 수 있음) */
+  /* 키프레임 맞추기(2026-12-06 SKIP 멈칫): 파일 시각 t 바로 앞(또는 그 자리)의 키프레임 — 조각은 키프레임마다 시작. 위치표를 아직 못 받았으면 t 그대로 */
+  const KF = {}; M.kf = (f, t) => { const n = cname(f), ix = KF[n]; if (!ix) { idx(n).then(v => { if (v) KF[n] = v; }); return t; } let k = null; for (const s of ix.seg) { if (s.t <= t + .001) k = s.t; else break; } return k == null ? t : k; };
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
   M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join }, t: v.currentTime, miss: M.miss.length });
   /* 미리 준비(페이지를 연 뒤 한 번): 재생기 열기 · 모든 영상의 조각 목록(m3u8) 받아 두기 */

@@ -417,7 +417,7 @@ const ENG = (function () {
   const pickKind = () => { let r = RND(); for (const [k, p] of RZR.SPLIT) if ((r -= p) < 0) return k; return '1500'; };
   function rushWin(hs, kind) {
     kind = kind || S.rk; S.rk = null; S.rp = null; const amtS = S.ramt; S.ramt = null;
-    S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin'); vib([40, 30, 80]); const nx = rushDraw(), p = RZR.plan(S.mode, RND, { prem: !!CU.prem3, final: hs >= ST, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
+    S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin');      /* RUSH 당첨 시작 진동 없앰(사용자 2026-12-06: 모든 첫 진동 삭제) */ const nx = rushDraw(), p = RZR.plan(S.mode, RND, { prem: !!CU.prem3, final: hs >= ST, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
     if (!p.list.length) { S.skipEn = false; msg('RUSH 당첨 ' + p.kind, 1500); const tk0 = tok; return setTimeout(() => { if (tk0 !== tok || S.state !== 'rushwin') return; S.rushPt += p.amt; paid(p.amt, 'RUSH ' + p.kind); rush(p.restart, nx); }, 1500); }
     for (const c of p.list) if (/^petel\w*\s*lv1\b/i.test((c.name || '').trim())) c.vibStart = [300, 80, 300, 80, 500];      /* petelgeus lv1 은 당첨일 때만 휴대폰 진동(실기) — 꽝·가짜 선고지엔 없음 */
     let L = p.list.map(c => [c, 'RUSH ' + (p.restart ? 'Re:Start' : p.amt) + ': ' + c.name]), fin = () => { if (p.amt) { S.rushPt += p.amt; paid(p.amt, 'RUSH ' + S.mode + ' ' + p.amt); } else { BPEND = 0; T.hits++; save(); hud(); } rush(p.restart, nx); }, ci = p.list.findIndex(c => /count_/.test(c.file || ''));
@@ -433,9 +433,9 @@ const ENG = (function () {
     if (S.state === 'normal' && window.OSRC) { if (S.busy || !canSpin()) return; S.busy = true; return OSRC.skip().then(k => { if (k == null || !window.OSRC) { S.busy = false; return; } S.rot += k + 1; spent(k + 1); const h = OSRC.normal(); S.svHit = h && h !== 'lose' ? h : null; gpush(); hud(); if (S.svHit) win(); else S.busy = false; }); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */      /* 서버 지갑: 다음 당첨까지를 서버가 한 번에 확정 */
     if (S.state === 'normal') { if (S.busy || !canSpin()) return; let k = Math.max(1, Math.ceil(Math.log(1 - RND()) / Math.log(1 - Math.min(.9, P_NORMAL * S.mult)))); if (HOOK.skipCap) { const c = HOOK.skipCap(k); if (c < k) { S.rot += c; spent(c); gpush(); hud(); return; } } S.busy = true; S.rot += k; spent(k); gpush(); hud(); return win(); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */
     if (S.state === 'rush' && S.rushSkip) return S.rushSkip();
-    if (!p || p.clip.loop) return; ballFlush(p); const to = (p.be != null ? p.be : p.clip.b) - 2; if (tf(p) < to) tset(p, to);
+    if (!p || p.clip.loop) return; ballFlush(p); let to = (p.be != null ? p.be : p.clip.b) - 2; if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; }      /* 키프레임에 맞춰 건너뜀(휴대폰에서 바로 그려짐, 2026-12-06) */ if (tf(p) < to) tset(p, to);
   }
-  function seek5() { const p = play_; if (!p || p.clip.loop) return; tset(p, Math.min((p.be != null ? p.be : p.clip.b) - .3, tf(p) + 5)); }
+  function seek5() { const p = play_; if (!p || p.clip.loop) return; let to = Math.min((p.be != null ? p.be : p.clip.b) - .3, tf(p) + 5); if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; } tset(p, to); }
   /* SKIP 버튼 · Space (999 와 같음): 모드 고르기 → 결정 / 버튼 구간 → PUSH / 그 밖 → 건너뛰기 */
   function pressSkip() { if (selWin()) return push(); if (FX.btn) return push(); if (btnTarget() != null) return push(); skip(); }
   function startAt(val) {
