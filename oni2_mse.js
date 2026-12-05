@@ -24,15 +24,16 @@ window.ONI2MSE = (() => {
   v.addEventListener('error', () => { if (v.getAttribute('src')) fail('video error ' + (v.error && v.error.code)); });
   /* 조각 목록: ffmpeg 가 만든 m3u8 (초기화 부분 · 조각별 위치와 길이) */
   /* 위치표 묶음(_index.json, 페이지마다 1번) — 없거나 그 영상이 빠져 있으면 영상별 .m3u8 */
+  const SZN = {};      /* 영상 크기(위치표 기준) — 주소 뒤 ?s= 로 붙여, 같은 이름으로 다시 만든 영상을 브라우저·CDN 캐시의 옛 조각으로 읽지 않게(2026-12-06) */
   let BIG = null; const big = () => BIG || (BIG = fetch(dir() + '_index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : r.status === 404 ? null : Promise.reject(new Error('index ' + r.status))).catch(e => { setTimeout(() => { BIG = null; }, 2000); return undefined; }));      /* 받기 실패(망 끊김)는 기억하지 않고 2초 뒤 다시 */
-  const idx = n => IX[n] || (IX[n] = big().then(B => { if (B === undefined) { delete IX[n]; return null; } const x = B && B[n]; if (!x) return B ? null : idx1(n);      /* 묶음이 있는데 없는 영상 = MSE 영상 없음(따로 묻지 않음) */ const seg = x[2].map(a => ({ t: a[0], d: a[1], l: a[2], o: a[3] })), e = seg[seg.length - 1]; return { init: [x[0], x[1]], seg, end: e.t + e.d }; }));
+  const idx = n => IX[n] || (IX[n] = big().then(B => { if (B === undefined) { delete IX[n]; return null; } const x = B && B[n]; if (!x) return B ? null : idx1(n);      /* 묶음이 있는데 없는 영상 = MSE 영상 없음(따로 묻지 않음) */ const seg = x[2].map(a => ({ t: a[0], d: a[1], l: a[2], o: a[3] })), e = seg[seg.length - 1]; SZN[n] = e.o + e.l; return { init: [x[0], x[1]], seg, end: e.t + e.d }; }));
   const idx1 = n => fetch(dir() + n + '.m3u8', { cache: 'no-cache' }).then(r => r.ok ? r.text() : null).then(tx => {
     if (!tx || tx.indexOf('#EXTM3U') < 0) return null; const init = /BYTERANGE="(\d+)@(\d+)"/.exec(tx); if (!init) return null; const seg = []; let t = 0, d = 0;
     for (const ln of tx.split(/\r?\n/)) { let m; if ((m = /^#EXTINF:([\d.]+)/.exec(ln))) d = +m[1]; else if ((m = /^#EXT-X-BYTERANGE:(\d+)@(\d+)/.exec(ln))) { seg.push({ t, d, l: +m[1], o: +m[2] }); t += d; } }
-    return seg.length ? { init: [+init[2], +init[1]], seg, end: t } : null;
+    if (seg.length) { const e = seg[seg.length - 1]; SZN[n] = e.o + e.l; } return seg.length ? { init: [+init[2], +init[1]], seg, end: t } : null;
   }).catch(() => null);
   M.ok = async f => M.on && !!(await idx(cname(f)));
-  const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4', { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
+  const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4' + (SZN[n] ? '?s=' + SZN[n] : ''), { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
   const op = f => { const g0 = gen; return ops = ops.then(f).catch(e => { if (g0 !== gen || (e && e.name === 'QuotaExceededError')) return; fail(e); }); };
   const sbDo = f => new Promise((res, rej) => { const B = sb; if (!B) return rej(new Error('no sourcebuffer')); const ok = () => { off(); res(); }, er = () => { off(); rej(new Error('append')); }, off = () => { B.removeEventListener('updateend', ok); B.removeEventListener('error', er); };      /* 그 순간의 버퍼를 잡아 둠(다시 열면 sb 가 바뀜) */

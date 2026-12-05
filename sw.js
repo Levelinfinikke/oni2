@@ -20,7 +20,8 @@ self.addEventListener('fetch',e=>{
   if(!bp){const c=await TO(caches.open(CN),2500),hit=await TO(c.match(key),2500);if(!hit)return fetch(e.request);
    bp=hit.blob();MEM.set(key,bp);while(MEM.size>3)MEM.delete(MEM.keys().next().value)}   /* 최근에 쓴 영상 3개는 다시 읽지 않도록 잡아 둠 */
   else{MEM.delete(key);MEM.set(key,bp)}
-  const blob=await TO(bp,6000),size=blob.size,h={'Content-Type':/\.json$/.test(key)?'application/json':/\.m3u8$/.test(key)?'application/vnd.apple.mpegurl':'video/mp4','Accept-Ranges':'bytes','Cache-Control':'no-store'};
+  const blob=await TO(bp,6000),size=blob.size,want=+u.searchParams.get('s')||0;if(want&&size!==want){MEM.delete(key);return fetch(e.request)}   /* 받아 둔 영상이 지금 판과 크기가 다름(다시 만든 영상): 서버에서 */
+  const h={'Content-Type':/\.json$/.test(key)?'application/json':/\.m3u8$/.test(key)?'application/vnd.apple.mpegurl':'video/mp4','Accept-Ranges':'bytes','Cache-Control':'no-store'};
   if(e.request.method==='HEAD')return new Response(null,{status:200,headers:Object.assign(h,{'Content-Length':size})});
   const m=/bytes=(\d*)-(\d*)/.exec(e.request.headers.get('range')||'');
   if(!m)return new Response(blob,{status:200,headers:Object.assign(h,{'Content-Length':size})});
