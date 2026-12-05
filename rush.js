@@ -116,6 +116,7 @@
       else { // tear (petelgeus)
         notice(true); const opt = []; if (has('tear5')) opt.push({ k: 5, w: 3 }); if (has('ntear')) opt.push({ k: 1, w: 3 }); if (of(mode, 'strength', c => c.amt === 6000).length) opt.push({ k: 7, w: 2 }); const k = wpick(opt, R).k;
         if (k === 7) add(P('strength', c => c.amt === 6000)); else if (k === 5) { add(str(c => c.str === 'strong') || str()); add(P('tear5')) } else { const s = str(c => c.str !== 'weak') || str(); add(s, null, tt(s, 'num', 2) + 1, '숫자 1초 뒤까지'); add(P('ntear')) } }
+      { const lw = L[L.length - 1], src = lw && C.find(c => c.id === lw.id && Math.abs(c.a - lw.a) < .05); if (src && src.type === 'win' && src.amt === 6000 && lw.b - lw.a >= 15.5) noV = true; }      /* 유난히 긴 6000 당첨 연출(16초 이상: desu·wink·emilia tilt/6 0 0 0/hakugei)은 자체 마무리가 있어 6000V 없이 바로 계수(사용자 2026-12-06) */
       if (!noV) v6();
       const wd = (tg ? wedT : R() < .03) && P('wedding'); if (wd) { count(6000, COUNT[6000].wed); add(wd); amt += 6000 } else count(6000); intro(6000);
     }
