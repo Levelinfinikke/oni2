@@ -27,7 +27,7 @@ const ENG = (function () {
     bone: { oni: { id: 'live02', a: 669, b: 791 }, rem: { id: 'live06', a: 2030, b: 2145 }, emilia: { id: 'live29', a: 652, b: 776 }, petelgeuse: { id: 'live05', a: 1248.73, b: 1312.57, parts: [{ id: 'live05', a: 1248.73, b: 1312.57, r0: 143, r1: 64 }, { id: 'live10', a: 758.0, b: 770.77, r0: 63, r1: 47 }, { id: 'live09', a: 1353.03, b: 1374.47, r0: 46, r1: 18 }, { id: 'live03', a: 858.23, b: 881.27, r0: 17, r1: 0 }] } }
   };
   let PSH = [.13, .41], C777 = null, DS = {}, REACH = [], NWIN = [], EXP = [], BS = {}, GIM = {}, GX1 = [], GOK = {};
-  let TUNE = {}, AUTO = {}; const RISE = {}, MIDK = {};      /* 낙하 뒤 올라오는 시간(초). 기본 0.75, mid 계열은 실기처럼 느리게 2초 (사용자 2026-12-05). 편집 화면의 낙하에 5번째 값으로 따로 줄 수도 있음 */ const VIBP = { short: 80, long: 400, pulse: [60, 50, 60, 50, 60] };      /* data/tune.json: 파일마다 {cut:[시작,끝], drop:[[시작,끝,'drop',깊이]], vib:[[시각,'short'|'long'|'pulse']]} */
+  let TUNE = {}, AUTO = {}, BTNBE = {}; const RISE = {}, MIDK = {};      /* 낙하 뒤 올라오는 시간(초). 기본 0.75, mid 계열은 실기처럼 느리게 2초 (사용자 2026-12-05). 편집 화면의 낙하에 5번째 값으로 따로 줄 수도 있음 */ const VIBP = { short: 80, long: 400, pulse: [60, 50, 60, 50, 60] };      /* data/tune.json: 파일마다 {cut:[시작,끝], drop:[[시작,끝,'drop',깊이]], vib:[[시각,'short'|'long'|'pulse']]} */
   const MODE = n => { n = (n || '').trim().toLowerCase(); return n.startsWith('emilia') ? 'emilia' : n.startsWith('oni') ? 'oni' : n.startsWith('rem') ? 'rem' : n.startsWith('petel') ? 'petelgeuse' : null; };
   const isBtn = m => !!m.b || /^b+[es]?\d*( |$)/i.test((m.n || '').trim());
   const isBe = m => m.bx === 'be' || /^b+e\d*$/i.test(m.b || '') || /^b+e\d*( |$)/i.test((m.n || '').trim()), isBB = m => /^bb/i.test(m.b || '') || /^bb/i.test((m.n || '').trim());
@@ -55,6 +55,7 @@ const ENG = (function () {
     for (const e of EXP) if (/^mid( |$)/.test(e.n || '')) { RISE[e.file] = 2; MIDK[e.file] = 1; }      /* mid 계열: 자동 분석 낙하는 실측 움직임 'mid'(일정한 속도로 천천히 상승)로 — 편집 화면에서 직접 정한 낙하는 그대로 */
     try { const r = await fetch('data/tune.json', { cache: 'no-cache' }); if (r.ok) TUNE = await r.json() || {}; } catch (e) { }
     if (window.VBASE) try { const r = await fetch(window.VBASE + 'tune.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (j && typeof j === 'object') TUNE = j; } } catch (e) { }      /* 편집 화면(#admin)에서 저장한 값(R2 버킷 oni2 의 tune.json)이 있으면 그것을 씀 */      /* 편집 화면(tools/edit.html)에서 정한 자르기·낙하·진동 */
+    try { const r = await fetch('data/btn_be.json', { cache: 'no-cache' }); if (r.ok) BTNBE = await r.json() || {}; } catch (e) { }      /* 액정 속 PUSH 버튼이 떠 있는 구간(src/oni2_btn_scan.py): hakugei attack 등 */
     try { const r = await fetch('data/auto_tune.json', { cache: 'no-cache' }); if (r.ok) AUTO = await r.json() || {}; } catch (e) { }      /* 자동 제안(src/oni2_auto_tune.py): 로고 움직임 30fps 분석으로 찍은 낙하 · RUSH 마지막 10회 진동 — 직접 정한 것이 없는 영상에만 */
     for (const f in AUTO) if (AUTO[f].drop && !(TUNE[f] && TUNE[f].drop)) GIM[f] = { ev: AUTO[f].drop.map(e => e.slice()) };
     for (const f in TUNE) if (TUNE[f] && TUNE[f].drop) GIM[f] = { ev: TUNE[f].drop.map(e => e.slice()) };
@@ -199,9 +200,12 @@ const ENG = (function () {
   }
   function ovlClose() { const f = $('sel'); OVL = null; f.style.display = 'none'; f.classList.remove('port'); f.src = 'about:blank'; }
   function okPress() { if (selWin()) return push(); if (cuOk()) return true; if (S.state === 'rush' && !OVL) { ovlOpen('rush'); return true; } return false; }
-  function push() { const w = selWin(); if (w) { w.RushSelect.confirm(); return true; } if (isCountNow()) { ovlOpen(); return true; } if (S.state === 'rush' ? (!OVL && cuRushPush()) : cuPush()) return true; if (play_ && btnLike(play_.clip)) { endClip(); return true; } const t = btnTarget(); if (t != null && play_) { tset(play_, t); return true; } return false; }
+  function push() { const w = selWin(); if (w) { w.RushSelect.confirm(); return true; } if (isCountNow()) { ovlOpen(); return true; } if (S.state === 'rush' ? (!OVL && cuRushPush()) : cuPush()) return true;
+    if (play_) { const W = BTNBE[play_.clip.file]; if (W) { const now = tf(play_), w = W.find(x => now >= x[0] - .25 && now < x[1] - .03); if (w) { tset(play_, w[1]); return true; } return true; } }      /* 버튼이 떠 있는 동안 누르면 그 버튼의 be(누른 뒤 결과)로 — 버튼이 없을 때 누르면 아무 일 없음(실기와 같음, 2026-12-06) */
+    const t = btnTarget(); if (t != null && play_) { const c = play_.clip, m = ((DS[c.id] || {}).marks || []).find(m => !m.del && Math.abs(m.t - c.t) < .01), r = m && bsbe(c.id, m); if (r && r.be > tf(play_) + (c.off || 0)) { tset(play_, t); return true; } }      /* be 를 아는 버튼은 be 로 먼저(예전엔 아래 endClip 이 먼저라 결과까지 건너뛰어 SKIP 처럼 됨) */
+    if (play_ && btnLike(play_.clip)) { endClip(); return true; } if (t != null && play_) { tset(play_, t); return true; } return false; }
   /* 버튼 구간(표시상 버튼·이름이 버튼인 연출: special button·goldbutton·red button·onibutton·last chance button·hakugei 공격 버튼 …)에서 PUSH = 그 분기를 바로 끝내고 다음 분기 처음으로 (사용자 2026-12-05). 연타 bb·x1~x3 연출은 제외 */
-  function btnLike(c) { const n = ((c.src && c.src.n) || c.name || '').trim(), m = ((DS[c.id] || {}).marks || []).find(m => !m.del && Math.abs(m.t - c.t) < .01); if ((m && isBB(m)) || /^(hakugei )?bb( |$)/.test(n) || /^x[123]( |$)/.test(n)) return false; return !!c.btn || /button\d*$|버튼/.test(n); }
+  function btnLike(c) { const n = ((c.src && c.src.n) || c.name || '').trim(), m = ((DS[c.id] || {}).marks || []).find(m => !m.del && Math.abs(m.t - c.t) < .01); if ((m && isBB(m)) || /^(hakugei )?bb( |$)/.test(n) || (/^x[123]( |$)/.test(n) && !/special button/.test(n))) return false;      /* x2 special button 은 끝의 PUSH 화면이 버튼 */ return !!c.btn || /button\d*$|버튼/.test(n); }
   function selKey(k) { const w = selWin(); if (w) { w.RushSelect.rotate(k === 'ArrowLeft' ? -1 : 1); return true; } return false; }
   function selClick(fx) { const w = selWin(); if (!w) return; if (fx < .3) w.RushSelect.rotate(-1); else if (fx > .7) w.RushSelect.rotate(1); else w.RushSelect.confirm(); }
   function selInfo() { const w = selWin(); if (!w) return null; const d = w.document; return OVL ? { cvs: [d.getElementById('c')], box: [.18, .18, .64, .64], port: true, step: w.RushSelect && w.RushSelect.step } : { cvs: [d.getElementById('bgl'), d.getElementById('c')], box: [0, 0, 1, 1], step: w.RushSelect && w.RushSelect.step }; }      /* 초상화(계수 중 · RUSH 중 OK)는 카드 그림만: 검은 배경·테두리 없이 뒤 영상이 보이게 */
