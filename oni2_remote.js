@@ -14,7 +14,7 @@
     '#okRem i{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(190,150,255,.0) 70%);opacity:0;transition:opacity .18s}#okRem i.on{opacity:1;transition:none}' +
     '#okLv{position:absolute;left:0;right:0;bottom:3px;pointer-events:none;color:#fff;font:700 10px system-ui,sans-serif;text-align:center;text-shadow:0 0 4px #000,0 0 2px #000}' +
     '#okCnt{width:100%;display:block}#okCnt .tk{cursor:pointer}#okCnt .tk:active circle.b{filter:brightness(.8)}' +
-    '#machDim{position:absolute;inset:0;z-index:6;pointer-events:none;background:#000;opacity:0;transition:opacity .2s}' +
+    
     '#wOkRow{display:flex;gap:6px}#wOkRow>#wCfg{flex:1;min-width:0}#wOk{flex:none;width:44px;display:flex;align-items:center;justify-content:center;padding:0}#wOk svg,#mOk svg{width:20px;height:20px;display:block}#wOk.on,#mOk.on{color:#fff;background:var(--orT2,rgba(255,140,60,.42))!important}';
   document.head.appendChild(css);
   /* OK 아이콘(리모컨 모양: 둘레 고리 + 가운데 흰 원) */
@@ -57,17 +57,18 @@
   const FXPOS = { ok: [282, 172, 130], up: [282, 78, 90], down: [282, 268, 90], left: [178, 172, 90], right: [388, 172, 90], Lp: [85, 108, 80], Lc: [80, 172, 60], Lm: [85, 236, 80], Rp: [478, 108, 80], Rc: [485, 172, 60], Rm: [478, 236, 80] };
   function flash(k, on) { const f = q('okFx'), p = FXPOS[k]; if (!f || !p) return; f.style.left = (p[0] - p[2] / 2) / W * 100 + '%'; f.style.top = (p[1] - p[2] / 2) / H * 100 + '%'; f.style.width = p[2] / W * 100 + '%'; f.style.height = p[2] / H * 100 + '%'; f.classList.toggle('on', on); }
   let lvT = 0; const lv = t => { const e = q('okLv'); if (!e) return; e.textContent = t; clearTimeout(lvT); lvT = setTimeout(() => { e.textContent = ''; }, 1600); };
-  /* 기기 밝기: 기기 위에 검은 막(가벼움 — 필터는 휴대폰에서 매 프레임 다시 계산됨) */
-  const BR = [.4, .5, .6, .7, .8, .9, 1]; let bi = BR.indexOf(+(localStorage.getItem('oni2Br') || 1)); if (bi < 0) bi = BR.length - 1;
-  function applyBr() { let d = q('machDim'); const m = q('machine'); if (!d && m) { d = document.createElement('div'); d.id = 'machDim'; m.appendChild(d); } if (d) d.style.opacity = (1 - BR[bi]).toFixed(2); try { localStorage.setItem('oni2Br', BR[bi]); } catch (e) { } }
+  /* LED 밝기(사용자 2026-12-06: 밝기 = LED 밝기만): 기기 그림(led_preview)이 window.ONI2_LEDK 를 LED 빛에만 곱함 — 기기 바탕·액정은 그대로 */
+  const BR = [.2, .35, .5, .65, .8, 1]; let bi = BR.indexOf(+(localStorage.getItem('oni2LedBr') || 1)); if (bi < 0) bi = BR.length - 1;
+  function applyBr() { window.ONI2_LEDK = BR[bi]; try { localStorage.setItem('oni2LedBr', BR[bi]); localStorage.removeItem('oni2Br'); } catch (e) { } const d = q('machDim'); if (d) d.remove(); }
+  applyBr();
   const machWin = () => { try { return q('mach').contentWindow; } catch (e) { return null; } };
   const E = () => (typeof ENG !== 'undefined' && ENG) || null, U = () => (typeof UI !== 'undefined' && UI) || null;
   function act(k) {
     const eng = E(), ui = U(); if (!eng) return;
     if (k === 'left' || k === 'right') { if (!eng.selKey(k === 'left' ? 'ArrowLeft' : 'ArrowRight')) lv('◀ ▶ 는 RUSH 모드를 고를 때 써요'); }
     else if (k === 'up' || k === 'down') { if (eng.sel) { eng.selKey(k === 'up' ? 'ArrowRight' : 'ArrowLeft'); return; } if (!ui || !ui.setAuto) return; const i = ui.autoIdx, n = k === 'up' ? Math.min(3, i + 1) : Math.max(-1, i - 1); if (n !== i) ui.setAuto(n); lv(n < 0 ? 'AUTO 끔' : 'AUTO x' + [1, 5, 10, 50][n]); }
-    else if (k === 'Lp' || k === 'Lm') { bi = Math.max(0, Math.min(BR.length - 1, bi + (k === 'Lp' ? 1 : -1))); applyBr(); lv('밝기 ' + Math.round(BR[bi] * 100) + '%'); }
-    else if (k === 'Lc') { bi = BR.length - 1; applyBr(); lv('밝기 100%'); }
+    else if (k === 'Lp' || k === 'Lm') { bi = Math.max(0, Math.min(BR.length - 1, bi + (k === 'Lp' ? 1 : -1))); applyBr(); lv('LED 밝기 ' + Math.round(BR[bi] * 100) + '%'); }
+    else if (k === 'Lc') { bi = BR.length - 1; applyBr(); lv('LED 밝기 100%'); }
     else if (k === 'Rp' || k === 'Rm') { if (!ui || !ui.setV) return; const c = eng.muted ? 0 : eng.VOL; ui.setV(Math.round((c + (k === 'Rp' ? .1 : -.1)) * 10) / 10); lv('소리 ' + Math.round((eng.muted ? 0 : eng.VOL) * 100)); }
     else if (k === 'Rc') { eng.setMuted(!eng.muted); try { if (ui && ui.setV) ui.setV(eng.muted ? 0 : (eng.VOL || .5)); } catch (e) { } lv(eng.muted ? '소리 끔' : '소리 켬'); }
   }
