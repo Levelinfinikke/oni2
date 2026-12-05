@@ -178,3 +178,11 @@ html.lightm #wcol .wg{background:rgba(20,16,12,.62)}
 #rRank .rc{flex:none;margin-left:6px;font-size:11px;font-weight:800;letter-spacing:0;text-shadow:none}#rRank .rc.up{color:#5fe39a}#rRank .rc.dn{color:#ff6b78}#rRank .rc.nw{color:#ffd76a;font-size:9.5px;padding:1px 4px;border-radius:4px;background:rgba(255,215,106,.14)}
 #rRank b.gd,#rRank #rPod b.gd{color:#ffd76a!important;text-shadow:0 0 8px rgba(255,200,80,.35)}
 #rRankQ .qn,#rQuit .qn{display:block;margin-top:2px;font-size:11px;font-weight:700;letter-spacing:.02em;color:rgba(255,235,238,.9)}
+/* 2026-12-05 커스텀 창 · 팁 */
+#wcol .hc #wHyp{flex:2.2;letter-spacing:.06em}
+#rCfg h4{margin:12px 0 2px;font-size:12px;color:#ffb27a;letter-spacing:.06em}
+#rCfg .row+.note{margin-top:2px}
+#rCfg .cuL{font-weight:600}
+#helpBox table.tip td{vertical-align:top;line-height:1.6}
+#helpBox table.tip td:first-child{white-space:nowrap}
+body.novib #machine{translate:none!important}

@@ -266,7 +266,13 @@ const ENG = (function () {
   function hud() { $('hudR').textContent = ''; /* 사용자 요청: RUSH 중 우상단 카운트 글자 없음(남은 횟수는 뼈대 영상 속 숫자로 보임) */ if (HOOK.state) HOOK.state(S.state); }
   function msg(t) { if (t) console.log('[Oni2]', t); }      /* 사용자 요청: 화면에는 게임 영상 말고 아무 글도 띄우지 않음(기록만 콘솔에) */
   function set(st) { S.state = st; hud(); }
-  const vib = p => { try { if (navigator.vibrate && !document.body.classList.contains('novib') && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { } };      /* 한 번도 누르기 전엔 브라우저가 막고 오류를 냄 */
+  /* 진동(2026-12-05, 999lite 처럼): 휴대폰 진동 + 기기 그림 흔들림. 진동 아이콘으로 둘 다 끔, HYPER = 흔들림 폭·진동 길이 2배 */
+  const MCH = document.getElementById('machine'); let SHK = null, shR = 0, shPh = 0, shL = 0;
+  function shStep(now) { shR = 0; const s = SHK; if (!s || window.__hold) { SHK = null; MCH.style.translate = ''; return; } const k = (now - s.t0) / s.d; if (k >= 1) { SHK = null; MCH.style.translate = ''; return; } shR = requestAnimationFrame(shStep); if (now - shL < 30) return; shL = now;
+    shPh ^= 1; const r = s.a * Math.pow(1 - k, .6) * MCH.offsetWidth * .006, dx = (shPh ? 1 : -1) * r * (.6 + .4 * Math.random()), dy = (Math.random() - .5) * r * 1.2; MCH.style.translate = dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px'; }
+  function shake(ms, a) { if (document.body.classList.contains('novib') || window.__hold) return; const H = window.HYPER ? 2 : 1, now = performance.now(); if (SHK && now - SHK.t0 < SHK.d && SHK.a > a * H) return; SHK = { t0: now, d: Math.max(250, ms) * (H > 1 ? 1.4 : 1), a: a * H }; if (!shR) shR = requestAnimationFrame(shStep); }
+  const vib = p => { try { if (document.body.classList.contains('novib')) return; const tot = Array.isArray(p) ? p.reduce((x, y) => x + y, 0) : (+p || 0); shake(Math.min(1800, tot + 150), tot >= 600 ? 9 : tot >= 200 ? 7 : 5);
+    if (navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) navigator.vibrate(window.HYPER ? (Array.isArray(p) ? p.map((x, i) => i % 2 ? x : x * 2) : p * 2) : p); } catch (e) { } };      /* 한 번도 누르기 전엔 브라우저가 막고 오류를 냄 */
 
   /* ── 게임 흐름 ── 통상: 돌리는 동안은 통상 회전 영상, 8초 동안 안 돌리면 대기 화면으로 */
   /* 통상으로 돌아오면(RUSH 끝 · 꽝 · 당첨 뒤) 통상 회전 영상, 3초 동안 안 돌리면 0.5초 페이드로 대기 화면 */
@@ -514,7 +520,7 @@ const ENG = (function () {
   function setCust(o) { if (o.r) Object.assign(CU.r, o.r); for (const k in o) if (k !== 'r') CU[k] = o[k]; cuSave(); }
 
   window.Sim = { view, push, okPress, okRelease, selKey, selClick, get balls() { return BAL.c != null ? BAL.c : BAL.n; }, get EXP() { return EXP; }, S, F, get T() { return T; }, spin, skip, win, rushEntry, rush, endClip, startAt, get playing() { return play_ && { file: play_.clip.file, t: tf(play_), label: play_.label }; } };
-  return { acWake, charge(n) { if (n > 0) { S.rot += n; spent(n); gpush(); hud(); } }, MX, CU, setCust, FX, load, begin, spin, skip, seek5, push, pressSkip, selKey, startAt, rushDirect, resetStats, setVol, setMuted, save, hud, msg, cost, gpush,
+  return { acWake, vib, charge(n) { if (n > 0) { S.rot += n; spent(n); gpush(); hud(); } }, MX, CU, setCust, FX, load, begin, spin, skip, seek5, push, pressSkip, selKey, startAt, rushDirect, resetStats, setVol, setMuted, save, hud, msg, cost, gpush,
     get T() { return T; }, S, F, HOOK, MNAME, ST, get muted() { return muted; }, get VOL() { return VOL; }, get busy() { return S.busy || S.state !== 'normal'; }, get playing() { return play_; }, get sel() { return !!selWin(); },
     get EXP() { return EXP; }, vabs, isBtnNow: () => btnTarget() != null, okPress, setChBalls, get chOn() { return BAL.c != null; }, get balls() { return BAL.c != null ? BAL.c : BAL.n; } };
 })();

@@ -160,7 +160,7 @@ const off=document.createElement('canvas');off.width=D.W;off.height=D.H;const o=
 function hsl(h,s,l){return 'hsl('+h+','+s+'%,'+l+'%)'}
 const cc=document.createElement('canvas');cc.width=D.W;cc.height=D.H;const ccg=cc.getContext('2d');
 function capClipped(py){ccg.globalCompositeOperation='source-over';ccg.clearRect(0,0,D.W,D.H);ccg.drawImage(capI,0,py);ccg.globalCompositeOperation='destination-in';ccg.drawImage(cClip,0,0);return cc}
-function lightZone(z,L,col,clip,dy,cm,cmy){if(L<=0.01)return;dy=dy||0;const src=z.src||base;const HC=dy&&cm?1:null;
+function lightZone(z,L,col,clip,dy,cm,cmy){if(L<=0.01)return;if(SIMM){let H=false;try{H=!!parent.HYPER}catch(e){}if(H){L=L>.35?Math.min(1.6,L*1.45):L*.55;if(L>.6&&Math.sin(performance.now()*.052)>.55)L*=.55;if(L<=0.01)return}}/* HYPER(2026-12-05, 999lite 와 같음): 대비를 올리고 밝은 순간에 빠른 깜빡임 */dy=dy||0;const src=z.src||base;const HC=dy&&cm?1:null;
  // 1) 원래 밝기로 되살림
  o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.drawImage(src,0,dy);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,dy);if(HC){o.drawImage(cm,0,cmy||0)}
  if(clip){o.globalCompositeOperation='destination-in';o.fillStyle='#000';o.beginPath();clip(o);o.fill()}

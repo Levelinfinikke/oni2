@@ -29,6 +29,7 @@ const UI = (function () {
   };
   window.Sim.lcdSel = true;      /* 고르기 중 액정 클릭은 이 파일(아래 hookMach)이 처리 — 기기 그림 쪽은 안 함(두 번 넘어가지 않게) */
   q('wAuto').onclick = () => { q('wAuto').blur(); if (!started) return; setAuto(ai + 1 >= SP.length ? -1 : ai + 1); };
+  const handleStep = () => { if (!started) return; setAuto(ai + 1 >= SP.length ? -1 : ai + 1); };      /* ↓ 키 = 핸들 */
   q('wSkip').onclick = () => { q('wSkip').blur(); if (started) ENG.pressSkip(); };
 
   /* ── 아이콘: 소리 · 다크/라이트 · 진동 ── */
@@ -39,9 +40,10 @@ const UI = (function () {
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z" fill="currentColor"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
   };
-  function qkPaint() { H_.classList.toggle('lightm', !!QK.light); B.classList.toggle('novib', !!QK.novib); q('qkT').innerHTML = QK.light ? IC.sun : IC.moon; q('qkV').classList.toggle('off', !!QK.novib); q('qkS').innerHTML = ENG.muted || !ENG.VOL ? IC.off : IC.on; LS('oni2Qk', QK); }
+  function qkPaint() { window.HYPER = !!QK.hyper; const hy = q('wHyp'); if (hy) hy.classList.toggle('sel', !!QK.hyper); H_.classList.toggle('lightm', !!QK.light); B.classList.toggle('novib', !!QK.novib); q('qkT').innerHTML = QK.light ? IC.sun : IC.moon; q('qkV').classList.toggle('off', !!QK.novib); q('qkS').innerHTML = ENG.muted || !ENG.VOL ? IC.off : IC.on; LS('oni2Qk', QK); }
   q('qkT').onclick = () => { QK.light = !QK.light; qkPaint(); };
   q('qkV').onclick = () => { QK.novib = !QK.novib; qkPaint(); };
+  q('wHyp').onclick = () => { q('wHyp').blur(); QK.hyper = !QK.hyper; qkPaint(); };      /* HYPER: 진동 2배 · LED 더 요란하게 (999lite 와 같음) */
   q('qkS').onclick = e => { e.currentTarget.blur(); volPop(q('qkS')); };
   ENG.HOOK.mute = () => { qkPaint(); volPaint(); };
   /* 소리 막대: 음소거 단추 + 0~100. 바깥을 누르면 닫힘 */
@@ -142,7 +144,6 @@ const UI = (function () {
   let rsArm = 0; q('wReset').onclick = () => { const b = q('wReset'); b.blur(); if (window.RANK && RANK.on()) { RANK.toast('챌린지 중에는 초기화할 수 없어요'); return; }
     if (!rsArm) { rsArm = setTimeout(() => { rsArm = 0; b.classList.remove('arm'); b.textContent = '기록 초기화'; }, 3000); b.classList.add('arm'); b.textContent = '한 번 더 누르면 초기화'; return; }
     clearTimeout(rsArm); rsArm = 0; b.classList.remove('arm'); b.textContent = '기록 초기화'; ENG.resetStats(); };
-  q('wRankB').onclick = () => { q('wRankB').blur(); if (window.RANK) RANK.openRank(); };
 
   /* ── 화면: 전체 기기 → 액정 확대 → 최대 화면. 휠 · 두 손가락 = 확대, 끌기 = 시점 이동, 두 번 클릭 = 원래대로 ── */
   const cab = q('cab'), LCDY = .3618;   /* 액정 가운데의 세로 위치(기기 그림 높이 비율) */
@@ -151,8 +152,7 @@ const UI = (function () {
   const baseZ = () => { const s = VW[vi][2], h = cab.offsetHeight; return { s, x: 0, y: s > 1 ? (.5 - LCDY) * h * s : 0 }; };
   const clampZ = () => { const w = cab.offsetWidth * Z.s, h = cab.offsetHeight * Z.s, mx = Math.max(0, (w - innerWidth) / 2), my = Math.max(0, (h - innerHeight) / 2);      /* 확대 안 했을 땐 위아래·좌우 모두 고정, 확대했을 땐 기기 안쪽만 둘러봄(사용자 2026-12-05: 여유 80px 없앰) */ Z.x = Math.max(-mx, Math.min(mx, Z.x)); Z.y = Math.max(-my, Math.min(my, Z.y)); };
   let zr = 0; const applyZ = () => { if (zr) return; zr = requestAnimationFrame(() => { zr = 0; clampZ(); cab.style.transform = 'translate(' + Z.x.toFixed(1) + 'px,' + Z.y.toFixed(1) + 'px) scale(' + Z.s.toFixed(4) + ')'; }); };
-  const setView = () => { Z = baseZ(); q('wView').textContent = VW[vi][1]; LS('oni2View', VW[vi][0]); applyZ(); };
-  q('wView').onclick = () => { q('wView').blur(); vi = (vi + 1) % VW.length; setView(); };
+  vi = 0; const setView = () => { Z = baseZ(); applyZ(); };      /* 화면 버튼(전체·액정 확대·최대 화면)은 없앰(사용자 2026-12-05) — 확대는 휠 · 두 손가락 */
   addEventListener('resize', () => { Z = baseZ(); applyZ(); });
   /* 화면 좌표(cx,cy)를 중심으로 배율 k 만큼 */
   function zoomAt(cx, cy, k) { const r = cab.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, ns = Math.max(1, Math.min(4.5, Z.s * k)), kk = ns / Z.s; Z.x += (cx - ox) * (1 - kk); Z.y += (cy - oy) * (1 - kk); Z.s = ns; applyZ(); }
@@ -195,11 +195,10 @@ const UI = (function () {
     if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; ENG.pressSkip(); }
     else if (e.key === 'Enter') { e.preventDefault(); if (S.state === 'normal') ENG.spin(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!ENG.selKey(e.key) && e.key === 'ArrowRight') ENG.seek5(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) window.Sim.push(); }      /* ↑ = PUSH (기기 버튼) */
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (!e.repeat) handleStep(); }      /* ↓ = 핸들(AUTO 배속) */
     else if (e.repeat) return;
-    else if (k === 'p') window.Sim.push();
-    else if (k === 'a') q('wAuto').click();
     else if (k === 'm') { ENG.setMuted(!ENG.muted); }
-    else if (k === 'r') recToggle();
   }
   addEventListener('keydown', onKey);
 
@@ -208,20 +207,9 @@ const UI = (function () {
     q('wHelp').onclick = e => { e.currentTarget.blur(); b.hidden = !b.hidden; }; q('helpX').onclick = () => { b.hidden = true; }; b.addEventListener('pointerdown', e => { if (e.target === b) b.hidden = true; }); }
   document.querySelectorAll('.rbox').forEach(bx => bx.addEventListener('pointerdown', e => { if (e.target === bx && bx.id !== 'rRes') bx.hidden = true; }));
 
-  /* ── 설정 창: RUSH 모드 고정 · 확률 배수 · 강제 당첨 · RUSH 직행 · 연출 바로 보기 · 녹화 ── */
-  const selMode = q('selMode'); selMode.value = LS('oni2Mode') || ''; S.fixMode = selMode.value;
-  selMode.onchange = () => { S.fixMode = selMode.value; LS('oni2Mode', selMode.value); };
-  const segM = q('segMult'); const paintMult = () => segM.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === S.mult));
-  segM.querySelectorAll('button').forEach(b => b.onclick = () => { b.blur(); if (window.RANK && RANK.on()) return; S.mult = +b.dataset.v; paintMult(); });
-  q('bForce').onclick = () => { q('bForce').blur(); if (window.RANK && RANK.on()) return; S.force = !S.force; q('bForce').classList.toggle('on', S.force); };
-  q('bRush').onclick = () => { q('bRush').blur(); if (window.RANK && RANK.on()) return; if (S.state !== 'normal' || S.busy) { cfgNote('통상 대기 중에만 쓸 수 있어요'); return; } q('rCfg').hidden = true; ENG.rushDirect(); };
-  { const o = [], add = (v, t) => o.push('<option value="' + v + '">' + t + '</option>');
-    add('gwin', '통상 당첨 (무작위)'); add('glose', '통상 꽝 리치 (무작위)'); add('judge', 'judge intro 부터'); add('rezero', 're:zero bonus → RUSH'); add('challenge', 'challenge bonus → last chance'); add('rushIntro', 'rush intro → 모드 고르기');
-    for (const m of RZR.MODES) { add('rush:' + m, 'RUSH ' + ENG.MNAME[m] + ' (144회부터)'); for (const k of ['6000', '1500', '300', 'restart']) add('rwin:' + m + ':' + k, '　RUSH ' + m + ' ' + k + ' 당첨'); }
-    q('selStart').innerHTML = o.join(''); }
-  q('bStart').onclick = () => { q('bStart').blur(); if (window.RANK && RANK.on()) return; if (!started) return; q('rCfg').hidden = true; if (S.state === 'select') return; ENG.startAt(q('selStart').value); };
-  const cfgNote = t => { q('cfgNote').textContent = t || ''; };
-  function openCfg() { const on = window.RANK && RANK.on(); document.querySelectorAll('#rCfg .cfgDev button,#rCfg .cfgDev select').forEach(e => e.disabled = !!on); cfgNote(on ? '오니 챌린지 중에는 확률 · 시험 · 연출 바로 보기를 쓸 수 없어요.' : ''); paintMult(); q('bForce').classList.toggle('on', S.force); q('rCfg').hidden = false; }
+  /* ── 커스텀 창 (사용자 2026-12-05: RUSH 모드 고정 · 확률 배수 · 시험 · 연출 바로 보기 · 녹화는 없앰) ── */
+  S.fixMode = ''; try { localStorage.removeItem('oni2Mode'); } catch (e) { }
+  function openCfg() { paintCust(); q('rCfg').hidden = false; }
   /* 커스텀(통상 모드 1개 + 켜고 끄기, RUSH 켜고 끄기) — 확률은 그대로, 연출만 바뀜 */
   /* 커스텀 표기: 일본어(실기 이름) / 한국어(뜻을 풀어 씀). [일본어 이름, 한국어 이름, 일본어 설명, 한국어 설명] */
   const CUL = {
@@ -229,29 +217,25 @@ const UI = (function () {
     N: { premium: ['プレミア', '프리미엄 업', 'プレミアム演出の出現率アップ', '프리미엄 연출(3000+RUSH 濃厚)이 더 자주 나옴'], merihari: ['メリハリ', '강약 조절', '金予告は大当り濃厚・赤系の信頼度アップ', '금색 예고는 당첨 확정 · 빨강 계열 신뢰도 업 · 선읽기 신뢰도 업'], ochiburu: ['落ちブル', '버튼 낙하 업', '落ちブル予告の出現率アップ', '버튼 낙하 예고(3000 濃厚)가 더 자주 나옴'] },
     R: { sakibare: ['先バレ', '선바레', '入賞時に先バレ予告発生で超激アツ', '당첨 직전 버튼이 빨강(당첨 확정) · 무지개(6000)'], btnSakibare: ['ボタン先バレ', '버튼 선바레', 'ボタンを押して先バレ予告発生で超激アツ', 'PUSH 를 누르면 선바레가 나올 수 있음'], kirisaki: ['切り裂き', '베어 가르기', 'ボタンを押して切り裂き発生で全演出スキップ＆6000BONUS濃厚', 'PUSH → 화면을 가르면 연출을 건너뛰고 6000'], ochiburu: ['落ちブル', '버튼 낙하', '落ちブル予告の出現率アップ (6000BONUS濃厚)', '버튼 낙하 예고(6000 濃厚)가 더 자주 나옴'], nashi: ['予告無し', '예고 없음', '基本的に大当り時は予告がない・予告発生で6000BONUS濃厚', '가짜 예고 없음 · 예고가 나오면 6000'], iwakan: ['違和感', '위화감 업', '違和感演出の出現率アップ', '램프 소등·화면 모노크롬/노이즈·미니 렘 떨림 같은 위화감이 더 자주 나옴(나오면 당첨)'] }
   };
+  /* 옵션마다 아래에 붙는 쉬운 설명(999lite 커스텀 창처럼) */
+  const CUD = {
+    mode: { normal: '기본. 예고가 골고루 나와요.', sakibare: '구슬이 들어갈 때 \'뽀큥\' 소리와 함께 버튼이 빨갛게 빛나면 기회(약 40%). 무지개로 빛나면 3000 + RUSH 확정. 빛날 때 버튼을 누르면 진동(기회 업), 한 번 더 누르면 버튼이 떨어질 수 있어요.', sakiyomiChance: '회전 중 \'딱딱\' 소리가 나면 기회. 이 소리가 더 자주 나와요.', sakiyomiNone: '\'딱딱\' 소리가 나오지 않아요.' },
+    N: { premium: '프리미엄 연출이 더 자주 나와요. 프리미엄 소리가 나면 3000 + RUSH 확정.', merihari: '금색 예고가 나오면 당첨 확정. 빨강 예고와 \'딱딱\' 소리를 더 믿을 수 있어요.', ochiburu: '버튼이 떨어지는 예고가 더 자주 나와요. 떨어지면 3000 확정.' },
+    R: { sakibare: '당첨 직전에 버튼이 빛나요. 빨강 = 당첨 확정, 무지개 = 6000.', btnSakibare: '버튼을 누르면 버튼이 빛날 수 있어요. 빨강 = 당첨 확정.', kirisaki: '버튼을 누르면 화면이 갈라질 수 있어요. 갈라지면 연출을 건너뛰고 6000.', ochiburu: '버튼이 떨어지면 6000 확정.', nashi: '가짜 예고가 나오지 않아요. 예고가 나오면 6000.', iwakan: '램프가 꺼지거나 화면이 흑백·노이즈가 되는 등 이상한 일이 더 자주 생겨요. 생기면 당첨 확정.' }
+  };
   let cuJa = LS('oni2CuLang') !== 'ko';
   function paintLang() { const k = cuJa ? 0 : 1; q('cuLang').textContent = cuJa ? '日本語' : '한국어';
     [...q('cuMode').options].forEach(o => { const t = CUL.mode[o.value]; if (t) o.textContent = t[k]; });
-    document.querySelectorAll('#cuN button').forEach(b => { const t = CUL.N[b.dataset.k]; if (t) { b.textContent = t[k]; b.title = t[2 + k]; } });
-    document.querySelectorAll('#cuR button').forEach(b => { const t = CUL.R[b.dataset.k]; if (t) { b.textContent = t[k]; b.title = t[2 + k]; } }); }
+    document.querySelectorAll('#rCfg .cuL').forEach(s => { const t = CUL[s.dataset.g][s.dataset.k]; if (t) s.textContent = t[k]; });
+    document.querySelectorAll('#rCfg .cuD').forEach(p => { p.textContent = CUD[p.dataset.g][p.dataset.k] || ''; }); }
   q('cuLang').onclick = () => { q('cuLang').blur(); cuJa = !cuJa; LS('oni2CuLang', cuJa ? 'ja' : 'ko'); paintLang(); };
   paintLang();
-  function paintCust() { const C = ENG.CU; q('cuMode').value = C.nMode; document.querySelectorAll('#cuN button').forEach(b => b.classList.toggle('on', !!C[b.dataset.k])); document.querySelectorAll('#cuR button').forEach(b => b.classList.toggle('on', !!C.r[b.dataset.k])); }
+  function paintCust() { const C = ENG.CU; q('cuMode').value = C.nMode; q('cuModeD').textContent = CUD.mode[C.nMode] || '';
+    document.querySelectorAll('#rCfg .cuT').forEach(sg => { const on = !!(sg.dataset.g === 'R' ? C.r[sg.dataset.k] : C[sg.dataset.k]); sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === on)); }); }
   q('cuMode').onchange = () => { ENG.setCust({ nMode: q('cuMode').value }); paintCust(); };
-  document.querySelectorAll('#cuN button').forEach(b => b.onclick = () => { b.blur(); ENG.setCust({ [b.dataset.k]: !ENG.CU[b.dataset.k] }); paintCust(); });
-  document.querySelectorAll('#cuR button').forEach(b => b.onclick = () => { b.blur(); ENG.setCust({ r: { [b.dataset.k]: !ENG.CU.r[b.dataset.k] } }); paintCust(); });
+  document.querySelectorAll('#rCfg .cuT button').forEach(b => b.onclick = () => { b.blur(); const sg = b.parentNode, v = b.dataset.v === '1', k = sg.dataset.k; ENG.setCust(sg.dataset.g === 'R' ? { r: { [k]: v } } : { [k]: v }); paintCust(); });
   paintCust();
   q('wCfg').onclick = () => { q('wCfg').blur(); openCfg(); }; q('cfgX').onclick = q('cfgOk').onclick = () => { q('rCfg').hidden = true; };
-  q('bRec').onclick = () => { q('bRec').blur(); recToggle(); };
-  /* 녹화: 브라우저의 화면 공유로 이 탭을 화면+소리째 webm 으로 저장 */
-  let rec = null;
-  async function recToggle() {
-    if (rec) { rec.stop(); return; }
-    try { const st = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true, preferCurrentTab: true }), ch = []; rec = new MediaRecorder(st, { mimeType: 'video/webm' });
-      rec.ondataavailable = e => e.data.size && ch.push(e.data); rec.onstop = () => { st.getTracks().forEach(t => t.stop()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(ch, { type: 'video/webm' })); a.download = 'oni2_' + Date.now() + '.webm'; a.click(); rec = null; q('bRec').classList.remove('on'); q('bRec').textContent = '⏺ 녹화'; };
-      st.getVideoTracks()[0].onended = () => rec && rec.stop(); rec.start(); q('bRec').classList.add('on'); q('bRec').textContent = '⏹ 녹화 중'; } catch (e) { rec = null; }
-  }
-
   /* ── 휴대폰 아래 막대 ── */
   if (mob) B.classList.add('mHide');
   const tap = (id, f) => q(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); });
