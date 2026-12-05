@@ -72,24 +72,25 @@ const SR=[141.5,222,463.2,424.1];   // 스크린 영역. 원본 영상은 좌우
 // 데모 영상 속 역물(로고) 낙하 타이밍: 16.95초에 떨어지며 사라짐(0.3초), 25.3초에 다시 올라오며 나타남(0.45초). 26초에 영상 반복
 // ── 조작부(lcd34) ──
 const CI={};['cOk','cHandle','cFix','cStop','cCnt','cTake','cUnder'].forEach(k=>{CI[k]=new Image();CI[k].src=D[k]});
-const PIV=[704.3,1024.2];let hAng=0,hTarget=0,autoIdx=-1,drag=null,okDown=0,okT=0,stopP=0,takeP=0,shot=0,takeMsg=0;
+const PIV=[704.3,1024.2];let hAng=0,hTarget=0,autoIdx=-1,dragIdx=-1,drag=null,okDown=0,okT=0,stopP=0,takeP=0,shot=0,takeMsg=0;
 const AUTO=[[20,1],[40,5],[60,10],[90,50]];
 /* Oni2 안(SIMM)에서는 핸들 클릭·STOP·TAKE·OK 를 부모 화면에 알리고, AUTO 표시는 부모가 setAutoIdx 로 맞춤 */
 const simOn=k=>{try{if(SIMM&&parent.Sim&&parent.Sim.onMachine){parent.Sim.onMachine(k);return true}}catch(e){}return false};
 window.setAutoIdx=i=>{autoIdx=i>=0&&i<AUTO.length?i:-1;if(!drag)hTarget=autoIdx<0?0:AUTO[autoIdx][0]};
-function alphaAt(img,x,y){const c=alphaAt.c||(alphaAt.c=document.createElement('canvas'));c.width=D.W;c.height=D.H;const k=c.getContext('2d',{willReadFrequently:true});k.clearRect(0,0,D.W,D.H);k.drawImage(img,0,0);return k.getImageData(x|0,y|0,1,1).data[3]}
+function alphaAt(img,x,y){x|=0;y|=0;if(x<0||y<0||x>=D.W||y>=D.H)return 0;if(!img._al){const c=document.createElement('canvas');c.width=D.W;c.height=D.H;const k=c.getContext('2d',{willReadFrequently:true});k.drawImage(img,0,0);const d=k.getImageData(0,0,D.W,D.H).data,a=new Uint8Array(D.W*D.H);for(let i=0;i<a.length;i++)a[i]=d[i*4+3];img._al=a}return img._al[y*D.W+x]}   /* 누른 곳 판정: 그림마다 투명도 표를 처음 한 번만 만들어 둠(예전엔 누를 때마다 기기 전체를 다시 그려 읽어서 핸들 반응이 늦었음, 2026-12-06) */
 function cvXY(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*D.W,(e.clientY-r.top)/r.height*D.H]}
 function angOf(x,y){return Math.atan2(y-PIV[1],x-PIV[0])*180/Math.PI}
 cv.addEventListener('pointerdown',e=>{const [x,y]=cvXY(e);
   if(alphaAt(CI.cOk,x,y)>60){okDown=1;okT=performance.now();simOn('ok');return}
  if(alphaAt(CI.cStop,x,y)>60){stopP=1;autoIdx=-1;hTarget=0;simOn('stop');return}
  if(alphaAt(CI.cTake,x,y)>60){takeP=1;if(!simOn('take'))takeMsg=performance.now()+1500;return}
- const dx=x-PIV[0],dy=y-PIV[1];if((dx*dx+dy*dy<95*95&&dx*dx+dy*dy>0)||alphaAt(CI.cHandle,x,y)>40){drag={a0:angOf(x,y),h0:hAng,moved:false,x0:x,y0:y};cv.setPointerCapture(e.pointerId);leverStep()}});   /* 레버: 누르는 순간 바로 다음 AUTO 각도로(사용자 2026-12-05 — 전엔 떼야 반응하고 살짝 움직여도 끌기로 처리돼 무시됨) */
-function leverStep(){if(!simOn('lever')){autoIdx=autoIdx>=3?-1:autoIdx+1;hTarget=autoIdx<0?0:AUTO[autoIdx][0]}hAng+=(hTarget-hAng)*.6}
+ const dx=x-PIV[0],dy=y-PIV[1];if((dx*dx+dy*dy<95*95&&dx*dx+dy*dy>0)||alphaAt(CI.cHandle,x,y)>40){drag={a0:angOf(x,y),h0:hAng,moved:false,x0:x,y0:y};cv.setPointerCapture(e.pointerId);dragIdx=autoIdx;leverStep();dragIdx=autoIdx}});   /* 레버: 누르는 순간 바로 다음 AUTO 각도로(사용자 2026-12-05 — 전엔 떼야 반응하고 살짝 움직여도 끌기로 처리돼 무시됨) */
+function leverStep(){if(!simOn('lever'))autoIdx=autoIdx>=3?-1:autoIdx+1;hTarget=autoIdx<0?0:AUTO[autoIdx][0];hAng+=(hTarget-hAng)*.6}   /* 부모가 setAutoIdx 로 단계를 바꿔도 누르는 중(drag)엔 각도를 안 바꾸던 문제 → 여기서 바로 각도 맞춤 */
 cv.addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=cvXY(e);let d=angOf(x,y)-drag.a0;if(d>180)d-=360;if(d<-180)d+=360;if(!drag.moved&&Math.hypot(x-drag.x0,y-drag.y0)>12)drag.moved=true;   /* 끌기는 12px 넘게 움직였을 때만 */
-  if(drag.moved){if(autoIdx>=0)simOn('stop');autoIdx=-1;hTarget=Math.max(0,Math.min(90,drag.h0+d));hAng=hTarget}});
+  if(drag.moved){hTarget=Math.max(0,Math.min(90,drag.h0+d));hAng=hTarget;const ix=angIdx(hAng);if(ix!==dragIdx){dragIdx=ix;autoIdx=ix;if(!simOn('auto:'+ix)){}}}});   /* 끄는 동안 각도에 맞는 배속을 바로 표시·적용(사용자 2026-12-06) */
+function angIdx(a){if(a<10)return -1;let b=0;for(let i=1;i<AUTO.length;i++)if(Math.abs(AUTO[i][0]-a)<Math.abs(AUTO[b][0]-a))b=i;return b}
 window.addEventListener('pointerup',()=>{okDown=0;stopP=0;takeP=0;
-  if(drag){if(drag.moved&&hTarget<3)hTarget=hAng=0;drag=null}});
+  if(drag){if(drag.moved){const ix=angIdx(hAng);autoIdx=ix;hTarget=ix<0?0:AUTO[ix][0]}dragIdx=-1;drag=null}});   /* 놓으면 가장 가까운 AUTO 각도로 붙음 */
 function drawCtl(now,dt){
  hAng+=(hTarget-hAng)*Math.min(1,dt*12);
  g.drawImage(CI.cUnder,0,0);
@@ -97,7 +98,7 @@ function drawCtl(now,dt){
  g.save();g.translate(PIV[0],PIV[1]);g.rotate(hAng*Math.PI/180);g.translate(-PIV[0],-PIV[1]);g.drawImage(CI.cHandle,0,0);g.restore();
  g.drawImage(CI.cFix,0,0);
  g.save();g.filter='none';g.fillStyle='#ff2a2a';g.font='bold 7px sans-serif';g.textAlign='center';g.textBaseline='middle';
- if(autoIdx>=0){const t=AUTO[autoIdx][1]+'x',h=13,cx=707,cy=1007;g.shadowColor='rgba(255,40,40,.9)';g.shadowBlur=4;seg7(g,t,cx-segW(t,h)/2,cy-h/2,h,'#ff3a2a',null);g.shadowBlur=0}g.restore()}   // 현재 AUTO 배율 하나만, 검은 오각형 가운데   // 현재 AUTO 배율 하나만 크게
+ if(autoIdx>=0){const t=AUTO[autoIdx][1]+'x',h=t.length>2?20:23,cx=707,cy=1007;g.shadowColor='rgba(255,40,40,.95)';g.shadowBlur=7;   /* 크게(예전 13px 은 화면에서 8px 쯤이라 안 보였음, 2026-12-06) */seg7(g,t,cx-segW(t,h)/2,cy-h/2,h,'#ff3a2a',null);g.shadowBlur=0}g.restore()}   // 현재 AUTO 배율 하나만, 검은 오각형 가운데   // 현재 AUTO 배율 하나만 크게
 // 7세그먼트 디지털 숫자(DS-Digital 느낌, 비스듬한 각진 획)
 const SEG={'0':'abcdef','1':'bc','2':'abged','3':'abgcd','4':'fgbc','5':'afgcd','6':'afgedc','7':'abc','8':'abcdefg','9':'abcdfg','-':'g'};
 function seg7(ctx,str,x,y,h,col,off){const w=h*.52,t=h*.13,sk=h*.1,gp=t*.25,adv=w+h*.2;ctx.save();
@@ -175,6 +176,7 @@ function lightZone(z,L,col,clip,dy,cm,cmy){if(LGS&&z.n==='로고 글자'&&!z._lg
  g.globalCompositeOperation='screen';g.globalAlpha=Math.min(1,L*.75);g.drawImage(off,0,0);
  g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,L*.25);soft(g,off,6);
  g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+function NOLED(){if(!SIMM)return false;try{return parent.document.body.classList.contains('noled')}catch(e){return false}}
 function BTNX(){const X=SIMX();return (X.drop&&Date.now()-X.drop>120&&Date.now()-X.drop<4600)?'rainbow':X.btn}   /* 버튼 색: 先バレ(빨강·무지개) 또는 落ちブル 뒤 4.5초 무지개(예시 영상 buttondrop: 내려앉자마자 버튼·날개 무지개) */
 function tintZone(z,col,dy){dy=dy||0;o.globalCompositeOperation='source-over';o.clearRect(0,0,D.W,D.H);o.fillStyle=col;o.fillRect(0,0,D.W,D.H);o.globalCompositeOperation='destination-in';o.drawImage(z.im,0,dy);
  g.globalCompositeOperation='multiply';g.globalAlpha=.9;g.drawImage(off,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}   /* 흰 플라스틱(하단 테두리 날개)을 그 색으로 물들임 — screen 만 쓰면 빨강이 분홍빛 흰색이 됨 (사용자 2026-12-05: 先バレ 때 하단 테두리도 빨강) */
@@ -327,7 +329,7 @@ function gapLight(TRK,FLD,MIX){if(!gapIm.complete||!gapIm.naturalWidth)return;co
    번짐을 키워 흰 LED 영역을 촘촘하게 채우고, 긴 칸은 뾰족한 끝까지(마스크 알파를 2.4배 올린 그림 안에서 넓게 번짐) */
 let LPS=[];fetch('assets/lowpanel_sources.json').then(r=>r.json()).then(j=>LPS=j).catch(()=>{});
 const lpc=document.createElement('canvas');lpc.width=D.W;lpc.height=D.H;const lpg=lpc.getContext('2d');let lpMask=null;
-function lowPanelGlow(TRK,FLD,MIX){if(!SIMM||!LPS.length||SIMX().off>Date.now())return;const z=Z.find(z=>z.n==='하단 패널');if(!z||!z.on)return;
+function lowPanelGlow(TRK,FLD,MIX){if(!SIMM||!LPS.length||SIMX().off>Date.now())return;if(NOLED()&&!BTNX())return;const z=Z.find(z=>z.n==='하단 패널');if(!z||!z.on)return;
  if(!lpMask){if(!DESIGN_DIM.done)return;const c=document.createElement('canvas');c.width=D.W;c.height=D.H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(z.im,0,0);const m=x.getImageData(0,0,D.W,D.H),d=m.data;for(let i=3;i<d.length;i+=4)d[i]=Math.min(255,d[i]*2.4);x.putImageData(m,0,0);lpMask=c}
  const XB=BTNX();const RD=XB?null:MIX?[mixG.getImageData(0,0,mixG.canvas.width,mixG.canvas.height).data,mixG.canvas.width,2]:FLD?[fdG.getImageData(0,0,97,150).data,97,8]:TRK?[trkG.getImageData(0,0,trkG.canvas.width,trkG.canvas.height).data,trkG.canvas.width,2]:null;   /* 픽셀 읽기는 프레임마다 한 번(칸마다 읽으면 그래픽 카드를 여러 번 멈춤) */
  const pxAt=(x,y)=>{const [d,w,s]=RD,xx=Math.min(w-1,Math.round(x/s)),yy=Math.min((d.length/4/w|0)-1,Math.round(y/s)),i=(yy*w+xx)*4;return [d[i],d[i+1],d[i+2]]};
@@ -448,7 +450,7 @@ function frame(now){requestAnimationFrame(frame);const DM=SIMM||document.getElem
  const MIX=BAKE?BAKE:MAPCC?mixFrame(MAPCC,FLD?2:-2):TRK&&MX.ok&&TRKS[SIMV.track.id].N===MX.N?mixFrame(TRK.cc,SIMV.track.donor?(FLD?.4:-1):0):FLD?mixFrame():null;   /* 순서: 실제 트랙(빌린 것 아님) → 배운 대응(+빛 그림 25%) → 빌린 트랙 → 빛 그림 */   /* 빌린 트랙은 그 클립 빛 그림과 6:4 */   // 칸 트랙도 같은 규칙으로
  const LRF=P.startsWith('lrn_')?P.slice(4):null,LRS=SIMM&&!TRK&&!FLD&&!(SIMV&&SIMV.lm==='video');if(LRF||LRS)lrnTick(now,dt,LRF);
  LGX={MIX,FLD,TRK,F:SIMF};      /* drawLogoTop 이 로고 글자 LED 를 평소 규칙대로 칠하려고 */
- seqZ.forEach((z,i)=>{if(!z.on)return;if(SIMX().off>Date.now())return;   /* 위화감 ランプ消灯: 기기 램프 전부 꺼짐 */
+ seqZ.forEach((z,i)=>{if(!z.on)return;if(SIMX().off>Date.now())return;if(NOLED()&&!(z.n==='버튼'&&BTNX()))return;   /* LED 끄기 버튼(999 와 같음): 先バレ·낙하 버튼 신호만 남김 */   /* 위화감 ランプ消灯: 기기 램프 전부 꺼짐 */
   let L=1,col=z.col;
   if(z.n==='로고 글자'&&DR&&SIMM)gapLight(TRK,FLD,MIX);
   if(LRF&&z.n!=='로고 글자'){const r=lrnCol(z.n,i);if(r.col)lightZone(z,r.L*(SOFT[z.n]?Math.max(.6,SOFT[z.n]):1),r.col);return}

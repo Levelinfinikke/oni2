@@ -23,6 +23,7 @@ const UI = (function () {
   window.Sim.onMachine = k => {
     if (!started) { machAuto(); return; }
     if (k === 'lever') setAuto(ai + 1 >= SP.length ? -1 : ai + 1);
+    else if (/^auto:-?\d$/.test(k)) { const i = +k.slice(5); if (i !== ai) setAuto(i); }      /* 핸들을 끌어 돌린 각도의 배속 */
     else if (k === 'stop') { if (ai >= 0) setAuto(-1); else machAuto(); }
     else if (k === 'ok') ENG.okPress();
     else if (k === 'take') { if (window.RANK && RANK.on()) RANK.openSet(); }
@@ -40,9 +41,10 @@ const UI = (function () {
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z" fill="currentColor"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
   };
-  function qkPaint() { window.HYPER = !!QK.hyper; const hy = q('wHyp'); if (hy) { hy.classList.toggle('sel', !!QK.hyper); hy.classList.toggle('on', !!QK.hyper); } H_.classList.toggle('lightm', !!QK.light); B.classList.toggle('novib', !!QK.novib); q('qkT').innerHTML = QK.light ? IC.sun : IC.moon; q('qkV').classList.toggle('off', !!QK.novib); q('qkS').innerHTML = ENG.muted || !ENG.VOL ? IC.off : IC.on; LS('oni2Qk', QK); }
+  function qkPaint() { window.HYPER = !!QK.hyper; const hy = q('wHyp'); if (hy) { hy.classList.toggle('sel', !!QK.hyper); hy.classList.toggle('on', !!QK.hyper); } H_.classList.toggle('lightm', !!QK.light); B.classList.toggle('novib', !!QK.novib); B.classList.toggle('noled', !!QK.noled); { const l = q('qkL'); if (l) l.classList.toggle('off', !!QK.noled); } q('qkT').innerHTML = QK.light ? IC.sun : IC.moon; q('qkV').classList.toggle('off', !!QK.novib); q('qkS').innerHTML = ENG.muted || !ENG.VOL ? IC.off : IC.on; LS('oni2Qk', QK); }
   q('qkT').onclick = () => { QK.light = !QK.light; qkPaint(); };
   q('qkV').onclick = () => { QK.novib = !QK.novib; qkPaint(); };
+  q('qkL').onclick = () => { QK.noled = !QK.noled; qkPaint(); };      /* LED 켜기/끄기(999 와 같음) */
   q('wHyp').onclick = () => { q('wHyp').blur(); QK.hyper = !QK.hyper; qkPaint(); };      /* HYPER: 진동 2배 · LED 더 요란하게 (999lite 와 같음) */
   q('qkS').onclick = e => { e.currentTarget.blur(); volPop(q('qkS')); };
   ENG.HOOK.mute = () => { qkPaint(); volPaint(); };
@@ -246,7 +248,7 @@ const UI = (function () {
   /* PC(2026-12-05, 999 처럼): 번짐 색이 기기 테두리 LED 의 지금 색·밝기를 따라감. 휴대폰은 부하 때문에 예전처럼 고정 색 */
   const glC = document.createElement('canvas').getContext('2d'), glHsl = c => { glC.fillStyle = '#000'; glC.fillStyle = c; const m = /^#([0-9a-f]{6})$/i.exec(glC.fillStyle), r = /rgba?\(([^)]+)\)/.exec(glC.fillStyle); let R, G, Bb; if (m) { const n = parseInt(m[1], 16); R = n >> 16; G = n >> 8 & 255; Bb = n & 255; } else if (r) [R, G, Bb] = r[1].split(',').map(Number); else return null; R /= 255; G /= 255; Bb /= 255; const mx = Math.max(R, G, Bb), mn = Math.min(R, G, Bb), d = mx - mn; let h = 0; if (d) h = mx === R ? ((G - Bb) / d) % 6 : mx === G ? (Bb - R) / d + 2 : (R - G) / d + 4; return [Math.round(h * 60 + 360) % 360, d ? Math.round(d / (1 - Math.abs(mx + mn - 1)) * 100) : 0]; };
   let glSm = null;
-  setInterval(() => { const st = S.state; if (mob || QK.light) { const a = /win|bonus|rush|select/.test(st) ? .42 : st === 'reach' ? .3 : .2, h = st === 'rush' || st === 'rushwin' ? 330 : 24; H_.style.setProperty('--gla', a); H_.style.setProperty('--glh', h); H_.style.setProperty('--gls', '90%'); return; }
+  setInterval(() => { const st = S.state; if (mob || QK.light || QK.noled) { const a = /win|bonus|rush|select/.test(st) ? .42 : st === 'reach' ? .3 : .2, h = st === 'rush' || st === 'rushwin' ? 330 : 24; H_.style.setProperty('--gla', a); H_.style.setProperty('--glh', h); H_.style.setProperty('--gls', '90%'); return; }
     let cv = null; try { cv = q('mach').contentWindow.document.getElementById('cv'); } catch (e) { } if (!cv || !cv.width) return;
     try { const sm = glSm || (glSm = document.createElement('canvas')); sm.width = 50; sm.height = 50; const x = sm.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 50, 50); const D = x.getImageData(0, 0, 50, 50).data; let R = 0, G = 0, Bb = 0, n = 0;      /* 그래픽 카드에서 읽는 건 한 번만(예전엔 8번씩 120ms 마다 → 렉) — 작게 줄인 그림에서 같은 자리를 봄 */
       for (const [px, py] of [[.955, .14], [.96, .24], [.962, .34], [.962, .44], [.958, .54], [.045, .24], [.04, .34], [.04, .44]]) { const i = (Math.min(49, Math.round(py * 50)) * 50 + Math.min(49, Math.round(px * 50))) * 4; if (D[i + 3] < 128) continue; R += D[i]; G += D[i + 1]; Bb += D[i + 2]; n++; }
