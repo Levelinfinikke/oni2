@@ -91,7 +91,8 @@ function drops(f){const o=TUNE[f];if(o&&o.drop)return o.drop;const g=GIM[f];retu
 function vibs(f){const o=TUNE[f];return o&&o.vib?o.vib:[]}
 function setDirty(d){dirty=d;$('msg').textContent=d?'저장 안 함 (Ctrl+S)':'저장됨';VREV++}
 async function load(){
- try{const h=await (await fetch('index.html',{cache:'no-cache'})).text(),m=/window\.VBASE="([^"]*)"/.exec(h);VBASE=m?m[1]:''}catch(e){}      /* 영상 저장소 주소는 게임 페이지(index.html)와 같게 */
+ let BUILD=String(Date.now());try{const h=await (await fetch('index.html',{cache:'no-cache'})).text(),m=/window\.VBASE="([^"]*)"/.exec(h),b=/window\.BUILD="([^"]*)"/.exec(h);VBASE=m?m[1]:'';if(b)BUILD=b[1]}catch(e){}
+ $('mach').src='led_preview.html?sim&admin&v='+encodeURIComponent(BUILD);      /* 영상 저장소 주소는 게임 페이지(index.html)와 같게 */
  REP=(await (await fetch('videos/_report.json',{cache:'no-cache'})).json()).filter(e=>e.file);
  try{const r=await fetch('data/tune.json',{cache:'no-cache'});if(r.ok)TUNE=await r.json()}catch(e){}
  if(VBASE)try{const r=await fetch(VBASE+'tune.json?t='+Date.now(),{cache:'no-store'});if(r.ok)TUNE=await r.json()}catch(e){}      /* 서버에 저장된 값이 있으면 그것부터 */
@@ -143,7 +144,7 @@ window.Sim={view(){if(!cur)return {fx:{},v:null};const t=v.currentTime,o={fx:{},
    else if(L){const i=Math.floor(t*L.fps),z={};for(const k in L.zones){const s=L.zones[k],a=s[i*2],b=s[i*2+1];if(a===undefined||a==='-')continue;const n=B64.indexOf(a)<<6|B64.indexOf(b);z[k]=[(n>>8&15)*17,(n>>4&15)*17,(n&15)*17]}o.led=z}}
   return o},
  push(){},okPress(){return false},okRelease(){},selKey(){},selClick(){},lcdSel(){},onMachine(){},get balls(){return 0}};
-$('mach').src='led_preview.html?sim&admin';
+/* 실기 그림은 게임과 같은 판 번호로 엶(예전 판이 캐시에 남아 바뀐 것이 안 보이던 문제) */
 /* 진동 미리보기: 찍은 진동을 세기 표로 만들어 실기를 흔듦(게임 엔진과 같은 계산) */
 let VREV=0;const VT={};
 function vibTbl(f){const L=vibs(f);if(!L.length)return null;const k=VREV;if(VT[f]&&VT[f].k===k)return VT[f].t;
