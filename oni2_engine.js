@@ -27,7 +27,7 @@ const ENG = (function () {
     bone: { oni: { id: 'live02', a: 669, b: 791 }, rem: { id: 'live06', a: 2030, b: 2145 }, emilia: { id: 'live29', a: 652, b: 776 }, petelgeuse: { id: 'live05', a: 1248.73, b: 1312.57, parts: [{ id: 'live05', a: 1248.73, b: 1312.57, r0: 143, r1: 64 }, { id: 'live10', a: 758.0, b: 770.77, r0: 63, r1: 47 }, { id: 'live09', a: 1353.03, b: 1374.47, r0: 46, r1: 18 }, { id: 'live03', a: 858.23, b: 881.27, r0: 17, r1: 0 }] } }
   };
   let C777 = null, DS = {}, REACH = [], NWIN = [], EXP = [], BS = {}, GIM = {}, GX1 = [], GOK = {};
-  let TUNE = {}; const RISE = {};      /* 낙하 뒤 올라오는 시간(초). 기본 0.75, mid 계열은 실기처럼 느리게 2초 (사용자 2026-12-05). 편집 화면의 낙하에 5번째 값으로 따로 줄 수도 있음 */ const VIBP = { short: 80, long: 400, pulse: [60, 50, 60, 50, 60] };      /* data/tune.json: 파일마다 {cut:[시작,끝], drop:[[시작,끝,'drop',깊이]], vib:[[시각,'short'|'long'|'pulse']]} */
+  let TUNE = {}; const RISE = {}, MIDK = {};      /* 낙하 뒤 올라오는 시간(초). 기본 0.75, mid 계열은 실기처럼 느리게 2초 (사용자 2026-12-05). 편집 화면의 낙하에 5번째 값으로 따로 줄 수도 있음 */ const VIBP = { short: 80, long: 400, pulse: [60, 50, 60, 50, 60] };      /* data/tune.json: 파일마다 {cut:[시작,끝], drop:[[시작,끝,'drop',깊이]], vib:[[시각,'short'|'long'|'pulse']]} */
   const MODE = n => { n = (n || '').trim().toLowerCase(); return n.startsWith('emilia') ? 'emilia' : n.startsWith('oni') ? 'oni' : n.startsWith('rem') ? 'rem' : n.startsWith('petel') ? 'petelgeuse' : null; };
   const isBtn = m => !!m.b || /^b+[es]?\d*( |$)/i.test((m.n || '').trim());
   const isBe = m => m.bx === 'be' || /^b+e\d*$/i.test(m.b || '') || /^b+e\d*( |$)/i.test((m.n || '').trim()), isBB = m => /^bb/i.test(m.b || '') || /^bb/i.test((m.n || '').trim());
@@ -52,7 +52,7 @@ const ENG = (function () {
     for (const u of ['videos/_report.json', (window.VBASE || '') + 'videos/_report.json']) { if (rep) break; if (!u || (u !== 'videos/_report.json' && !window.VBASE)) continue; try { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) rep = await r.json(); } catch (e) { } }
     if (!rep) throw new Error(location.protocol === 'file:' ? '파일을 바로 열면(file://) 브라우저가 영상 목록을 읽지 못하게 막아요. ReZeroSim 폴더의 oni2_preview.bat 으로 열어 주세요.' : 'videos/_report.json 을 읽지 못했어요');
     EXP = rep.filter(e => e.file); if (MX.on && MX.warm) MX.warm([...new Set(EXP.map(e => e.file))]);
-    for (const e of EXP) if (/^mid( |$)/.test(e.n || '')) RISE[e.file] = 2;
+    for (const e of EXP) if (/^mid( |$)/.test(e.n || '')) { RISE[e.file] = 2; MIDK[e.file] = 1; }      /* mid 계열: 자동 분석 낙하는 실측 움직임 'mid'(일정한 속도로 천천히 상승)로 — 편집 화면에서 직접 정한 낙하는 그대로 */
     try { const r = await fetch('data/tune.json', { cache: 'no-cache' }); if (r.ok) TUNE = await r.json() || {}; } catch (e) { }
     if (window.VBASE) try { const r = await fetch(window.VBASE + 'tune.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (j && typeof j === 'object') TUNE = j; } } catch (e) { }      /* 편집 화면(#admin)에서 저장한 값(R2 버킷 oni2 의 tune.json)이 있으면 그것을 씀 */      /* 편집 화면(tools/edit.html)에서 정한 자르기·낙하·진동 */
     for (const f in TUNE) if (TUNE[f] && TUNE[f].drop) GIM[f] = { ev: TUNE[f].drop.map(e => e.slice()) };
@@ -177,7 +177,8 @@ const ENG = (function () {
   const seq = (list, done) => { const me = { list, i: 0 }; SEQ = me; const nx = () => { if (SEQ === me) SEQ.nx = nx; if (me.i >= list.length) { if (SEQ === me) SEQ = null; return done && done(); } const k = me.i++, [c, l] = list[k]; try { cuClip(c, k, list); } catch (e) { } play(c, nx, l); if (list[me.i]) prepLater(list[me.i][0]); }; me.nx = nx; nx(); };      /* SEQ = 지금 도는 길(커스텀 연출이 다음 클립·이어 틀기를 봄) */
 
   /* ── 역물(로고) 낙하: data/marks.js 의 ONI2_GIM (클립 파일 키 = clips_out/…) ── */
-  function logoEv(f, t) { const r = GIM[f]; if (!r || !r.ev) return null; const e = r.ev.find(e => t >= e[0] && t < e[1]); return e ? { t, a: e[0], b: e[1], k: e[2], y: e[3], r: e[4] || (RISE[f] || .75) } : null; }
+  function logoEv(f, t) { const r = GIM[f]; if (!r || !r.ev) return null; const e = r.ev.find(e => t >= e[0] && t < e[1]); if (!e && MIDK[f] && !(TUNE[f] && TUNE[f].drop)) { const m = r.ev.find(e => e[2] === 'drop' && t >= e[0] && t < e[0] + 6.07); if (m) return { t, a: m[0], b: m[0] + 6.07, k: 'mid', y: m[3], r: .75 }; }
+    return e ? (MIDK[f] && e[2] === 'drop' && !(TUNE[f] && TUNE[f].drop) ? { t, a: e[0], b: e[0] + 6.07, k: 'mid', y: e[3], r: .75 } : { t, a: e[0], b: e[1], k: e[2], y: e[3], r: e[4] || (RISE[f] || .75) }) : null; }
   /* ── RUSH 모드 고르기(rush_select.html) · PUSH ── */
   let OVL = null;
   const selWin = () => { const f = $('sel'); try { return f.style.display === 'block' && f.contentWindow && f.contentWindow.RushSelect ? f.contentWindow : null; } catch (e) { return null; } };
