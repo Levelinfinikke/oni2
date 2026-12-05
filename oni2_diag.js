@@ -7,7 +7,8 @@
   addEventListener('unhandledrejection', e => keep('promise: ' + (e.reason && (e.reason.message || e.reason.name) || e.reason)));
   const standalone = () => !!(navigator.standalone || (matchMedia && matchMedia('(display-mode: standalone)').matches));
   let box = null, tick = 0, cacheN = '?';
-  const countCache = () => { try { caches.open('oni2-v1').then(c => c.keys()).then(k => { cacheN = k.length; }).catch(e => { cacheN = '오류 ' + e.name; }); } catch (e) { cacheN = '없음'; } };
+  const TO = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  const countCache = () => { try { TO(caches.open('oni2-v1').then(c => c.keys()), 3000).then(k => { cacheN = k.length; }).catch(e => { cacheN = e.message === 'timeout' ? '응답 없음(저장소 멈춤)' : '오류 ' + e.name; }); } catch (e) { cacheN = '없음'; } };
   const buf = v => { try { const b = v.buffered, o = []; for (let i = 0; i < b.length && i < 4; i++) o.push(b.start(i).toFixed(1) + '~' + b.end(i).toFixed(1)); return o.join(' ') || '없음'; } catch (e) { return '?'; } };
   const esc = s => String(s).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
   function text() {
@@ -33,13 +34,16 @@
     box = document.createElement('div'); box.id = 'oni2Diag';
     box.style.cssText = 'position:fixed;left:6px;right:6px;top:calc(6px + env(safe-area-inset-top));z-index:99999;max-height:70vh;overflow:auto;padding:10px 12px 12px;border-radius:10px;background:rgba(0,0,0,.9);color:#e8e8e8;font:11px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 0 0 1px #ff9a3c;-webkit-user-select:text;user-select:text';
     box.innerHTML = '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;font:700 12px system-ui,sans-serif;color:#ffb36b">진단 (이 화면을 캡처해서 보내 주세요)<span style="flex:1"></span>' +
-      '<button data-k="clr" style="font:600 11px system-ui;padding:4px 8px;border-radius:6px;border:1px solid #c66;background:#3a1414;color:#fff">받아 둔 영상 지우기</button>' +
+      '<button data-k="clr" style="font:600 11px system-ui;padding:4px 8px;border-radius:6px;border:1px solid #c66;background:#3a1414;color:#fff">받아 둔 영상 지우기·초기화</button>' +
       '<button data-k="rl" style="font:600 11px system-ui;padding:4px 8px;border-radius:6px;border:1px solid #888;background:#222;color:#fff">새로고침</button>' +
       '<button data-k="x" style="font:700 13px system-ui;padding:2px 9px;border-radius:6px;border:1px solid #888;background:#222;color:#fff">✕</button></div><div class="dg"></div>';
     box.addEventListener('click', e => { const k = e.target && e.target.dataset && e.target.dataset.k; if (!k) return; e.stopPropagation();
       if (k === 'x') { box.remove(); box = null; clearInterval(tick); }
       else if (k === 'rl') location.reload();
-      else if (k === 'clr') { if (!confirm('기기에 받아 둔 게임 영상을 모두 지울까요? (다음부터는 다시 받거나 바로 받으며 재생해요)')) return; (async () => { try { await caches.delete('oni2-v1'); try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('refresh'); } catch (_) { } } catch (err) { keep('지우기 실패 ' + err.name); } location.reload(); })(); } }, true);
+      else if (k === 'clr') { if (!confirm('기기에 받아 둔 게임 영상을 모두 지우고 영상 저장 기능을 초기화할까요? (다음부터는 다시 받거나 바로 받으며 재생해요)')) return; e.target.textContent = '지우는 중…';
+        (async () => { try { await TO(caches.delete('oni2-v1'), 3000); } catch (err) { keep('지우기 ' + err.message); }      /* 저장소가 멈춰 있어도 3초 뒤엔 넘어감 */
+          try { const rs = await TO(navigator.serviceWorker.getRegistrations(), 3000); await Promise.all(rs.map(r => TO(r.unregister(), 3000).catch(() => { }))); } catch (err) { }      /* 서비스 워커를 풀어 영상을 바로 서버에서 받게(새로고침하면 새 서비스 워커가 다시 등록됨) */
+          location.reload(); })(); } }, true);
     document.body.appendChild(box); paint(); clearInterval(tick); tick = setInterval(() => { if (!box) return; if (Math.random() < .2) countCache(); paint(); }, 700);
   }
   window.oni2Diag = open;
