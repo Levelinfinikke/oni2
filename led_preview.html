@@ -400,7 +400,7 @@ function frame(now){requestAnimationFrame(frame);const DM=SIMM||document.getElem
  let lgY=0,lgA=0;   // 낙하 중인 로고 스프라이트 위치·투명도
  if(DM&&vt>=LG_DROP&&vt<LG_DROP+.3){const k=(vt-LG_DROP)/.3;lgY=260*k*k;lgA=1-k}
  if(DM&&vt>=LG_UP&&vt<LG_UP+.45){const k=1-(vt-LG_UP)/.45;lgY=120*k*k;lgA=1-k}
- let lgB=0;if(SIMM&&SIMG&&LGM[SIMG.k]){lgY=SIMG.y*.3534*D.H*lgmAt(SIMG.k,SIMG.t-SIMG.a);lgA=1;lgB=0}/* 쿵쿵(2번 살짝 내려갔다 올라옴, live02 82.90초 실측 60fps): 흐려지지 않고 그대로 보임 */else if(SIMM&&SIMG){const RS=SIMG.r||.75/* 올라오는 시간(초): 낙하마다 다를 수 있음, mid 는 느림 */,Y=SIMG.y*.3534*D.H,up=(SIMG.t-(SIMG.b-RS))/RS;
+ let lgB=0;if(SIMM&&SIMG&&LGM[SIMG.k]){const f=lgmAt(SIMG.k,SIMG.t-SIMG.a),dd=SIMG.y*f;lgY=SIMG.y*.3534*D.H*f;lgA=SIMG.y<.5?1:dd<=.15?1:dd>=.35?0:1-(dd-.15)/.2;lgB=0}/* 절반 넘게 떨어지는 낙하(mid 등)는 영상 속 실제 로고가 보이므로 깊이 0.15~0.35 에서 우리 로고를 지움(사용자 2026-12-05) *//* 쿵쿵(2번 살짝 내려갔다 올라옴, live02 82.90초 실측 60fps): 흐려지지 않고 그대로 보임 */else if(SIMM&&SIMG){const RS=SIMG.r||.75/* 올라오는 시간(초): 낙하마다 다를 수 있음, mid 는 느림 */,Y=SIMG.y*.3534*D.H,up=(SIMG.t-(SIMG.b-RS))/RS;
   if(up>0){const u=Math.min(1,up);lgY=Y*(1-u);lgA=u<.4?0:u<.9?(u-.4)/.5:1;lgB=4*(1-u)}
   else{const k=Math.min(1,(SIMG.t-SIMG.a)/.14),e=k*k;lgY=Y*e;lgA=k<.35?1-.1*k/.35:.9*(1-(k-.35)/.65);lgB=k<.35?6*k/.35:6+4*(k-.35)/.65}}
  const DR=DM?((vt>=LG_DROP&&vt<LG_UP+.45)||!!(SIMM&&SIMG)):document.getElementById('drop').checked;base=DM?(DR?baseDH:baseH):(DR?baseD:base0);if(SIMM){if(!vid.paused)vid.pause()}else if(DM&&vid.paused)vid.play().catch(()=>{});if(!base.complete)return;const t=(now-t0)/1000,P=SIMM?'demo':document.getElementById('pat').value,dt=(now-lastT)/1000;lastT=now;
