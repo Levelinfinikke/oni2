@@ -411,7 +411,7 @@ const ENG = (function () {
   const pickKind = () => { let r = RND(); for (const [k, p] of RZR.SPLIT) if ((r -= p) < 0) return k; return '1500'; };
   function rushWin(hs, kind) {
     kind = kind || S.rk; S.rk = null; S.rp = null; const amtS = S.ramt; S.ramt = null;
-    S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin'); vib([40, 30, 80]); const nx = rushDraw(), p = RZR.plan(S.mode, RND, { prem: !!CU.prem3, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
+    S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin'); vib([40, 30, 80]); const nx = rushDraw(), p = RZR.plan(S.mode, RND, { prem: !!CU.prem3, final: hs >= ST, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
     if (!p.list.length) { S.skipEn = false; msg('RUSH 당첨 ' + p.kind, 1500); const tk0 = tok; return setTimeout(() => { if (tk0 !== tok || S.state !== 'rushwin') return; S.rushPt += p.amt; paid(p.amt, 'RUSH ' + p.kind); rush(p.restart, nx); }, 1500); }
     for (const c of p.list) if (/^petel\w*\s*lv1\b/i.test((c.name || '').trim())) c.vibStart = [300, 80, 300, 80, 500];      /* petelgeus lv1 은 당첨일 때만 휴대폰 진동(실기) — 꽝·가짜 선고지엔 없음 */
     let L = p.list.map(c => [c, 'RUSH ' + (p.restart ? 'Re:Start' : p.amt) + ': ' + c.name]), fin = () => { if (p.amt) { S.rushPt += p.amt; paid(p.amt, 'RUSH ' + S.mode + ' ' + p.amt); } else { BPEND = 0; T.hits++; save(); hud(); } rush(p.restart, nx); }, ci = p.list.findIndex(c => /count_/.test(c.file || ''));

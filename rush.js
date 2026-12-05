@@ -23,7 +23,10 @@
   /* 계수 영상(2026-12-05 새 영상): 출옥 수만 맞으면 어느 모드에서든 아무 영상이나 (사용자) — 같은 수의 영상 중 하나를 고름 */
   const COUNT = { 1500: { files: ['edit_out/count_new/oni 1500count relight.mp4', 'edit_out/count_new/oni 1500count padadisus paradoxum.mp4', 'edit_out/count_new/emilia 1500count paradisus paradoxum.mp4', 'edit_out/count_new/petelgeus 1500count realize.mp4', 'edit_out/count_new/petelgeus1500count longshot.mp4', 'edit_out/count_new/petelgeus1500count relight.mp4', 'edit_out/count_new/petelgeus1500count straight bet.mp4'], b: 999, name: '1500 계수' }, 6000: { files: ['edit_out/count_new/petelgeus6000count redo.mp4'], b: 999, name: '6000 계수', wed: 170.3 } };
   const SPLIT = [['restart', .14], ['6000', .25], ['300', .06], ['1500', .55]];
-  const WAYS = { direct: 55, tear: 45, premium: 22, up: 10, upV: 10, drop: 10, whole: 8, totaltear: 600 };
+  const WAYS = { direct: 55, tear: 45, premium: 22, up: 10, upV: 10, drop: 10, whole: 8, logotear: 8, totaltear: 600 };
+  /* emilia 1500 당첨 연출의 세 자리 숫자가 처음 보이는 때(클립 시작 기준 초, 0.5초 간격 화면으로 잼 2026-12-06)·숫자 — 555 freeze 는 '5' 연출의 숫자 부분에 끼어듦 */
+  const ENUM = { 'live03@767.63': [4.5, 1], 'live03@1370.80': [5.5, 1], 'live03@1390.83': [9, 5], 'live05@932.50': [5, 5], 'live06@1616.50': [5, 5], 'live08@716.40': [1.5, 5], 'live08@743.63': [5, 1], 'live09@1806.40': [4.5, 1], 'live09@1902.00': [9, 5], 'live11@1047.13': [6, 5], 'live12@225.00': [3.5, 5], 'live12@266.60': [4.5, 5], 'live12@340.73': [4, 5], 'live20@2519.73': [3.5, 1], 'live26@841.50': [5, 5], 'live26@875.00': [6, 1], 'live26@903.70': [5, 5], 'live29@562.90': [5, 1], 'live29@608.10': [3.5, 5], 'live30@593.00': [3, 5], 'live31@1039.13': [6, 5], 'live31@1377.53': [3, 5], 'live31@1494.40': [6, 5], 'live34@1705.73': [6.5, 5], 'live35@214.90': [5.5, 5], 'live37@882.30': [4, 1] };
+  const enumOf = c => ENUM[c.id + '@' + c.a.toFixed(2)];
   // 실기 신뢰도(p-town): 몸짓 疑問 12 · 質問 25 · 驚く 41 · 愛でる 82 · 叩く 확정 / Lv1 3 · Lv2 9 · Lv3 26 · Lv4 76 · Lv5 확정 · ボタンが(Lv6) 6000 확정
   const REL = { question: .12, ask: .25, grab: .41, pat: .82, lv1: .03, lv2: .09, lv3: .26, lv4: .76, lv5: 1, lv6: 1 };
   const FAKE_P = { petelgeuse: 1 / 30, oni: 1 / 50, emilia: 1 / 50 };
@@ -82,12 +85,12 @@
     const count = (a, b) => { const fs = COUNT[a].files; L.push({ file: fs[Math.floor(R() * fs.length) % fs.length], a: 0, b: b || COUNT[a].b, name: COUNT[a].name }); };
     const notice = six => { if (!pet) return; if (R() < .45) add(wpick(of(mode, 'gesture').map(c => Object.assign({}, c, { w: c.w * (REL[c.key] || .2) })), R));
       if (R() < .5) add(wpick(of(mode, 'lv', c => six || c.lv < 6).map(c => Object.assign({}, c, { w: c.w * (c.lv === 6 ? 3 : REL['lv' + c.lv] || .2) })), R)) };
-    const str = f => P('strength', c => !c.amt && (!f || f(c))), win = amt => add(P('win', c => c.amt === amt)), v6 = () => add(P('V', c => c.amt === 6000));
+    const str = f => P('strength', c => !c.amt && (!f || f(c))), win = amt => add(P('win', c => c.amt === amt && !/logotear/.test(c.key))), v6 = () => add(P('V', c => c.amt === 6000));
     // 300: go=true 면 300V 를 GO 직전에서 끊음(logodrop 이 이어짐)
-    const pay300 = go => { const v = P('V', c => c.amt === 300); if (!v) return; let va = null;
+    const pay300 = (go, cut) => { const v = (cut != null && P('V', c => c.amt === 300 && c.num === '888')) || P('V', c => c.amt === 300); if (!v) return; let va = null;      /* cut: 그 초에서 끊고 끼어들기(300drop: petelgeus 888 300V 17.37초) */
       if (pet) { const n2 = P('n222'), s = n2 && R() < .5 && str(c => c.str === 'weak'); if (s) { add(s, null, tt(s, 'num', 2), '숫자 앞까지'); add(n2); va = tt(v, 'num2', 4) } else { const w8 = R() < .4 && P('strength', c => c.amt === 300 && c.num === v.num); if (w8) { add(w8, null, tt(w8, 'num2', 4), '숫자까지'); va = tt(v, 'num2', 4) } } }
       else add(P('win', c => c.amt === 300 && (!v.num || !c.num || c.num === v.num)));
-      add(v, va, go ? tt(v, 'go', v.b - v.a - .55) : null, go ? 'GO 앞까지' : va ? '숫자 뒤부터' : '') };
+      add(v, va, go ? tt(v, 'go', v.b - v.a - .55) : cut != null ? v.a + cut : null, go ? 'GO 앞까지' : cut != null ? '끼어들기 앞까지' : va ? '숫자 뒤부터' : '') };
     const lead1500 = () => { notice(); return pet ? add(str(c => c.str !== 'strong')) : win(1500) };
     const pay1500 = () => { lead1500(); add(P('V', c => c.amt === 1500)); count(1500) };
     let amt = 0, note = '';
@@ -96,26 +99,30 @@
     else if (kind === '1500') { pay1500(); intro(1500); amt = 1500 }
     else {
       amt = 6000; const has = t => of(mode, t).length > 0, ways = [];
-      if (pet) { if (has('ntear') || has('tear5') || of(mode, 'strength', c => c.amt === 6000).length) ways.push('tear'); if (of(mode, 'win', c => c.amt === 6000).length) ways.push('premium'); if (has('whole')) ways.push('whole') }
+      if (pet) { if (has('ntear') || has('tear5') || of(mode, 'strength', c => c.amt === 6000).length) ways.push('tear'); if (of(mode, 'win', c => c.amt === 6000 && !/logotear/.test(c.key)).length) ways.push('premium'); if (has('whole')) ways.push('whole'); if (of(mode, 'win', c => /logotear/.test(c.key)).length) ways.push('logotear') }
       else { if (of(mode, 'win', c => c.amt === 6000).length) ways.push('direct'); if (has('up')) ways.push('up') }
-      if (has('upV')) ways.push('upV'); if (has('drop')) ways.push('drop'); if (o.last && has('totaltear')) ways.push('totaltear');
+      if (has('upV')) ways.push('upV'); if (has('drop')) ways.push('drop'); if (o.final && has('totaltear')) ways.push('totaltear');      /* TOTALtear: 마지막 회전 당첨일 때 TOTAL 화면을 대신함(사용자 2026-12-06, 전엔 마지막 5회전) */
       /* o.amt(서버가 정한 금액, 오니 챌린지): 6000 · +300(6300) · +1500(7500) · 웨딩 +6000 에 맞는 길만 고름 */
       const tg = o.amt >= 6000 ? o.amt : 0, wedT = tg >= 12000, ex = tg ? (wedT ? tg - 12000 : tg - 6000) : -1;
-      const fitW = k => ex < 0 || (ex === 0 ? !['whole', 'drop'].includes(k) : ex === 300 ? ['whole', 'drop'].includes(k) : k === 'drop');
+      const fitW = k => ex < 0 || (ex === 0 ? !['whole', 'drop', 'logotear'].includes(k) : ex === 300 ? ['whole', 'drop'].includes(k) : (pet ? k === 'logotear' : k === 'drop'));      /* +1500: petelgeus 는 logotear, 나머지는 godrop */
       const ways2 = ways.filter(fitW).length ? ways.filter(fitW) : ways;
-      let way = o.way && ways2.includes(o.way) ? o.way : wpick(ways2.map(k => ({ k, w: WAYS[k] })), R).k;
+      let way = o.way && ways2.includes(o.way) ? o.way : ways2.includes('totaltear') ? 'totaltear' : wpick(ways2.map(k => ({ k, w: WAYS[k] })), R).k;
       { const Z0 = ['direct', 'tear', 'premium', 'up', 'upV', 'totaltear'], zw = ways2.filter(k => Z0.includes(k)); if (o.prem && !o.way && Z0.includes(way) && zw.includes('premium')) { const W = zw.reduce((t, k) => t + WAYS[k], 0), b = WAYS.premium / W, q = Math.min(.95, 3 * b); way = R() < q ? 'premium' : wpick(zw.filter(k => k !== 'premium').map(k => ({ k, w: WAYS[k] })), R).k; } }      /* 프리미엄 연출 업(2026-12-06): 6000 에 더 붙는 것이 없는 길끼리만 프리미엄 비중 3배 — +300·+1500 길(drop·whole) 비율은 그대로라 출옥량 불변 */
       note = way; let noV = false;
       if (way === 'totaltear') add(P('totaltear'));
-      else if (way === 'direct') win(6000);
-      else if (way === 'up') { win(1500); add(P('up')) }
+      else if (way === 'direct') { const w = win(6000); if (w && /buttonattack|^3456/.test(w.key)) { const st = C.find(c => c.type === 'win' && /^street 6000$/.test(c.key)); if (st) add(st, st.a + 8.51, null, '8.51초부터'); } }      /* buttonattack·3456 은 끼어들기 영상 → oni rem street 6000 의 0:08.51 부터 이어 6000V(사용자 2026-12-06) */
+      else if (way === 'up') { const w = P('win', c => c.amt === 1500 && (enumOf(c) || [])[1] === 5), n = w && enumOf(w); if (w) add(w, null, w.a + n[0] + .5, '555 까지'); else win(1500); add(P('up')) }      /* 555 freeze: emilia 1500 연출의 555 숫자 부분에서 끼어듦 */
       else if (way === 'whole') { const w = add(P('whole')); amt += 300; if (w && /logodrop 6000$/.test(w.key)) noV = true }      // 444 300V logodrop 6000 은 6000V 까지 든 영상 → 바로 6000 계수 (사용자 지정 2026-12-04)
-      else if (way === 'upV') { lead1500(); const v = P('V', c => c.amt === 1500), u = P('upV'); add(v, null, tt(v, /bonusfreeze/.test(u.key) ? 'logo2' : 'logo', 11), '로고까지'); add(u); noV = true }
-      else if (way === 'drop') { const d = P('drop'); if (ex === 300 || (ex !== 1500 && (pet || R() < .7))) { pay300(true); amt += 300 } else { pay1500(); amt += 1500; const c = introOf(1500); add(c, null, tt(c, 'go', 5.9), 'GO 앞까지') } add(d) }
+      else if (way === 'upV') { lead1500(); const v = P('V', c => c.amt === 1500), u = P('upV'); add(v, null, v.a + (/bonustear/.test(u.key) ? 13.30 : /bonusfreeze/.test(u.key) ? 11.81 : /logofreeze/.test(u.key) ? 11.53 : 11), '끼어들기 앞까지'); add(u); noV = true }      /* 1500V 끼어들기 시각(사용자 2026-12-06): bonustear 13.30 · logofreeze 11.53 · bonusfreeze 11.81 → 바로 6000 계수 */
+      else if (way === 'drop') { const d = P('drop');
+        if (pet) { pay300(false, 17.37); amt += 300 }      /* 300drop: petelgeus 888 300V 0:17.37 에 끼어들기 */
+        else { if (ex === 300 || (ex !== 1500 && R() < .7)) { pay300(); amt += 300 } else { pay1500(); amt += 1500 } const c = P('intro', c => !c.from) || introOf(0); add(c, null, c.a + (mode === 'emilia' ? 5.79 : 5.67), '끼어들기 앞까지') }      /* godrop: rush_oni_intro 0:05.67 · rush emilia intro 0:05.79 에 끼어들기 */
+        add(d); noV = true }      /* 300drop·godrop 은 바로 6000 계수(사용자 2026-12-06) */
+      else if (way === 'logotear') { pay1500(); amt += 1500; const c = introOf(1500); add(c, null, c.a + 3.95, '끼어들기 앞까지'); add(P('win', c => /logotear/.test(c.key))) }      /* logotear: rush petelgeus intro(·from 1500) 0:03.95 에 끼어들기 → 6000V */
       else if (way === 'premium') { notice(true); const z = R() < .25 && P('zcung'); if (z) { add(z); const f = P('win', c => /^(fly|desu) 6000/.test(c.key)); add(f, f && /^fly/.test(f.key) && f.b - f.a > 4 ? f.a + 2.13 : null) } else win(6000) }
       else { // tear (petelgeus)
         notice(true); const opt = []; if (has('tear5')) opt.push({ k: 5, w: 3 }); if (has('ntear')) opt.push({ k: 1, w: 3 }); if (of(mode, 'strength', c => c.amt === 6000).length) opt.push({ k: 7, w: 2 }); const k = wpick(opt, R).k;
-        if (k === 7) add(P('strength', c => c.amt === 6000)); else if (k === 5) { add(str(c => c.str === 'strong') || str()); add(P('tear5')) } else { const s = str(c => c.str !== 'weak') || str(); add(s, null, tt(s, 'num', 2) + 1, '숫자 1초 뒤까지'); add(P('ntear')) } }
+        if (k === 7) add(P('strength', c => c.amt === 6000)); else if (k === 5) { const s = str(c => c.str === 'strong') || str(); add(s, null, tt(s, 'num', 2) + 1, '숫자 1초 뒤까지'); add(P('tear5')) }      /* 555 tear: petelgeus 1500 연출의 숫자 부분에서 끼어들기 */ else { const s = str(c => c.str !== 'weak') || str(); add(s, null, tt(s, 'num', 2) + 1, '숫자 1초 뒤까지'); add(P('ntear')) } }
       if (!noV) v6();
       const wd = (tg ? wedT : R() < .03) && P('wedding'); if (wd) { count(6000, COUNT[6000].wed); add(wd); amt += 6000 } else count(6000); intro(6000);
     }
