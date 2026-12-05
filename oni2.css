@@ -127,7 +127,7 @@ body.bOff #wB .bd{display:none}
 #rRankT button[data-v=ichi]{--t1:rgba(235,240,250,.2);--t2:rgba(70,78,92,.38);--tc:#eef2f8;--tb:rgba(220,228,240,.7);--tg:rgba(210,225,245,.3);--a1:#ffffff;--a2:#d4dae4;--a3:#8f99a8;--ac:#1c2230;--ab:rgba(255,255,255,.9)}
 #rRankT button[data-v=spins]{--t1:rgba(255,70,85,.24);--t2:rgba(110,10,20,.4);--tc:#ffb3ba;--tb:rgba(255,90,105,.75);--tg:rgba(255,50,70,.35);--a1:#ff8a94;--a2:#e8202f;--a3:#8a0b15;--ac:#fff;--ab:rgba(255,170,178,.9)}
 #rRankT button[data-v=spins].on{text-shadow:0 1px 2px rgba(60,0,5,.7)}
-@keyframes cashSh{0%,55%{left:-60%}85%,100%{left:130%}
+@keyframes cashSh{0%,55%{left:-60%}85%,100%{left:130%}}
 #rPod{display:flex;align-items:flex-end;gap:6px;margin:0 0 6px}#rPod:empty{display:none}#rPod>div{flex:1;min-width:0;text-align:center;border-radius:12px;padding:8px 4px 9px;background:rgba(255,255,255,.07)}
 #rPod .cr{width:26px;height:26px;margin:0 auto 3px}#rPod .k1{padding-top:12px;padding-bottom:16px;background:linear-gradient(180deg,rgba(255,215,106,.24),rgba(255,215,106,.05));box-shadow:inset 0 0 0 1px rgba(255,215,106,.4)}#rPod .k1 .cr{width:34px;height:34px;color:#ffd76a}#rPod .k2 .cr{color:#dfe6ee}#rPod .k3 .cr{color:#e0a36a}
 #rPod b{display:block;font-size:13.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rPod em{display:block;font-style:normal;font-weight:800;font-size:13px;margin-top:2px}#rPod .me{box-shadow:inset 0 0 0 2px #ffd27a}
@@ -197,3 +197,7 @@ html.lightm #wcol .wg{background:rgba(20,16,12,.62)}
 #helpBox table.tip td:first-child{white-space:nowrap}
 body.novib #machine{translate:none!important}
 #mach{color-scheme:normal}      /* 기기 그림(iframe)과 같은 color-scheme → 브라우저가 흰 바탕을 깔지 않음(투명 유지) */
+
+/* 함께 켤 수 없는 커스텀 묶음(999lite 와 같음, 2026-12-06) */
+#rCfg .xg{margin:10px 0;padding:6px 10px 2px;border:1px solid rgba(255,150,70,.35);border-radius:10px;background:rgba(255,140,60,.06)}
+#rCfg .xg>em{display:block;font-style:normal;font-size:11px;font-weight:700;color:#ffb27a;margin:0 0 2px}

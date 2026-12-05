@@ -26,7 +26,7 @@ const ENG = (function () {
     select: { oni: { id: 'live04', a: 888.3, b: 895.2 }, rem: { id: 'live06', a: 2012.83, b: 2019.77 }, petelgeuse: { id: 'live09', a: 506.33, b: 513.2 }, emilia: { id: 'live20', a: 2493.3, b: 2500.2 } },
     bone: { oni: { id: 'live02', a: 669, b: 791 }, rem: { id: 'live06', a: 2030, b: 2145 }, emilia: { id: 'live29', a: 652, b: 776 }, petelgeuse: { id: 'live05', a: 1248.73, b: 1312.57, parts: [{ id: 'live05', a: 1248.73, b: 1312.57, r0: 143, r1: 64 }, { id: 'live10', a: 758.0, b: 770.77, r0: 63, r1: 47 }, { id: 'live09', a: 1353.03, b: 1374.47, r0: 46, r1: 18 }, { id: 'live03', a: 858.23, b: 881.27, r0: 17, r1: 0 }] } }
   };
-  let C777 = null, DS = {}, REACH = [], NWIN = [], EXP = [], BS = {}, GIM = {}, GX1 = [], GOK = {};
+  let PSH = [.13, .41], C777 = null, DS = {}, REACH = [], NWIN = [], EXP = [], BS = {}, GIM = {}, GX1 = [], GOK = {};
   let TUNE = {}, AUTO = {}; const RISE = {}, MIDK = {};      /* 낙하 뒤 올라오는 시간(초). 기본 0.75, mid 계열은 실기처럼 느리게 2초 (사용자 2026-12-05). 편집 화면의 낙하에 5번째 값으로 따로 줄 수도 있음 */ const VIBP = { short: 80, long: 400, pulse: [60, 50, 60, 50, 60] };      /* data/tune.json: 파일마다 {cut:[시작,끝], drop:[[시작,끝,'drop',깊이]], vib:[[시각,'short'|'long'|'pulse']]} */
   const MODE = n => { n = (n || '').trim().toLowerCase(); return n.startsWith('emilia') ? 'emilia' : n.startsWith('oni') ? 'oni' : n.startsWith('rem') ? 'rem' : n.startsWith('petel') ? 'petelgeuse' : null; };
   const isBtn = m => !!m.b || /^b+[es]?\d*( |$)/i.test((m.n || '').trim());
@@ -78,6 +78,7 @@ const ENG = (function () {
     if (NWIN.some(x => x.ok)) NWIN = NWIN.filter(x => x.ok);
     RZG.build(DS); GX1 = RZG.X1; GOK = RZG.OK; RZR.build(DS);
     { const M = ((DS.live02 || {}).marks || []).concat(...Object.values(DS).map(d => d.marks || [])), m = M.find(x => !x.del && (x.n || '').trim() === 'change 777'); if (m) { const id = Object.keys(DS).find(k => (DS[k].marks || []).includes(m)), nx = DS[id].marks.filter(x => !x.del && x.t > m.t + .01).sort((a, b) => a.t - b.t)[0]; C777 = { id, a: m.t, b: nx ? nx.t : m.t + 3.2, t: m.t, n: 'change 777', name: 'change 777' }; } }
+    setTimeout(() => { try { const c = [[0, 0], [0, 0]]; for (let i = 0; i < 400; i++) { const r = RZG.route('win'); if (!r) continue; const t = (r.end === 'count3000' || r.end === 'hakugeicount3000') ? 1 : 0; c[t][0]++; if (r.list.some(x => PREM.test(x.n || ''))) c[t][1]++; } PSH = c.map(([n, p]) => n ? p / n : .15); } catch (e) { } }, 3500);      /* 프리미엄 연출 업: 결과별 기본 프리미엄 비율을 재 둠 */
     setTimeout(() => { try { let k = 0; const N = 300; for (let i = 0; i < N; i++) { const r = RZG.route('win'); if (r && (r.end === 'count3000' || r.end === 'hakugeicount3000')) k++; } if (k) P3NAT = k / N; } catch (e) { } }, 3000);
     setTimeout(() => { try { if (RZG.calibInfo) RZG.calibInfo(); } catch (e) { } }, 300);
     /* 고정 클립 중 클립이 없는 것은 미리 알려 둠 */
@@ -323,6 +324,7 @@ const ENG = (function () {
     if (SVH && rt) { const want = SVH[0] === '3'; for (let i = 0; i < 40 && nat(rt) !== want; i++) { if (want && i > 4 && C777) break; rt = route('win') || rt; } }      /* 서버 지갑: 3000 인지 아닌지는 서버가 정함 → 길을 다시 고름(3000 은 저절로 3000 길 또는 change 777) */
     else if (rt && !g && nat(rt) && RND() >= Math.min(1, P3K_NAT / P3NAT)) for (let i = 0; i < 12 && nat(rt); i++) rt = route('win') || rt;      /* 저절로 3000 은 5% 만 남김 */
     if (CU.premium && rt && !g && nat(rt) && !rt.list.some(c => PREM.test(c.n || ''))) for (let i = 0; i < 20; i++) { const r2 = route('win'); if (r2 && nat(r2) && r2.list.some(c => PREM.test(c.n || ''))) { rt = r2; break; } }      /* プレミア 커스텀: 3000 길 안에서 프리미엄 연출이 든 길을 고름(3000 비율은 그대로, 2026-12-05 검수: 전엔 소리만 바뀌었음) */
+    if (CU.prem3 && rt) { const cat = nat(rt), hasP = r => r.list.some(c => PREM.test(c.n || '')), want = RND() < Math.min(.95, 3 * PSH[cat ? 1 : 0]); if (hasP(rt) !== want) for (let i = 0; i < 30; i++) { const r2 = route('win', g); if (r2 && nat(r2) === cat && hasP(r2) === want) { rt = r2; break; } } }      /* 프리미엄 연출 업(실기에 없는 커스텀, 2026-12-06): 같은 결과(3000 인지 아닌지) 안에서 프리미엄이 든 길이 3배 자주 — 당첨 확률·출옥량은 그대로 */
     if (SVH && rt && SVH[0] !== '3' && nat(rt)) rt = { list: rt.list.filter(c => !/^(bonus3000|hakugei3000)$/.test(c.n || '')), end: 'judge' };      /* 서버가 3000 이 아니라는데 3000 길만 나옴: 3000 화면은 빼고 judge 로 */
     if (SVH && SVH[0] === '3' && (!rt || (!nat(rt) && !C777))) rt = { list: rt ? rt.list : [], end: 'count3000' };      /* 서버가 3000 인데 길을 못 만듦: 바로 3000 계수 → RUSH (돈은 서버와 같게) */
     if (rt && !nat(rt) && C777 && (SVH ? SVH[0] === '3' : RND() < (P3K - P3K_NAT) / (1 - P3K_NAT))) {      /* change 777: 이 당첨을 3000 으로 승격 → bonus3000 → 3000 계수 → RUSH */
@@ -404,7 +406,7 @@ const ENG = (function () {
   const pickKind = () => { let r = RND(); for (const [k, p] of RZR.SPLIT) if ((r -= p) < 0) return k; return '1500'; };
   function rushWin(hs, kind) {
     kind = kind || S.rk; S.rk = null; S.rp = null; const amtS = S.ramt; S.ramt = null;
-    S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin'); vib([40, 30, 80]); const nx = rushDraw(), p = RZR.plan(S.mode, RND, { last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
+    S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin'); vib([40, 30, 80]); const nx = rushDraw(), p = RZR.plan(S.mode, RND, { prem: !!CU.prem3, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
     if (!p.list.length) { S.skipEn = false; msg('RUSH 당첨 ' + p.kind, 1500); const tk0 = tok; return setTimeout(() => { if (tk0 !== tok || S.state !== 'rushwin') return; S.rushPt += p.amt; paid(p.amt, 'RUSH ' + p.kind); rush(p.restart, nx); }, 1500); }
     for (const c of p.list) if (/^petel\w*\s*lv1\b/i.test((c.name || '').trim())) c.vibStart = [300, 80, 300, 80, 500];      /* petelgeus lv1 은 당첨일 때만 휴대폰 진동(실기) — 꽝·가짜 선고지엔 없음 */
     let L = p.list.map(c => [c, 'RUSH ' + (p.restart ? 'Re:Start' : p.amt) + ': ' + c.name]), fin = () => { if (p.amt) { S.rushPt += p.amt; paid(p.amt, 'RUSH ' + S.mode + ' ' + p.amt); } else { BPEND = 0; T.hits++; save(); hud(); } rush(p.restart, nx); }, ci = p.list.findIndex(c => /count_/.test(c.file || ''));
@@ -443,8 +445,8 @@ const ENG = (function () {
            メリハリ: 금색 연출은 당첨 길에만, 빨강 계열은 꽝 길에서 70% 덜 나옴(신뢰도 ↑)
      RUSH: 先バレ(당첨 3초 전 빨강 = 大当り 濃厚, 무지개 = 6000) · ボタン先バレ(PUSH 로 先バレ) · ボタン切り裂き(PUSH → 화면을 가르면 모든 연출 건너뛰고 6000)
            落ちブル(6000 濃厚) · 予告無し(가짜 선고지 없음, 선고지가 나오면 6000)  — 信頼度先バレ(보류 숫자)·違和感アップ은 보류 표시·違和感 영상이 없어 못 넣음 */
-  const CU0 = { nMode: 'normal', premium: false, merihari: false, ochiburu: false, r: { sakibare: false, btnSakibare: false, kirisaki: false, ochiburu: false, nashi: false, iwakan: false } };
-  const CU = Object.assign({}, CU0, LS('oni2Cust') || {}); CU.r = Object.assign({}, CU0.r, CU.r || {});
+  const CU0 = { nMode: 'normal', prem3: false, premium: false, merihari: false, ochiburu: false, r: { sakibare: false, btnSakibare: false, kirisaki: false, ochiburu: false, nashi: false, iwakan: false } };
+  const CU = Object.assign({}, CU0, LS('oni2Cust') || {}); CU.r = Object.assign({}, CU0.r, CU.r || {}); { const XG = ['sakibare', 'btnSakibare', 'iwakan', 'nashi'], on = XG.filter(k => CU.r[k]); if (on.length > 1) for (const k of on.slice(1)) CU.r[k] = false; }      /* 예전에 저장된 설정에 묶음 안 여러 개가 켜져 있으면 첫 번째만 */
   const cuSave = () => LS('oni2Cust', CU);
   const FX = {}; let CTX = null, SEQ = null;
   const SFXN = {}; function sfx(n, g) { if (muted || S.spd >= 20) return; try { const a = new Audio('assets/sfx/' + n + '.m4a'); a.volume = Math.max(0, Math.min(1, (g || 1) * VOL)); a.play().catch(() => { }); SFXN[n] = a; } catch (e) { } }

@@ -103,7 +103,9 @@
       const tg = o.amt >= 6000 ? o.amt : 0, wedT = tg >= 12000, ex = tg ? (wedT ? tg - 12000 : tg - 6000) : -1;
       const fitW = k => ex < 0 || (ex === 0 ? !['whole', 'drop'].includes(k) : ex === 300 ? ['whole', 'drop'].includes(k) : k === 'drop');
       const ways2 = ways.filter(fitW).length ? ways.filter(fitW) : ways;
-      const way = o.way && ways2.includes(o.way) ? o.way : wpick(ways2.map(k => ({ k, w: WAYS[k] })), R).k; note = way; let noV = false;
+      let way = o.way && ways2.includes(o.way) ? o.way : wpick(ways2.map(k => ({ k, w: WAYS[k] })), R).k;
+      { const Z0 = ['direct', 'tear', 'premium', 'up', 'upV', 'totaltear'], zw = ways2.filter(k => Z0.includes(k)); if (o.prem && !o.way && Z0.includes(way) && zw.includes('premium')) { const W = zw.reduce((t, k) => t + WAYS[k], 0), b = WAYS.premium / W, q = Math.min(.95, 3 * b); way = R() < q ? 'premium' : wpick(zw.filter(k => k !== 'premium').map(k => ({ k, w: WAYS[k] })), R).k; } }      /* 프리미엄 연출 업(2026-12-06): 6000 에 더 붙는 것이 없는 길끼리만 프리미엄 비중 3배 — +300·+1500 길(drop·whole) 비율은 그대로라 출옥량 불변 */
+      note = way; let noV = false;
       if (way === 'totaltear') add(P('totaltear'));
       else if (way === 'direct') win(6000);
       else if (way === 'up') { win(1500); add(P('up')) }

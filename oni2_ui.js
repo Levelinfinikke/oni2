@@ -214,13 +214,13 @@ const UI = (function () {
   /* 커스텀 표기: 일본어(실기 이름) / 한국어(뜻을 풀어 씀). [일본어 이름, 한국어 이름, 일본어 설명, 한국어 설명] */
   const CUL = {
     mode: { normal: ['ノーマル', '노멀'], sakibare: ['先バレ', '선바레(입상 때 버튼 예고)'], sakiyomiChance: ['先読みチャンス', '선읽기 찬스'], sakiyomiNone: ['先読み無し', '선읽기 없음'] },
-    N: { premium: ['プレミア', '프리미엄 업', 'プレミアム演出の出現率アップ', '프리미엄 연출(3000+RUSH 濃厚)이 더 자주 나옴'], merihari: ['メリハリ', '강약 조절', '金予告は大当り濃厚・赤系の信頼度アップ', '금색 예고는 당첨 확정 · 빨강 계열 신뢰도 업 · 선읽기 신뢰도 업'], ochiburu: ['落ちブル', '버튼 낙하 업', '落ちブル予告の出現率アップ', '버튼 낙하 예고(3000 濃厚)가 더 자주 나옴'] },
+    N: { prem3: ['プレミアム演出アップ', '프리미엄 연출 업', '', ''], premium: ['プレミア', '프리미엄 업', 'プレミアム演出の出現率アップ', '프리미엄 연출(3000+RUSH 濃厚)이 더 자주 나옴'], merihari: ['メリハリ', '강약 조절', '金予告は大当り濃厚・赤系の信頼度アップ', '금색 예고는 당첨 확정 · 빨강 계열 신뢰도 업 · 선읽기 신뢰도 업'], ochiburu: ['落ちブル', '버튼 낙하 업', '落ちブル予告の出現率アップ', '버튼 낙하 예고(3000 濃厚)가 더 자주 나옴'] },
     R: { sakibare: ['先バレ', '선바레', '入賞時に先バレ予告発生で超激アツ', '당첨 직전 버튼이 빨강(당첨 확정) · 무지개(6000)'], btnSakibare: ['ボタン先バレ', '버튼 선바레', 'ボタンを押して先バレ予告発生で超激アツ', 'PUSH 를 누르면 선바레가 나올 수 있음'], kirisaki: ['切り裂き', '베어 가르기', 'ボタンを押して切り裂き発生で全演出スキップ＆6000BONUS濃厚', 'PUSH → 화면을 가르면 연출을 건너뛰고 6000'], ochiburu: ['落ちブル', '버튼 낙하', '落ちブル予告の出現率アップ (6000BONUS濃厚)', '버튼 낙하 예고(6000 濃厚)가 더 자주 나옴'], nashi: ['予告無し', '예고 없음', '基本的に大当り時は予告がない・予告発生で6000BONUS濃厚', '가짜 예고 없음 · 예고가 나오면 6000'], iwakan: ['違和感', '위화감 업', '違和感演出の出現率アップ', '램프 소등·화면 모노크롬/노이즈·미니 렘 떨림 같은 위화감이 더 자주 나옴(나오면 당첨)'] }
   };
   /* 옵션마다 아래에 붙는 쉬운 설명(999lite 커스텀 창처럼) */
   const CUD = {
     mode: { normal: '기본. 예고가 골고루 나와요.', sakibare: '구슬이 들어갈 때 \'뽀큥\' 소리와 함께 버튼이 빨갛게 빛나면 기회(약 40%). 무지개로 빛나면 3000 + RUSH 확정. 빛날 때 버튼을 누르면 진동(기회 업), 한 번 더 누르면 버튼이 떨어질 수 있어요.', sakiyomiChance: '회전 중 \'딱딱\' 소리가 나면 기회. 이 소리가 더 자주 나와요.', sakiyomiNone: '\'딱딱\' 소리가 나오지 않아요.' },
-    N: { premium: '프리미엄 연출이 더 자주 나와요. 프리미엄 소리가 나면 3000 + RUSH 확정.', merihari: '금색 예고가 나오면 당첨 확정. 빨강 예고와 \'딱딱\' 소리를 더 믿을 수 있어요.', ochiburu: '버튼이 떨어지는 예고가 더 자주 나와요. 떨어지면 3000 확정.' },
+    N: { prem3: '실기에 없는 옵션. 프리미엄 연출이 3배로 자주 나와요.', premium: '프리미엄 연출이 더 자주 나와요. 프리미엄 소리가 나면 3000 + RUSH 확정.', merihari: '금색 예고가 나오면 당첨 확정. 빨강 예고와 \'딱딱\' 소리를 더 믿을 수 있어요.', ochiburu: '버튼이 떨어지는 예고가 더 자주 나와요. 떨어지면 3000 확정.' },
     R: { sakibare: '당첨 직전에 버튼이 빛나요. 빨강 = 당첨 확정, 무지개 = 6000.', btnSakibare: '버튼을 누르면 버튼이 빛날 수 있어요. 빨강 = 당첨 확정.', kirisaki: '버튼을 누르면 화면이 갈라질 수 있어요. 갈라지면 연출을 건너뛰고 6000.', ochiburu: '버튼이 떨어지면 6000 확정.', nashi: '가짜 예고가 나오지 않아요. 예고가 나오면 6000.', iwakan: '램프가 꺼지거나 화면이 흑백·노이즈가 되는 등 이상한 일이 더 자주 생겨요. 생기면 당첨 확정.' }
   };
   let cuJa = LS('oni2CuLang') !== 'ko';
@@ -233,7 +233,7 @@ const UI = (function () {
   function paintCust() { const C = ENG.CU; q('cuMode').value = C.nMode; q('cuModeD').textContent = CUD.mode[C.nMode] || '';
     document.querySelectorAll('#rCfg .cuT').forEach(sg => { const on = !!(sg.dataset.g === 'R' ? C.r[sg.dataset.k] : C[sg.dataset.k]); sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === on)); }); }
   q('cuMode').onchange = () => { ENG.setCust({ nMode: q('cuMode').value }); paintCust(); };
-  document.querySelectorAll('#rCfg .cuT button').forEach(b => b.onclick = () => { b.blur(); const sg = b.parentNode, v = b.dataset.v === '1', k = sg.dataset.k; ENG.setCust(sg.dataset.g === 'R' ? { r: { [k]: v } } : { [k]: v }); paintCust(); });
+  document.querySelectorAll('#rCfg .cuT button').forEach(b => b.onclick = () => { b.blur(); const sg = b.parentNode, v = b.dataset.v === '1', k = sg.dataset.k; const XG = ['sakibare', 'btnSakibare', 'iwakan', 'nashi'], o = { [k]: v }; if (sg.dataset.g === 'R' && v && XG.includes(k)) for (const x of XG) if (x !== k) o[x] = false; ENG.setCust(sg.dataset.g === 'R' ? { r: o } : o); paintCust(); });      /* 묶음(.xg) 안은 하나만 켬 — 하나를 켜면 나머지는 꺼짐 */
   paintCust();
   q('wCfg').onclick = () => { q('wCfg').blur(); openCfg(); }; q('cfgX').onclick = q('cfgOk').onclick = () => { q('rCfg').hidden = true; };
   /* ── 휴대폰 아래 막대 ── */
