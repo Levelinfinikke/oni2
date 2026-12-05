@@ -19,6 +19,7 @@
 #list{overflow:auto;flex:1}
 .it{padding:4px 8px;border-bottom:1px solid #1f0f07;cursor:pointer;display:flex;gap:6px;align-items:baseline}
 .it:hover{background:#1f0f07}.it.on{background:#3a1806;outline:1px solid var(--o)}
+.it input.ok{margin:0 2px 0 0;accent-color:#3ad07a;cursor:pointer;flex:none}.it.dn b{color:#8fd9a8}
 .it b{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it small{color:var(--m);white-space:nowrap;font-size:11px}.it i{font-style:normal;color:var(--o2)}
 #ed{overflow:auto;flex:1;border-top:1px solid var(--l);padding-bottom:10px}
 #right{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#1c0b03,#050302)}
@@ -47,12 +48,13 @@ input[type=range]{accent-color:var(--o)}kbd{border:1px solid #5a2c12;border-radi
 <div id="app">
  <div id="left">
   <div id="side">
-   <div class="top"><input id="q" placeholder="검색 (이름·파일, 띄어 쓰면 모두 포함)"><select id="flt"><option value="all">전체</option><option value="ed">고친 것</option><option value="drop">낙하 있음</option><option value="vib">진동 있음</option></select></div>
+   <div class="top"><input id="q" placeholder="검색 (이름·파일, 띄어 쓰면 모두 포함)"><select id="flt"><option value="all">전체</option><option value="ed">고친 것</option><option value="drop">낙하 있음</option><option value="vib">진동 있음</option><option value="todo">검토 안 함</option><option value="done">검토 완료</option></select><span class="hint" id="okN" title="검토 완료한 영상 수"></span></div>
    <div id="list"></div>
   </div>
   <div id="ed">
    <div id="bar" title="누르면 그 시각으로"></div>
    <div class="row"><span id="tm">-</span></div>
+   <div class="row"><label style="color:#8fd9a8;font-weight:700"><input type="checkbox" id="okCur" style="accent-color:#3ad07a"> 이 영상 검토 완료</label></div>
    <div class="row"><button id="bPlay" title="재생/멈춤 (K)">⏯</button><button data-s="-1" title="←">−1s</button><button id="bB1" title=",">◀1f</button><button id="bF1" title=".">1f▶</button><button data-s="1" title="→">+1s</button>
     <button id="bHead">▶ 처음 3초</button><button id="bTail">▶ 끝 3초</button><button id="bAll">▶ 자른 구간</button><label class="hint"><input type="checkbox" id="snd"> 소리</label></div>
    <div class="row"><h3>✂ 자르기</h3><button id="cA">지금 = 시작</button><button id="cB">지금 = 끝</button><button id="cX">지우기</button></div>
@@ -84,7 +86,7 @@ const esc=s=>String(s).replace(/[&<"]/g,m=>'&#'+m.charCodeAt(0)+';');
 const T=f=>TUNE[f]||(TUNE[f]={});
 /* 진동 하나 = {t:[시각] 또는 [시작,끝], s:세기 1~9} (GhoulSim 과 같음). 예전 [시각,'short'|'long'|'pulse'] 는 읽을 때 바꿈 */
 const vibNorm=m=>Array.isArray(m)?(m[1]==='long'?{t:[m[0],+(m[0]+.4).toFixed(3)],s:8}:{t:[m[0]],s:m[1]==='pulse'?7:6}):m;
-function clean(f){const o=TUNE[f];if(!o)return;if(o.cut&&o.cut[0]==null&&o.cut[1]==null)delete o.cut;if(o.vib&&!o.vib.length)delete o.vib;if(!Object.keys(o).length)delete TUNE[f]}
+function clean(f){const o=TUNE[f];if(!o)return;if(o.ok===0)delete o.ok;if(o.cut&&o.cut[0]==null&&o.cut[1]==null)delete o.cut;if(o.vib&&!o.vib.length)delete o.vib;if(!Object.keys(o).length)delete TUNE[f]}
 function drops(f){const o=TUNE[f];if(o&&o.drop)return o.drop;const g=GIM[f];return g&&g.ev?g.ev:[]}
 function vibs(f){const o=TUNE[f];return o&&o.vib?o.vib:[]}
 function setDirty(d){dirty=d;$('msg').textContent=d?'저장 안 함 (Ctrl+S)':'저장됨';VREV++}
@@ -97,10 +99,13 @@ async function load(){
  REP.sort((a,b)=>a.file.localeCompare(b.file));list();
  const want=decodeURIComponent(location.hash.slice(1));if(want){const e=REP.find(e=>e.file===want);if(e)pick(e)}}
 function label(e){return (e.n||(e.srcfile||'').replace(/^.*\//,'')||'').trim()}
-function list(){const ws=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),fl=$('flt').value;
- $('list').innerHTML=REP.filter(e=>{const s=(label(e)+' '+e.file).toLowerCase();if(!ws.every(w=>s.includes(w)))return false;if(fl==='ed')return !!TUNE[e.file];if(fl==='drop')return drops(e.file).length>0;if(fl==='vib')return vibs(e.file).length>0;return true})
-  .map(e=>{const o=TUNE[e.file]||{},bd=(o.cut?'✂':'')+(drops(e.file).length?'⬇':'')+(o.vib&&o.vib.length?'📳':'');return '<div class="it'+(cur&&cur.file===e.file?' on':'')+'" data-f="'+esc(e.file)+'"><b>'+esc(label(e)||'(이름 없음)')+'</b><i>'+bd+'</i><small>'+esc(e.file.replace('clips_out/',''))+' · '+(e.b-e.a).toFixed(1)+'s</small></div>'}).join('')}
-$('list').onclick=e=>{const d=e.target.closest('.it');if(d)pick(REP.find(x=>x.file===d.dataset.f))};
+function list(){$('okN').textContent='검토 '+REP.filter(e=>isOk(e.file)).length+'/'+REP.length;const ws=$('q').value.toLowerCase().split(/\s+/).filter(Boolean),fl=$('flt').value;
+ $('list').innerHTML=REP.filter(e=>{const s=(label(e)+' '+e.file).toLowerCase();if(!ws.every(w=>s.includes(w)))return false;if(fl==='ed')return !!TUNE[e.file];if(fl==='drop')return drops(e.file).length>0;if(fl==='vib')return vibs(e.file).length>0;if(fl==='todo')return !isOk(e.file);if(fl==='done')return isOk(e.file);return true})
+  .map(e=>{const o=TUNE[e.file]||{},bd=(o.cut?'✂':'')+(drops(e.file).length?'⬇':'')+(o.vib&&o.vib.length?'📳':'');return '<div class="it'+(cur&&cur.file===e.file?' on':'')+(isOk(e.file)?' dn':'')+'" data-f="'+esc(e.file)+'"><input type="checkbox" class="ok" title="검토 완료"'+(isOk(e.file)?' checked':'')+'><b>'+esc(label(e)||'(이름 없음)')+'</b><i>'+bd+'</i><small>'+esc(e.file.replace('clips_out/',''))+' · '+(e.b-e.a).toFixed(1)+'s</small></div>'}).join('')}
+$('list').onclick=e=>{const d=e.target.closest('.it');if(!d)return;if(e.target.classList.contains('ok')){setOk(d.dataset.f,e.target.checked);return}pick(REP.find(x=>x.file===d.dataset.f))};
+/* 검토 완료 표시(사용자 2026-12-05): TUNE[파일].ok = 1 — 저장하면 서버에 같이 올라감(게임은 쓰지 않음) */
+function isOk(f){return !!(TUNE[f]&&TUNE[f].ok)}
+function setOk(f,v){if(v)T(f).ok=1;else if(TUNE[f]){delete TUNE[f].ok;clean(f)}setDirty(true);list();draw()}
 $('q').oninput=list;$('flt').onchange=list;
 /* 영상 열기(2026-12-05): MSE 용 영상(fMP4)은 일반 재생기로 바로 열면 파일 전체를 훑느라 느림 → 통째로 받아 blob 으로 엶.
    게임의 '영상 미리 받기' 저장소(oni2-v1)에 있으면 거기서 바로, 없으면 받으면서 진행도를 보이고 저장소에 남김. 목록의 다음 영상 몇 개는 뒤에서 미리 받음 */
@@ -118,6 +123,7 @@ async function pick(e){cur=e;dA=dB=null;vDown=vCres=null;const my=++pickN;histor
  LOADING=true;$('tm').textContent='불러오는 중…';v.pause();
  try{const b=await getBlob(e.file,(g,t)=>{if(my===pickN)$('tm').textContent='불러오는 중… '+(t?Math.floor(g/t*100)+'%':(g/1048576).toFixed(1)+'MB')});if(my!==pickN)return;
   if(oldURL)URL.revokeObjectURL(oldURL);oldURL=URL.createObjectURL(b);v.src=oldURL;v.muted=!$('snd').checked;v.currentTime=0;LOADING=false;preNext(e)}catch(x){if(my===pickN){LOADING=false;$('tm').textContent='영상을 불러오지 못했어요: '+x.message}}}
+$('okCur').onchange=()=>{if(cur)setOk(cur.file,$('okCur').checked)};
 $('snd').onchange=()=>{v.muted=!$('snd').checked};
 function dur(){return v.duration||(cur?cur.b-cur.a:0)}
 function draw(){if(!cur)return;const o=TUNE[cur.file]||{},D=dur()||1,b=$('bar'),x=t=>(Math.max(0,Math.min(1,t/D))*100).toFixed(3)+'%';let h='';
@@ -128,7 +134,7 @@ function draw(){if(!cur)return;const o=TUNE[cur.file]||{},D=dur()||1,b=$('bar'),
  $('cInfo').textContent=o.cut?('시작 '+fmt(o.cut[0]??0)+' · 끝 '+fmt(o.cut[1]??D)+' (남는 길이 '+((o.cut[1]??D)-(o.cut[0]??0)).toFixed(2)+'초)'):'자르지 않음 (전체 '+D.toFixed(2)+'초)';
  $('dList').innerHTML=drops(cur.file).map((d,i)=>'<span class="chip">'+(d[2]==='bump2'?'쿵쿵 ':'낙하 ')+fmt(d[0])+' ~ '+fmt(d[1])+' · 깊이 '+(+d[3]).toFixed(3)+' <button data-dp="'+i+'">▶</button><button data-dd="'+i+'">✕</button></span>').join('')+(dA!=null||dB!=null?'<span class="hint">새 낙하: '+fmt(dA)+' ~ '+fmt(dB)+' → \'낙하 추가\'를 눌러야 들어가요</span>':'');
  $('vList').innerHTML=vibs(cur.file).map((z,i)=>'<span class="chip">'+(z.t.length>1?'크레셴도 ':'쾅 ')+z.t.map(fmt).join('~')+' · 세기 <b>'+z.s+'</b><button data-vsm="'+i+'">−</button><button data-vsp="'+i+'">+</button><button data-vn="'+i+'|-0.05" title="0.05초 앞으로">◀</button><button data-vn="'+i+'|0.05" title="0.05초 뒤로">▶</button><button data-vp="'+i+'" title="보기">👁</button><button data-vd="'+i+'">✕</button></span>').join('')||'<span class="hint">아직 찍은 진동이 없어요.</span>';
- $('vs').textContent=vS;$('vCres').textContent=vCres!=null?'크레셴도 끝 (시작 '+fmt(vCres)+')':'크레셴도 시작';$('vCres').classList.toggle('on',vCres!=null)}
+ $('vs').textContent=vS;$('okCur').checked=isOk(cur.file);$('vCres').textContent=vCres!=null?'크레셴도 끝 (시작 '+fmt(vCres)+')':'크레셴도 시작';$('vCres').classList.toggle('on',vCres!=null)}
 /* ── 실기(led_preview.html?sim): 게임 엔진 대신 이 화면이 Sim 을 흉내 냄 → 액정 = 지금 영상, 로고 낙하 = 편집 중인 낙하, LED = 구운 LED(있으면) ── */
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',LEDC={};
 function logoAt(t){const d=drops(cur.file).find(d=>t>=d[0]&&t<d[1]);return d?{t,a:d[0],b:d[1],k:d[2],y:+d[3],r:d[4]||.75}:null}
