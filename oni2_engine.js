@@ -130,7 +130,7 @@ const ENG = (function () {
     if (v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); await Promise.race([pp, new Promise(r => setTimeout(r, 3000))]); } catch (e) { if (my !== tok) return; if (e && e.name === 'NotAllowedError') { v.muted = true; try { await v.play(); } catch (e2) { } } else { playV(c, cb, label, my); return; } } }      /* 소리 있는 재생이 막히면(iOS 터치 밖) 소리 없이라도 틂 — 배포판엔 대신 틀 영상이 없음 */      /* 데이터가 늦으면 play() 가 끝나지 않을 수 있음 → 3초 뒤엔 일단 진행(끝 판정이 돌게) */
     if (my !== tok || ep !== MXE) return;
     const ov = play_ ? play_.v : V[cur]; if (ov && ov !== v) { const oi = AV().indexOf(ov); if (!acSwitch(oi, 2)) ov.pause(); else setTimeout(() => { if (play_ && play_.v !== ov) ov.pause(); }, 140); }
-    MPEND = null; LASTF = c.file; play_ = { clip: c, cb, v, label, toff: r.off, be: Math.min(c.b, r.end - .15), tk: my }; if (HOOK.now) HOOK.now(label || '');
+    MPEND = null; LASTF = c.file; play_ = { clip: c, cb, v, label, toff: r.off, be: Math.min(c.b, r.end - .15), tk: my }; if (HOOK.now) HOOK.now(label || ''); hist('clip', { l: label || '', f: String(c.file).split('/').pop(), a: +(c.a || 0).toFixed(2), b: +(+c.b || 0).toFixed(2), mse: r.flow ? '이어짐' : r.hit ? '찾아감(예약)' : '찾아감', ms: Math.round(performance.now() - t0) });
     { const o = c.src, other = o === F.idle ? F.normal : o === F.normal ? F.idle : null; if (o === F.normal) prePrep(); if (other) setTimeout(() => { if (play_ && play_.clip.src === o && !PRE && !SEQ && !IDLECUT) prep(other); }, 800); }      /* 대기 ↔ 통상 회전: 서로를 미리 받아 둠(2026-12-06 — 전엔 넘어갈 때마다 그 순간에 받음, 휴대폰에서 멈칫). 회전 결과로 미리 받는 리치·당첨이 먼저 */      /* be: MSE 는 영상 끝에서 ended 가 안 됨 → 실제 끝 조금 앞을 끝으로 */
     { const G = window.ONI2_GAP = window.ONI2_GAP || []; G.push({ ms: Math.round(performance.now() - t0), pre: r.flow, mse: 1, label: label || '' }); if (G.length > 200) G.shift(); }
   }
@@ -149,7 +149,7 @@ const ENG = (function () {
           if (ov !== v) { if (acSwitch(oi, n, LASTF, c.file, (c.a || 0) < .05)) setTimeout(() => { if (cur !== oi) ov.pause(); }, 140); else ov.pause(); }
           if (FADEQ && c.src === F.idle && ov !== v) { XF = { v: ov, t0: performance.now() }; } FADEQ = false;
           if (MX.on && MX.v !== v && !MX.v.paused) { acSwitch(2, n); setTimeout(() => { if (!play_ || play_.v !== MX.v) MX.leave(); }, 140); }
-          cur = n; LASTF = c.file; play_ = { clip: c, cb, v, label, tk: my }; if (HOOK.now) HOOK.now(label || '');
+          cur = n; LASTF = c.file; play_ = { clip: c, cb, v, label, tk: my }; if (HOOK.now) HOOK.now(label || ''); hist('clip', { l: label || '', f: String(c.file).split('/').pop(), a: +(c.a || 0).toFixed(2), b: +(+c.b || 0).toFixed(2), mse: '일반', ms: Math.round(performance.now() - t0) });
           { const G = window.ONI2_GAP = window.ONI2_GAP || []; G.push({ ms: Math.round(performance.now() - t0), pre, label: label || '' }); if (G.length > 200) G.shift(); }      /* 연출 사이 끊김 잰 값(ms) · pre = 미리 준비해 둔 영상이었는지 */
         }).catch(e => { console.warn(e); if (/NotAllowed/.test(String(e && e.name))) { started = false; } });
       };
@@ -176,6 +176,8 @@ const ENG = (function () {
       else if (Math.abs(v.currentTime - (a || 0)) > .05) { v.pause(); v.currentTime = a || 0; }
     } catch (e) { }
   }
+  /* 신고용 기록(2026-12-06): 최근에 튼 연출·입력 80개 — 게임 화면의 '신고'가 함께 보냄 */
+  const HIST = []; const hist = (k, o) => { HIST.push(Object.assign({ t: Date.now(), k, st: S.state }, o || {})); if (HIST.length > 80) HIST.shift(); };
   function endClip() { const p = play_; if (!p) return; play_ = null; ballFlush(p); p.cb && p.cb(); }
   setInterval(() => {
     const p = play_; if (!p) return; const t = tf(p); ballTick(p, t); if (p.clip.onTime) p.clip.onTime(t); if (play_ !== p) return;
@@ -207,8 +209,8 @@ const ENG = (function () {
     f.onload = () => { const w = f.contentWindow; if (!w || !w.RushSelect || !OVL) return; w.RushSelect.set(OVL === 'rush' ? S.mode : (S.pendMode || S.mode || 'oni')); w.addEventListener('rushselect', e => { const m = e.detail.mode, k = OVL; setTimeout(() => { if (!k) return; if (OVL === k) ovlClose();      /* 350ms 사이에 계수가 끝나 창이 닫혀도 고른 모드는 남김 */ if (k === 'rush') { if (S.state === 'rush' && m !== S.mode && S.rushSwitch) S.rushSwitch(m); } else S.pendMode = m; msg('다음 RUSH: ' + MNAME[m], 1400); }, 350); }); };
   }
   function ovlClose() { const f = $('sel'); OVL = null; f.style.display = 'none'; f.classList.remove('port'); f.src = 'about:blank'; }
-  function okPress() { if (selWin()) return push(); if (cuOk()) return true; if (S.state === 'rush' && !OVL && !isChalCount()) { ovlOpen('rush'); return true; } return false; }
-  function push() { const w = selWin(); if (w) { w.RushSelect.confirm(); return true; } if (isCountNow()) { ovlOpen(); return true; } if (S.state === 'rush' ? (!OVL && cuRushPush()) : cuPush()) return true;
+  function okPress() { hist('OK', { at: play_ ? +tf(play_).toFixed(2) : null }); if (selWin()) return push(); if (cuOk()) return true; if (S.state === 'rush' && !OVL && !isChalCount()) { ovlOpen('rush'); return true; } return false; }
+  function push() { hist('PUSH', { at: play_ ? +tf(play_).toFixed(2) : null }); const w = selWin(); if (w) { w.RushSelect.confirm(); return true; } if (isCountNow()) { ovlOpen(); return true; } if (S.state === 'rush' ? (!OVL && cuRushPush()) : cuPush()) return true;
     if (play_) { const W = BTNBE[play_.clip.file]; if (W) { const now = tf(play_), w = W.find(x => now >= x[0] - .25 && now < x[1] - .03); if (w) { tset(play_, w[1]); return true; } return true; } }      /* 버튼이 떠 있는 동안 누르면 그 버튼의 be(누른 뒤 결과)로 — 버튼이 없을 때 누르면 아무 일 없음(실기와 같음, 2026-12-06) */
     const t = btnTarget(); if (t != null && play_) { const c = play_.clip, m = ((DS[c.id] || {}).marks || []).find(m => !m.del && Math.abs(m.t - c.t) < .01), r = m && bsbe(c.id, m); if (r && r.be > tf(play_) + (c.off || 0)) { tset(play_, t); return true; } }      /* be 를 아는 버튼은 be 로 먼저(예전엔 아래 endClip 이 먼저라 결과까지 건너뛰어 SKIP 처럼 됨) */
     if (play_ && btnLike(play_.clip)) { endClip(); return true; } if (t != null && play_) { tset(play_, t); return true; } return false; }
@@ -324,7 +326,7 @@ const ENG = (function () {
     if (window.__hold && S.auto && S.state === 'normal' && !S.busy) return void setTimeout(spin, 600);      /* 화면이 가려진 동안 AUTO 는 쉼 */
     if (S.state !== 'normal' || S.busy || !canSpin()) return; showSpin(); S.busy = true; S.rot++; spent(1);
     const OS = window.OSRC, svh = OS ? OS.normal() : null; if (OS) S.svHit = svh && svh !== 'lose' ? svh : null;      /* 오니 챌린지(서버 지갑): 당첨·종류는 서버가 정함 */
-    const hit = OS ? !!S.svHit : (S.force || RND() < P_NORMAL * S.mult), reach = !hit && S.spd < 20 && RND() < 1 / 14 && (REACH.length || GX1.length); S.force = false; gpush(); hud(); hesoIn(); if (!hit) cuSpinMiss();
+    const hit = OS ? !!S.svHit : (S.force || RND() < P_NORMAL * S.mult), reach = !hit && S.spd < 20 && RND() < 1 / 14 && (REACH.length || GX1.length); S.force = false; gpush(); hud(); hesoIn(); if (!hit) cuSpinMiss(); if (hit || reach) hist('spin', { hit: !!hit, reach: !!reach, rot: S.rot });
     PRE = null; if ((hit || reach) && S.spd < 20) { try { const rt = hit ? winRoute() : route('lose'); PRE = { k: hit ? 'win' : 'lose', rt, rot: S.rot, at: performance.now() + ((S.rq > 0 ? 350 : 900) + 500) / Math.min(4, S.spd) }; prePrep(); } catch (e) { PRE = null; } }      /* 첫 연출이 시작될 시점(아래 done 의 지연)에 통상 회전을 끊고 붙임 */
     const done = () => setTimeout(() => hit ? win() /* 통상 첫 당첨 연출 시작 진동 없앰(사용자 2026-12-06) */ : reach ? lose() : (S.busy = false, S.auto ? setTimeout(spin, Math.max(0, 250 / S.spd)) : S.rq > 0 && (S.rq--, setTimeout(spin, 0))), hit || reach ? 500 / Math.min(4, S.spd) : 0);
     if (S.spd >= 20 && !hit) { if (T.tot % 20 === 0) save(); return done(); }
@@ -453,7 +455,7 @@ const ENG = (function () {
   }
   function seek5() { const p = play_; if (!p || p.clip.loop) return; let to = Math.min((p.be != null ? p.be : p.clip.b) - .3, tf(p) + 5); if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; } tset(p, to); }
   /* SKIP 버튼 · Space (999 와 같음): 모드 고르기 → 결정 / 버튼 구간 → PUSH / 그 밖 → 건너뛰기 */
-  function pressSkip() { if (selWin()) return push(); if (FX.btn) return push(); if (btnTarget() != null) return push(); skip(); }
+  function pressSkip() { hist('SKIP', { at: play_ ? +tf(play_).toFixed(2) : null }); if (selWin()) return push(); if (FX.btn) return push(); if (btnTarget() != null) return push(); skip(); }
   function startAt(val) {
     if (!val || S.state === 'load' || S.state === 'select') return; tok++; play_ = null; S.busy = true; msg(''); if (BPEND) { T.out += BPEND; BPEND = 0; } const [k, a, b] = val.split(':');      /* 계수 도중 끊으면 이미 더한 구슬은 그 지급으로 마감 */
     if (k === 'judge') win(null, 'judge'); else if (k === 'rezero') bonus('rezero'); else if (k === 'challenge') bonus('challenge'); else if (k === 'rushIntro') rushEntry();
@@ -577,7 +579,7 @@ const ENG = (function () {
   function setCust(o) { if (o.r) Object.assign(CU.r, o.r); for (const k in o) if (k !== 'r') CU[k] = o[k]; cuSave(); }
 
   window.Sim = { view, push, okPress, okRelease, selKey, selClick, get balls() { return BAL.c != null ? BAL.c : BAL.n; }, get EXP() { return EXP; }, S, F, get T() { return T; }, spin, skip, win, rushEntry, rush, endClip, startAt, get playing() { return play_ && { file: play_.clip.file, t: tf(play_), label: play_.label }; } };
-  return { acWake, queueSpin, vib, charge(n) { if (n > 0) { S.rot += n; spent(n); gpush(); hud(); } }, MX, CU, setCust, FX, load, begin, spin, skip, seek5, push, pressSkip, selKey, startAt, rushDirect, resetStats, setVol, setMuted, save, hud, msg, cost, gpush,
+  return { hist: () => HIST.slice(), route: () => SEQ ? SEQ.list.map(([c, l], i) => (i === SEQ.i - 1 ? '▶ ' : '') + l) : null, acWake, queueSpin, vib, charge(n) { if (n > 0) { S.rot += n; spent(n); gpush(); hud(); } }, MX, CU, setCust, FX, load, begin, spin, skip, seek5, push, pressSkip, selKey, startAt, rushDirect, resetStats, setVol, setMuted, save, hud, msg, cost, gpush,
     get T() { return T; }, S, F, HOOK, MNAME, ST, get muted() { return muted; }, get VOL() { return VOL; }, get busy() { return S.busy || S.state !== 'normal'; }, get playing() { return play_; }, get sel() { return !!selWin(); },
     get EXP() { return EXP; }, vabs, isBtnNow: () => btnTarget() != null, okPress, setChBalls, get chOn() { return BAL.c != null; }, get balls() { return BAL.c != null ? BAL.c : BAL.n; } };
 })();

@@ -2,7 +2,7 @@
    열기: 영상이 10초 넘게 안 나오면 자동 · 화면 오른쪽 위 구석(가로 70px·세로 70px)을 1초 안에 세 번 누름. 닫기: ✕
    보여 주는 것: 판·실행 방식(웹 앱/브라우저) · 서비스 워커 · MSE 기록·상태 · 영상 재생기 · 받아 둔 영상 수 · 최근 오류 · 연출 전환 시간 */
 (() => {
-  const ERR = []; const keep = t => { ERR.push(new Date().toTimeString().slice(0, 8) + ' ' + String(t).slice(0, 220)); if (ERR.length > 8) ERR.shift(); };
+  const ERR = window.ONI2_ERR = []; const keep = t => { ERR.push(new Date().toTimeString().slice(0, 8) + ' ' + String(t).slice(0, 220)); if (ERR.length > 8) ERR.shift(); };
   addEventListener('error', e => keep((e.message || 'error') + (e.filename ? ' @' + e.filename.split('/').pop().split('?')[0] + ':' + e.lineno : '')), true);
   addEventListener('unhandledrejection', e => keep('promise: ' + (e.reason && (e.reason.message || e.reason.name) || e.reason)));
   const standalone = () => !!(navigator.standalone || (matchMedia && matchMedia('(display-mode: standalone)').matches));

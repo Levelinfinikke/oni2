@@ -247,4 +247,42 @@ $('mach').addEventListener('load',()=>{try{const w=$('mach').contentWindow;for(c
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 load().catch(e=>{document.body.insertAdjacentHTML('afterbegin','<p style="color:#f88;padding:8px">불러오지 못했어요: '+esc(e.message)+'</p>')});
 </script>
+<script>
+/* 신고 보기(2026-12-06): 게임 화면 '신고' 버튼으로 온 버그·어색한 연출 신고. Worker /adm op reports·report·repst·repdel (관리자 로그인 토큰 TK) */
+(()=>{const E=s=>String(s==null?'':s).replace(/[<&>]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;'})[c]),D=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+d.toTimeString().slice(0,8)};
+ const st=document.createElement('style');st.textContent='#repB{margin-left:6px;padding:3px 9px;border-radius:12px;background:#3a1408;border:1px solid #7a3414;color:#ffd0a8;font:700 12px system-ui;cursor:pointer;white-space:nowrap}#repB.new{background:#a8330e;color:#fff}'+
+ '#rep{position:fixed;inset:0;z-index:999;display:flex;background:rgba(6,3,2,.97);color:#f3e4d6;font:13px/1.45 system-ui,sans-serif}#rep[hidden]{display:none}#repL{width:min(42vw,520px);border-right:1px solid #3a1d0e;display:flex;flex-direction:column}#repH{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid #3a1d0e}#repH b{flex:1}#rep button{background:#231107;border:1px solid #4a240f;color:#f3e4d6;border-radius:8px;padding:4px 10px;cursor:pointer;font:600 12px system-ui}'+
+ '#repList{overflow:auto;flex:1}.rr{padding:7px 10px;border-bottom:1px solid #24120a;cursor:pointer}.rr:hover,.rr.on{background:#2a1409}.rr .k{color:#ff9a3c;font-weight:700}.rr .u{color:#ff5a2a}.rr small{color:#b9967c}#repD{flex:1;overflow:auto;padding:12px 16px}#repD h4{margin:14px 0 6px;color:#ff9a3c}#repD table{border-collapse:collapse;font:12px ui-monospace,Menlo,monospace}#repD td{padding:2px 8px 2px 0;vertical-align:top;border-bottom:1px solid #1c0e07}#repD td.c{color:#8fd}#repD .clip{cursor:pointer;text-decoration:underline dotted}#repD pre{white-space:pre-wrap;word-break:break-all;font:11px/1.4 ui-monospace,Menlo,monospace;color:#d9c3ae;background:#120904;padding:8px;border-radius:6px;max-height:320px;overflow:auto}';
+ document.head.appendChild(st);
+ const ov=document.createElement('div');ov.id='rep';ov.hidden=true;ov.innerHTML='<div id="repL"><div id="repH"><b id="repT">신고</b><label style="font-size:12px"><input type="checkbox" id="repU"> 안 본 것만</label><button id="repR">새로고침</button><button id="repX">닫기</button></div><div id="repList"></div></div><div id="repD"><p style="color:#b9967c">왼쪽에서 신고를 고르세요.</p></div>';document.body.appendChild(ov);
+ const btn=document.createElement('button');btn.id='repB';btn.title='게임 화면에서 온 신고';btn.textContent='신고';const top=document.querySelector('#side .top');if(top)top.appendChild(btn);
+ let ROWS=[],SEL=null;
+ const call=async(op,o)=>{const r=await fetch(API+'/adm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({t:TK,op},o||{}))});const j=await r.json().catch(()=>({}));if(j.error==='auth'){TK='';localStorage.removeItem('oni2AdmT');ov.hidden=true;showLogin();throw new Error('auth')}return j};
+ const list=async()=>{const j=await call('reports',{n:300});ROWS=j.rows||[];btn.textContent='신고 '+(j.unread?j.unread+' 새로':j.n||0);btn.classList.toggle('new',!!j.unread);$('repT').textContent='신고 '+(j.n||0)+'건 · 안 본 것 '+(j.unread||0);paint()};
+ const paint=()=>{const u=$('repU').checked;$('repList').innerHTML=ROWS.filter(r=>!u||!r.st).map(r=>'<div class="rr'+(SEL===r.rid?' on':'')+'" data-r="'+r.rid+'">'+(r.st?'':'<span class="u">● </span>')+'<span class="k">'+E(r.kind)+'</span> <small>'+D(r.ts)+' · '+E(r.build)+' · '+Math.round(r.n/1024)+'KB</small><br>'+E((r.text||'(설명 없음)').slice(0,120))+'</div>').join('')||'<p style="padding:10px;color:#b9967c">신고가 없어요.</p>'};
+ const tbl=(rows)=>'<table>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>';
+ const show=async rid=>{SEL=rid;paint();$('repD').innerHTML='불러오는 중…';const j=await call('report',{rid});if(!j.ok){$('repD').textContent='없어요';return}const r=j.r;let d={};try{d=JSON.parse(r.data||'{}')}catch(e){}
+  const at=d.at||r.ts,rel=t=>((t-at)/1000).toFixed(1)+'초';
+  let h='<div style="display:flex;gap:8px;align-items:center"><b style="font-size:15px;color:#ff9a3c">'+E(r.kind)+'</b><span style="flex:1;color:#b9967c">'+D(r.ts)+' · 판 '+E(r.build)+' · '+E(d.app||'')+' · '+E(d.scr||'')+'</span><button id="repS">'+(r.st?'안 본 것으로':'확인함')+'</button><button id="repDel">삭제</button></div>';
+  h+='<p style="font-size:14px;white-space:pre-wrap">'+E(r.text||'(설명 없음)')+'</p>';
+  if(d.lcd)h+='<img src="'+E(d.lcd)+'" style="width:240px;border-radius:6px;border:1px solid #3a1d0e" alt="액정">';
+  const s=d.st||{};h+='<h4>상태</h4>'+tbl([['상태',E(s.state)],['모드',E(s.mode)],['회전',E(s.rot)],['RUSH 남은',E(s.left)],['연',E(s.chain)],['자동',E(s.auto)+' x'+E(s.spd)],['지금 연출',E(d.now?d.now.label+' ('+(+d.now.t).toFixed(1)+'초) '+d.now.file:'없음')]]);
+  if(d.route)h+='<h4>지금 길</h4>'+tbl(d.route.map((l,i)=>[i+1,E(l)]));
+  if(d.hist&&d.hist.length)h+='<h4>최근 연출·입력 (신고 시점 기준, 영상 이름을 누르면 편집 화면에서 열림)</h4>'+tbl(d.hist.slice().reverse().map(x=>[rel(x.t),E(x.k),x.k==='clip'?'<span class="clip c" data-f="'+E(x.f)+'">'+E(x.f)+' '+x.a+'~'+x.b+'</span>':'',E(x.l||(x.at!=null?'@'+x.at+'초':'')+(x.k==='spin'?(x.hit?'당첨':'리치'):'')),E(x.mse||''),x.ms!=null?x.ms+'ms':'',E(x.st||'')]));
+  if(d.stall&&d.stall.length)h+='<h4>멈춤 기록</h4>'+tbl(d.stall.map(x=>[E(x.t),x.ms+'ms',E(x.sk),E(x.lab),E(x.lg)]));
+  if(d.err&&d.err.length)h+='<h4>오류</h4><pre>'+E(d.err.join('\n'))+'</pre>';
+  h+='<h4>영상 재생기 · MSE</h4>'+tbl([['재생기',E(JSON.stringify(d.vid))],['MSE',E((d.mse&&d.mse.on?'켜짐':'꺼짐')+(d.mse&&d.mse.mms?' · MMS':''))],['지금·예약',E(JSON.stringify(d.mse&&d.mse.state))],['서비스 워커',E(d.sw)],['미리 받기',E(JSON.stringify(d.dl))]])+'<pre>'+E(((d.mse&&d.mse.log)||[]).join('\n'))+'</pre>';
+  if(d.gap&&d.gap.length)h+='<h4>연출 전환 시간</h4><pre>'+E(d.gap.map(g=>g.ms+'ms '+(g.pre?'이어짐 ':'')+g.label).join('\n'))+'</pre>';
+  h+='<h4>기기 · 설정</h4><pre>'+E(d.ua||'')+'\n커스텀: '+E(JSON.stringify(d.cust))+'</pre>';
+  $('repD').innerHTML=h;
+  $('repS').onclick=async()=>{await call('repst',{rid,st:r.st?0:1});await list();show(rid)};
+  $('repDel').onclick=async()=>{if(!confirm('이 신고를 지울까요? 되돌릴 수 없어요.'))return;await call('repdel',{rid});SEL=null;$('repD').innerHTML='';await list()};
+  $('repD').querySelectorAll('.clip').forEach(el=>el.onclick=()=>{const f='clips_out/'+el.dataset.f,e=REP.find(x=>x.file===f);if(e){ov.hidden=true;pick(e)}else alert('편집 목록에 없는 영상이에요: '+f)});
+  if(!r.st){await call('repst',{rid,st:1});const x=ROWS.find(x=>x.rid===rid);if(x)x.st=1;list()}};
+ $('repList').onclick=e=>{const el=e.target.closest('.rr');if(el)show(+el.dataset.r).catch(()=>{})};
+ $('repU').onchange=paint;$('repR').onclick=()=>list().catch(()=>{});$('repX').onclick=()=>{ov.hidden=true};
+ btn.onclick=()=>{if(!TK){showLogin();return}ov.hidden=false;list().catch(()=>{})};
+ setTimeout(()=>{if(TK)list().catch(()=>{})},1500);      /* 들어오면 새 신고 수를 버튼에 */
+})();
+</script>
 </body></html>
