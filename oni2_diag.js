@@ -6,7 +6,8 @@
   addEventListener('error', e => keep((e.message || 'error') + (e.filename ? ' @' + e.filename.split('/').pop().split('?')[0] + ':' + e.lineno : '')), true);
   addEventListener('unhandledrejection', e => keep('promise: ' + (e.reason && (e.reason.message || e.reason.name) || e.reason)));
   const standalone = () => !!(navigator.standalone || (matchMedia && matchMedia('(display-mode: standalone)').matches));
-  let box = null, tick = 0, cacheN = '?';
+  let box = null, tick = 0, cacheN = '?', QE = '';
+  const est = () => { try { navigator.storage.estimate().then(e => { QE = (e.usage / 1048576).toFixed(0) + ' / ' + (e.quota / 1048576).toFixed(0) + ' MB 사용'; }).catch(() => { }); } catch (e) { } };
   const TO = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
   const countCache = () => { try { TO(caches.open('oni2-v1').then(c => c.keys()), 3000).then(k => { cacheN = k.length; }).catch(e => { cacheN = e.message === 'timeout' ? '응답 없음(저장소 멈춤)' : '오류 ' + e.name; }); } catch (e) { cacheN = '없음'; } };
   const buf = v => { try { const b = v.buffered, o = []; for (let i = 0; i < b.length && i < 4; i++) o.push(b.start(i).toFixed(1) + '~' + b.end(i).toFixed(1)); return o.join(' ') || '없음'; } catch (e) { return '?'; } };
@@ -16,6 +17,8 @@
     L.push('판 ' + (window.BUILD || '?') + ' · ' + (standalone() ? '웹 앱' : '브라우저') + ' · ' + (window.ManagedMediaSource ? 'MMS' : window.MediaSource ? 'MSE' : 'MSE 없음'));
     let sw = '없음'; try { sw = navigator.serviceWorker ? (navigator.serviceWorker.controller ? '연결됨' : '연결 안 됨') : '지원 안 함'; } catch (e) { }
     L.push('서비스 워커 ' + sw + ' · 받아 둔 영상 ' + cacheN + '개');
+    { const d = window.ONI2DL; if (d) L.push('미리 받기 ' + d.state + (d.keysMs != null ? ' · 목록 ' + d.keysMs + 'ms' : '') + (d.total ? ' · ' + (d.got / 1048576).toFixed(0) + '/' + (d.total / 1048576).toFixed(0) + 'MB' : '') + (d.quota ? ' · 공간 ' + (d.usage / 1048576).toFixed(0) + '/' + (d.quota / 1048576).toFixed(0) + 'MB' : '') + (d.err ? ' · ' + d.err : '')); }
+    if (QE) L.push('저장 공간 ' + QE);
     let st = null; try { st = M.state && M.state(); } catch (e) { }
     L.push('MSE ' + (M.on ? '켜짐' : '꺼짐') + (st ? ' · 지금 ' + (st.cur ? st.cur.n + ' [' + st.cur.join.toFixed(1) + '~' + (isFinite(st.cur.end) ? st.cur.end.toFixed(1) : '∞') + ']' : '없음') + ' · 예약 ' + (st.q ? st.q.n : '없음') : ''));
     if (v) L.push('재생기 ' + v.id + ' 준비 ' + v.readyState + ' · ' + (v.paused ? '멈춤' : '재생') + ' · 시각 ' + (+v.currentTime || 0).toFixed(2) + ' · 크기 ' + v.videoWidth + 'x' + v.videoHeight + (v.error ? ' · 오류 ' + v.error.code : '') + ' · 버퍼 ' + buf(v));
@@ -30,7 +33,7 @@
   }
   function paint() { if (!box) return; box.querySelector('.dg').innerHTML = text(); }
   function open() {
-    if (box) return; countCache();
+    if (box) return; countCache(); est();
     box = document.createElement('div'); box.id = 'oni2Diag';
     box.style.cssText = 'position:fixed;left:6px;right:6px;top:calc(6px + env(safe-area-inset-top));z-index:99999;max-height:70vh;overflow:auto;padding:10px 12px 12px;border-radius:10px;background:rgba(0,0,0,.9);color:#e8e8e8;font:11px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 0 0 1px #ff9a3c;-webkit-user-select:text;user-select:text';
     box.innerHTML = '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;font:700 12px system-ui,sans-serif;color:#ffb36b">진단 (이 화면을 캡처해서 보내 주세요)<span style="flex:1"></span>' +
