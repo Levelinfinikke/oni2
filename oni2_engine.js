@@ -278,7 +278,7 @@ const ENG = (function () {
   function vibTbl(f) { const o = TUNE[f], L = o && o.vib; if (!L || !L.length) return null; const key = window.ONI2VIBREV + '|' + L.length; if (VBT[f] && VBT[f].k === key) return VBT[f].t;
     const M = L.map(vibNorm).filter(m => m && m.t && m.t.length), N = Math.ceil(Math.max(...M.map(m => m.t[m.t.length - 1])) * 30) + 20, a = new Uint8Array(N);
     for (const m of M) { const i0 = Math.round(m.t[0] * 30), S = Math.max(1, Math.min(9, m.s || 9)), lo = Math.max(1, Math.round(S / 3));
-      if (m.t.length > 1) { const i1 = Math.round(m.t[1] * 30); for (let i = i0; i < i1 && i < N; i++) a[i] = Math.max(a[i], Math.round(lo + (S - lo) * (i - i0) / Math.max(1, i1 - i0 - 1))); }
+      if (m.t.length > 1) { const i1 = Math.round(m.t[1] * 30); for (let i = i0; i < i1 && i < N; i++) a[i] = Math.max(a[i], m.m === 'hold' ? S : Math.round(lo + (S - lo) * (i - i0) / Math.max(1, i1 - i0 - 1))); }      /* m:'hold' = 이어짐(처음부터 끝까지 같은 세기), 아니면 크레셴도 */
       else for (let k = 0; k < 18 && i0 + k < N; k++) a[i0 + k] = Math.max(a[i0 + k], Math.round(S * Math.pow(1 - k / 18, .6))); }
     VBT[f] = { k: key, t: a }; return a; }
   let vbOn = 0, vbPh = 0, vbBuzz = 0;

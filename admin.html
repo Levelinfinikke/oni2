@@ -64,11 +64,11 @@ input[type=range]{accent-color:var(--o)}kbd{border:1px solid #5a2c12;border-radi
    <div class="row"><button id="dMid" class="go" title="mid 로고 낙하: 쿵 떨어져 3.8초 머문 뒤 2.27초 동안 일정한 속도로 천천히 올라옴(6.07초). live03 원본 11:02.87 을 프레임마다 재서 만든 움직임">로고 mid 낙하 (지금)</button><button id="dDrop1" class="go" title="지금 위치에서 로고가 쿵 떨어져 1.7초 머문 뒤 0.85초에 걸쳐 천천히 올라옴(흐려지지 않음, 2.70초). live02 원본 9:27.23 을 프레임마다 재서 만든 움직임">로고 쿵·머묾·천천히 (지금)</button><button id="dBump" class="go" title="지금 위치에서 로고가 쿵, 쿵 2번 살짝 내려갔다 올라옴(흐려지지 않음, 0.92초). live02_00058.37 24.53초를 프레임마다 재서 만든 움직임">로고 쿵쿵 ×2 (지금)</button><span class="hint">mid 6.07초 · 쿵·머묾 2.70초 · 쿵쿵 0.92초</span></div>
    <div class="row" id="dList"></div>
    <div class="row"><h3>📳 진동</h3><span class="hint">세기</span><button id="vM">−</button><span id="vs">9</span><button id="vP">+</button><span class="hint">1(약) ~ 9(최대)</span></div>
-   <div class="row"><button id="vHit">지금 = 쾅</button><button id="vCres">크레셴도 시작</button><span id="vRec"></span></div>
-   <div class="row hint">재생하면서 <kbd>V</kbd> 짧게 = 쾅 · <kbd>V</kbd> 누르고 있기 = 크레셴도(누른 동안). 화면의 기기와 휴대폰(진동 켜기일 때)이 같이 떨려요.</div>
+   <div class="row"><button id="vHit">지금 = 쾅</button><button id="vHold">이어짐 시작</button><button id="vCres">크레셴도 시작</button><span id="vRec"></span></div>
+   <div class="row hint">재생하면서 <kbd>V</kbd> 짧게 = 쾅 · <kbd>V</kbd> 누르고 있기 = 이어짐(누른 동안 정한 세기 그대로) · <kbd>C</kbd> 누르고 있기 = 크레셴도(누른 동안 점점 세짐). 화면의 기기와 휴대폰(진동 켜기일 때)이 같이 떨려요.</div>
    <div class="row" id="vList"></div>
    <div class="row"><button id="save" class="go">저장 (Ctrl+S)</button><span id="msg"></span><span style="flex:1"></span><span class="hint" id="who"></span><button id="lgOut">로그아웃</button><a href="./" style="color:var(--m)">게임으로</a></div>
-   <div class="row hint">단축키: <kbd>K</kbd> 재생/멈춤 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 5초 · <kbd>,</kbd><kbd>.</kbd> 1프레임 · <kbd>[</kbd><kbd>]</kbd> 자르기 · <kbd>D</kbd><kbd>F</kbd> 낙하 시작·끝 · <kbd>V</kbd> 진동 · <kbd>1</kbd>~<kbd>9</kbd> 진동 세기.
+   <div class="row hint">단축키: <kbd>K</kbd> 재생/멈춤 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 5초 · <kbd>,</kbd><kbd>.</kbd> 1프레임 · <kbd>[</kbd><kbd>]</kbd> 자르기 · <kbd>D</kbd><kbd>F</kbd> 낙하 시작·끝 · <kbd>V</kbd> 쾅·이어짐 · <kbd>C</kbd> 크레셴도 · <kbd>1</kbd>~<kbd>9</kbd> 진동 세기.
     저장하면 서버(R2)에 올라가 게임에 반영돼요(게임 새로고침). 자르기는 그 영상 파일을 쓰는 모든 연출에 적용돼요. 시각은 영상 파일 기준 초.</div>
   </div>
  </div>
@@ -134,7 +134,7 @@ function draw(){if(!cur)return;const o=TUNE[cur.file]||{},D=dur()||1,b=$('bar'),
  h+='<div class="ph" style="left:'+x(v.currentTime)+'"></div>';b.innerHTML=h;
  $('cInfo').textContent=o.cut?('시작 '+fmt(o.cut[0]??0)+' · 끝 '+fmt(o.cut[1]??D)+' (남는 길이 '+((o.cut[1]??D)-(o.cut[0]??0)).toFixed(2)+'초)'):'자르지 않음 (전체 '+D.toFixed(2)+'초)';
  $('dList').innerHTML=drops(cur.file).map((d,i)=>'<span class="chip">'+(d[2]==='bump2'?'쿵쿵 ':d[2]==='drop1'?'쿵·머묾 ':d[2]==='mid'?'mid 낙하 ':'낙하 ')+fmt(d[0])+' ~ '+fmt(d[1])+' · 깊이 '+(+d[3]).toFixed(3)+' <button data-dp="'+i+'">▶</button><button data-dd="'+i+'">✕</button></span>').join('')+(dA!=null||dB!=null?'<span class="hint">새 낙하: '+fmt(dA)+' ~ '+fmt(dB)+' → \'낙하 추가\'를 눌러야 들어가요</span>':'');
- $('vList').innerHTML=vibs(cur.file).map((z,i)=>'<span class="chip">'+(z.t.length>1?'크레셴도 ':'쾅 ')+z.t.map(fmt).join('~')+' · 세기 <b>'+z.s+'</b><button data-vsm="'+i+'">−</button><button data-vsp="'+i+'">+</button><button data-vn="'+i+'|-0.05" title="0.05초 앞으로">◀</button><button data-vn="'+i+'|0.05" title="0.05초 뒤로">▶</button><button data-vp="'+i+'" title="보기">👁</button><button data-vd="'+i+'">✕</button></span>').join('')||'<span class="hint">아직 찍은 진동이 없어요.</span>';
+ $('vList').innerHTML=vibs(cur.file).map((z,i)=>'<span class="chip">'+(z.t.length>1?(z.m==='hold'?'이어짐 ':'크레셴도 '):'쾅 ')+z.t.map(fmt).join('~')+' · 세기 <b>'+z.s+'</b><button data-vsm="'+i+'">−</button><button data-vsp="'+i+'">+</button><button data-vn="'+i+'|-0.05" title="0.05초 앞으로">◀</button><button data-vn="'+i+'|0.05" title="0.05초 뒤로">▶</button><button data-vp="'+i+'" title="보기">👁</button><button data-vd="'+i+'">✕</button></span>').join('')||'<span class="hint">아직 찍은 진동이 없어요.</span>';
  $('vs').textContent=vS;$('okCur').checked=isOk(cur.file);$('vCres').textContent=vCres!=null?'크레셴도 끝 (시작 '+fmt(vCres)+')':'크레셴도 시작';$('vCres').classList.toggle('on',vCres!=null)}
 /* ── 실기(led_preview.html?sim): 게임 엔진 대신 이 화면이 Sim 을 흉내 냄 → 액정 = 지금 영상, 로고 낙하 = 편집 중인 낙하, LED = 구운 LED(있으면) ── */
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',LEDC={};
@@ -151,14 +151,14 @@ let VREV=0;const VT={};
 function vibTbl(f){const L=vibs(f);if(!L.length)return null;const k=VREV;if(VT[f]&&VT[f].k===k)return VT[f].t;
  const N=Math.ceil(Math.max(...L.map(m=>m.t[m.t.length-1]))*30)+20,a=new Uint8Array(N);
  for(const m of L){const i0=Math.round(m.t[0]*30),S=Math.max(1,Math.min(9,m.s||9)),lo=Math.max(1,Math.round(S/3));
-  if(m.t.length>1){const i1=Math.round(m.t[1]*30);for(let i=i0;i<i1&&i<N;i++)a[i]=Math.max(a[i],Math.round(lo+(S-lo)*(i-i0)/Math.max(1,i1-i0-1)))}
+  if(m.t.length>1){const i1=Math.round(m.t[1]*30);for(let i=i0;i<i1&&i<N;i++)a[i]=Math.max(a[i],m.m==='hold'?S:Math.round(lo+(S-lo)*(i-i0)/Math.max(1,i1-i0-1)))}
   else for(let q=0;q<18&&i0+q<N;q++)a[i0+q]=Math.max(a[i0+q],Math.round(S*Math.pow(1-q/18,.6)))}
  VT[f]={k,t:a};return a}
 let vbPh=0,vbBuzz=0;const MW=$('mw');
 function vibFrame(a){if(!a){MW.style.translate='';return}vbPh^=1;const r=a/9*MW.offsetWidth*.006,dx=(vbPh?1:-1)*r*(.6+.4*Math.random()),dy=(Math.random()-.5)*r*1.2;MW.style.translate=dx.toFixed(1)+'px '+dy.toFixed(1)+'px';
  const now=performance.now();if(navigator.vibrate&&a>=5&&now-vbBuzz>250){vbBuzz=now;try{navigator.vibrate(a>=8?120:60)}catch(e){}}}
 setInterval(()=>{if(!cur)return;let a=0;const tb=vibTbl(cur.file),fi=Math.floor(v.currentTime*30);if(tb&&!v.paused&&fi>=0&&fi<tb.length)a=tb[fi];
- if(vDown&&!v.paused){const d=v.currentTime-vDown.t;a=Math.max(a,d<.25?vS:Math.round(Math.max(1,vS/3)+(vS-Math.max(1,vS/3))*Math.min(1,d/2)))}vibFrame(a)},40);      /* V 를 누르고 있는 동안에도 미리 떨림 */
+ if(vDown&&!v.paused){const d=v.currentTime-vDown.t;a=Math.max(a,!vDown.c?vS:Math.round(Math.max(1,vS/3)+(vS-Math.max(1,vS/3))*Math.min(1,d/2)))}vibFrame(a)},40);      /* 누르고 있는 동안 미리 떨림: V = 정한 세기 그대로, C = 점점 세짐 */      /* V 를 누르고 있는 동안에도 미리 떨림 */
 function tick(){if(cur&&!LOADING&&v.readyState>0){$('tm').textContent=fmt(v.currentTime)+' / '+fmt(dur())+'  (원본 '+(cur.id||'')+' '+fmt((cur.a||0)+v.currentTime)+')';
   if(stopAt!=null&&v.currentTime>=stopAt){v.pause();stopAt=null}
   const b=$('bar').querySelector('.ph');if(b)b.style.left=(Math.max(0,Math.min(1,v.currentTime/(dur()||1)))*100).toFixed(3)+'%'}requestAnimationFrame(tick)}
@@ -183,11 +183,12 @@ $('dBump').onclick=()=>{if(!cur)return;const t=+v.currentTime.toFixed(3),o=T(cur
 $('dRst').onclick=()=>{if(!cur||!TUNE[cur.file])return;delete TUNE[cur.file].drop;clean(cur.file);setDirty(true);draw();list()};
 $('dList').onclick=e=>{const b=e.target;if(b.dataset.dp!=null){const d=drops(cur.file)[+b.dataset.dp];seek(Math.max(0,d[0]-1));stopAt=d[1]+.3;v.play()}else if(b.dataset.dd!=null){const o=T(cur.file);o.drop=drops(cur.file).map(d=>d.slice());o.drop.splice(+b.dataset.dd,1);setDirty(true);draw();list()}};
 /* ── 진동 찍기 (GhoulSim 과 같음): V 짧게 = 쾅, 누르고 있기 = 크레셴도 ── */
-function vAdd(t){if(!cur)return;const o=T(cur.file);(o.vib=(o.vib||[]).map(vibNorm)).push({t:t.map(x=>+x.toFixed(3)),s:vS});o.vib.sort((a,b)=>a.t[0]-b.t[0]);setDirty(true);draw();list()}
+function vAdd(t,mode){if(!cur)return;const o=T(cur.file),m={t:t.map(x=>+x.toFixed(3)),s:vS};if(mode==='hold'&&t.length>1)m.m='hold';(o.vib=(o.vib||[]).map(vibNorm)).push(m);o.vib.sort((a,b)=>a.t[0]-b.t[0]);setDirty(true);draw();list()}
 const setVS=n=>{vS=Math.max(1,Math.min(9,n));try{localStorage.setItem('oni2AdmVS',vS)}catch(e){}draw()};
 $('vM').onclick=()=>setVS(vS-1);$('vP').onclick=()=>setVS(vS+1);
 $('vHit').onclick=()=>{if(cur)vAdd([v.currentTime])};
 $('vCres').onclick=()=>{if(!cur)return;if(vCres==null){vCres=v.currentTime;draw()}else{const a=vCres;vCres=null;if(v.currentTime>a+.1)vAdd([a,v.currentTime]);else draw()}};
+let vHoldT=null;$('vHold').onclick=()=>{if(!cur)return;if(vHoldT==null){vHoldT=v.currentTime;$('vHold').textContent='이어짐 끝 (시작 '+fmt(vHoldT)+')';$('vHold').classList.add('on')}else{const a=vHoldT;vHoldT=null;$('vHold').textContent='이어짐 시작';$('vHold').classList.remove('on');if(v.currentTime>a+.1)vAdd([a,v.currentTime],'hold')}};
 $('vList').onclick=e=>{const b=e.target.closest('button');if(!b||!cur)return;const L=vibs(cur.file);let i;
  if(b.dataset.vd!=null){L.splice(+b.dataset.vd,1);clean(cur.file)}
  else if(b.dataset.vsm!=null){i=+b.dataset.vsm;L[i].s=Math.max(1,L[i].s-1)}else if(b.dataset.vsp!=null){i=+b.dataset.vsp;L[i].s=Math.min(9,L[i].s+1)}
@@ -206,13 +207,13 @@ if(!TK)showLogin();else $('who').textContent='관리자';
 const keyIn=e=>e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='checkbox'||e.target.tagName==='SELECT';
 addEventListener('keydown',e=>{if(keyIn(e))return;const k=e.key;
  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='s'){e.preventDefault();save();return}
- if(e.code==='KeyV'){e.preventDefault();if(e.repeat||vDown||!cur)return;vDown={t:v.currentTime,w:performance.now()};$('vRec').textContent='● 찍는 중';return}
+ if(e.code==='KeyV'||e.code==='KeyC'){e.preventDefault();if(e.repeat||vDown||!cur)return;const c=e.code==='KeyC';vDown={t:v.currentTime,w:performance.now(),c};$('vRec').textContent=c?'● 크레셴도 찍는 중':'● 찍는 중';return}      /* V 짧게 = 쾅, V 꾹 = 이어짐, C 꾹 = 크레셴도 */
  if(/^[1-9]$/.test(k)){setVS(+k);return}
  if(k==='k'||k==='K'||k===' '){e.preventDefault();$('bPlay').click()}else if(k==='ArrowLeft'){e.preventDefault();seek(v.currentTime-(e.shiftKey?5:1))}else if(k==='ArrowRight'){e.preventDefault();seek(v.currentTime+(e.shiftKey?5:1))}
  else if(k===','){$('bB1').click()}else if(k==='.'){$('bF1').click()}else if(k==='['){$('cA').click()}else if(k===']'){$('cB').click()}
  else if(k==='d'||k==='D'){$('dA').click()}else if(k==='f'||k==='F'){$('dB').click()}},true);
-addEventListener('keyup',e=>{if(e.code!=='KeyV'||!vDown)return;const d=vDown;vDown=null;$('vRec').textContent='';const t=v.currentTime;
- if(performance.now()-d.w<250||t-d.t<.25)vAdd([d.t]);else vAdd([d.t,t])},true);
+addEventListener('keyup',e=>{if(!vDown||e.code!==(vDown.c?'KeyC':'KeyV'))return;const d=vDown;vDown=null;$('vRec').textContent='';const t=v.currentTime;
+ if(performance.now()-d.w<250||t-d.t<.25){if(!d.c)vAdd([d.t])}else vAdd([d.t,t],d.c?'cres':'hold')},true);      /* C 를 짧게 누르면 아무것도 안 찍음 */
 /* 실기 그림 안에서 친 키도 이 화면으로 */
 $('mach').addEventListener('load',()=>{try{const w=$('mach').contentWindow;for(const ty of ['keydown','keyup'])w.addEventListener(ty,e=>{dispatchEvent(new KeyboardEvent(ty,{key:e.key,code:e.code,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,metaKey:e.metaKey,repeat:e.repeat}));e.preventDefault();e.stopPropagation()},true)}catch(e){}});
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
