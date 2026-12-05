@@ -420,8 +420,8 @@ const ENG = (function () {
   /* 건너뛰기: ① 통상 대기 → 다음 당첨까지의 회전을 한 번에  ② RUSH 뼈대 → 당첨 회전으로(꽝이면 끝 2초 전)  ③ 그 밖 → 영상 끝 2초 전 */
   function skip() {
     const p = play_;
-    if (S.state === 'normal' && window.OSRC) { if (S.busy || !canSpin()) return; S.busy = true; return OSRC.skip().then(k => { if (k == null || !window.OSRC) { S.busy = false; return; } S.rot += k + 1; spent(k + 1); const h = OSRC.normal(); S.svHit = h && h !== 'lose' ? h : null; gpush(); hud(); if (S.svHit) { vib([60, 40, 120]); win(); } else S.busy = false; }); }      /* 서버 지갑: 다음 당첨까지를 서버가 한 번에 확정 */
-    if (S.state === 'normal') { if (S.busy || !canSpin()) return; let k = Math.max(1, Math.ceil(Math.log(1 - RND()) / Math.log(1 - Math.min(.9, P_NORMAL * S.mult)))); if (HOOK.skipCap) { const c = HOOK.skipCap(k); if (c < k) { S.rot += c; spent(c); gpush(); hud(); return; } } S.busy = true; S.rot += k; spent(k); gpush(); hud(); vib([60, 40, 120]); return win(); }
+    if (S.state === 'normal' && window.OSRC) { if (S.busy || !canSpin()) return; S.busy = true; return OSRC.skip().then(k => { if (k == null || !window.OSRC) { S.busy = false; return; } S.rot += k + 1; spent(k + 1); const h = OSRC.normal(); S.svHit = h && h !== 'lose' ? h : null; gpush(); hud(); if (S.svHit) win(); else S.busy = false; }); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */      /* 서버 지갑: 다음 당첨까지를 서버가 한 번에 확정 */
+    if (S.state === 'normal') { if (S.busy || !canSpin()) return; let k = Math.max(1, Math.ceil(Math.log(1 - RND()) / Math.log(1 - Math.min(.9, P_NORMAL * S.mult)))); if (HOOK.skipCap) { const c = HOOK.skipCap(k); if (c < k) { S.rot += c; spent(c); gpush(); hud(); return; } } S.busy = true; S.rot += k; spent(k); gpush(); hud(); return win(); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */
     if (S.state === 'rush' && S.rushSkip) return S.rushSkip();
     if (!p || p.clip.loop) return; ballFlush(p); const to = (p.be != null ? p.be : p.clip.b) - 2; if (tf(p) < to) tset(p, to);
   }
