@@ -247,6 +247,6 @@ const RANK = (function () {
     const w = q('wReset'); if (w && w.parentNode) { const row = document.createElement('div'); row.id = 'wRstRow'; w.parentNode.insertBefore(row, w); row.appendChild(w); const nb = document.createElement('button'); nb.id = 'wNote'; nb.title = '랭킹 알림 켜기 / 끄기'; row.appendChild(nb);
       const paintN = () => { const on = ON(); nb.textContent = on ? '🔔 랭킹 알림' : '🔕 알림 꺼짐'; nb.classList.toggle('off', !on); }; paintN();
       nb.onclick = () => { nb.blur(); LS('oni2Note', ON() ? 0 : 1); paintN(); if (ON()) poll(); else { Qn = []; box.classList.remove('on'); } }; } }
-  return { on: () => !!R.on, spent, paid, seqEnd, state: () => { }, toast, openRank, openSet, started: () => { if (R.on) dayShow(R.day); }, get R() { return R; } };
+  return { on: () => !!R.on, spent, paid, seqEnd, state: () => { }, toast, openRank, openSet, started: () => { },      /* 새로고침·다시 들어올 때는 DAY 를 띄우지 않음 — DAY 가 넘어갈 때·챌린지를 새로 시작할 때만(사용자 2026-12-06) */ get R() { return R; } };
 })();
 window.RANK = RANK;
