@@ -186,7 +186,7 @@ const UI = (function () {
   mach.addEventListener('load', () => { hookMach(); machAuto(); }); if (!mach.getAttribute('src')) mach.src = mach.dataset.src; hookMach();      /* 기기 그림은 엔진(Sim)이 준비된 뒤에 엶 — 먼저 열리면 단독 미리보기 화면(회색)으로 떴음(2026-12-05) */
   /* 기기 버튼(PUSH): 할 일이 없으면 통상에선 한 번 회전 */
   { const p0 = window.Sim.push; window.Sim.push = () => { if (!started) return; if (!p0() && S.state === 'normal') ENG.queueSpin(); }; }      /* 연타: 쌓아서 이어 돌림 */
-  let upHT = 0; addEventListener('keyup', e => { if (e.key === 'ArrowUp') { clearTimeout(upHT); window.Sim.hold(false); } });
+  let upHT = 0; addEventListener('keyup', e => { if (e.key === 'ArrowUp') { clearTimeout(upHT); window.Sim.hold(false); try { const mw = q('mach').contentWindow; if (mw.btnVis) mw.btnVis(false); } catch (_) { } } });
   { let hp = null; window.Sim.hold = on => { if (!started) return; if (on) { if (hp == null && S.state === 'normal') { hp = ai; setAuto(SP.length - 1); } } else if (hp != null) { const k = hp; hp = null; setAuto(k); } }; }      /* 기기 버튼 꾹 = 누르는 동안 50배속(999 와 같음), 떼면 원래 AUTO 로 */
   setView();
 
@@ -200,7 +200,7 @@ const UI = (function () {
     if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; ENG.pressSkip(); }
     else if (e.key === 'Enter') { e.preventDefault(); if (S.state === 'normal') ENG.spin(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!ENG.selKey(e.key) && e.key === 'ArrowRight') ENG.seek5(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) { window.Sim.push(); clearTimeout(upHT); upHT = setTimeout(() => window.Sim.hold(true), 450); } }      /* ↑ 꾹 = 기기 버튼 꾹 */      /* ↑ = PUSH (기기 버튼) */
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) { try { const mw = q('mach').contentWindow; if (mw.btnVis) mw.btnVis(true); } catch (_) { } window.Sim.push(); clearTimeout(upHT); upHT = setTimeout(() => window.Sim.hold(true), 450); } }      /* ↑ 꾹 = 기기 버튼 꾹 */      /* ↑ = PUSH (기기 버튼) */
     else if (e.key === 'ArrowDown') { e.preventDefault(); if (!e.repeat) handleStep(); }      /* ↓ = 핸들(AUTO 배속) */
     else if (e.repeat) return;
     else if (k === 'm') { ENG.setMuted(!ENG.muted); }

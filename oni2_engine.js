@@ -188,7 +188,7 @@ const ENG = (function () {
   /* ── RUSH 모드 고르기(rush_select.html) · PUSH ── */
   let OVL = null;
   const selWin = () => { const f = $('sel'); try { return f.style.display === 'block' && f.contentWindow && f.contentWindow.RushSelect ? f.contentWindow : null; } catch (e) { return null; } };
-  function isCountNow() { const p = play_; if (!p) return false; const c = p.clip; return /count|계수/i.test((p.label || '') + ' ' + ((c.src && c.src.file) || '') + ' ' + ((c.ex && c.ex.srcfile) || '')); }
+  function isCountNow() { const p = play_; if (!p) return false; const c = p.clip, sn = ((c.src && (c.src.n || c.src.name)) || '').trim(); if (/^count1500 direct$/.test(sn) || (SEQ && SEQ.list.slice(0, SEQ.i).some(([x]) => /^(last ?chance|lastchance)/i.test((x.n || x.name || '').trim())))) return false;      /* 라스트 찬스 뒤 1500 계수(편의점 → count1500 direct 등)에서는 RUSH 모드 고르기 없음(사용자 2026-12-06) */ return /count|계수/i.test((p.label || '') + ' ' + ((c.src && c.src.file) || '') + ' ' + ((c.ex && c.ex.srcfile) || '')); }
   function btnTarget() {
     const p = play_; if (!p || !p.clip.btn) return null; const c = p.clip, off = c.off || 0, now = tf(p) + off, end = (p.be != null ? p.be : c.b) + off, m = ((DS[c.id] || {}).marks || []).find(m => !m.del && Math.abs(m.t - c.t) < .01); if (m && isBe(m)) return null;
     const r = m && bsbe(c.id, m), to = r && r.be > now + .05 && r.be < end - .05 ? r.be : end - .03; return to > now ? to - off : null;
