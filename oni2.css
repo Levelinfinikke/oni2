@@ -269,3 +269,6 @@ body.novib #machine{translate:none!important}
 #gvT i{position:absolute;top:2px;left:2px;width:30px;height:18px;border-radius:9px;background:#f4f4f6;box-shadow:0 1px 3px rgba(0,0,0,.45);color:#26262c;font-style:normal;line-height:18px;text-align:center;transition:transform .22s cubic-bezier(.3,.7,.3,1)}
 #gvT.all{background:#3a2f18;box-shadow:inset 0 0 0 1px #6b5526}#gvT.all i{transform:translateX(28px)}
 #gCv.gv7{touch-action:pan-y;cursor:grab}#gCv.gv7:active{cursor:grabbing}
+
+/* 기기 흔들림은 합성만으로(다시 그리기 없이) — vibLoop 가 초당 60번 translate 를 바꿈 (2026-12-06) */
+#machine{will-change:translate}

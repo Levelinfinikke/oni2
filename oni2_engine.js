@@ -182,7 +182,7 @@ const ENG = (function () {
   setInterval(() => {
     const p = play_; if (!p) return; const t = tf(p); ballTick(p, t); if (p.clip.onTime) p.clip.onTime(t); if (play_ !== p) return;
     { const f = p.clip.file, bd = (TUNE[f] && TUNE[f].bdrop) || (AUTO[f] && AUTO[f].bdrop); if (bd && !fast() && !p.v.paused) for (const t0 of bd) if (t >= t0 && t < t0 + .5 && !(p.bdd || (p.bdd = {}))[t0]) { p.bdd[t0] = 1; FX.drop = Date.now(); vib([40, 30, 40]); }      /* 영상 속 버튼 낙하음(src/oni2_bdrop_scan.py → auto_tune bdrop, 편집 화면 TUNE.bdrop 우선) 순간 버튼 낙하 + 무지개 — 소리는 영상에 이미 있음 (2026-12-05) */ }
-    { const tb = vibTbl(p.clip.file), fi = Math.floor(t * 30); vibFrame(tb && fi >= 0 && fi < tb.length && !p.v.paused ? tb[fi] : 0); }      /* 진동(편집 화면에서 찍은 세기 표, GhoulSim 방식) */
+    /* 진동은 아래 vibLoop(화면 그리기 주기마다)에서 — 예전엔 여기(40ms 타이머)라 초당 25번·들쭉날쭉해서 뚝뚝 끊겼음(2026-12-06) */
     if (p.tk !== tok) return;      /* 이미 다른 재생을 시작함(새 클립을 받는 중): 끝·반복 처리를 하지 않음 — 반복 재시작이 진행 중인 재생을 취소하던 문제 */
     const pe = p.be != null ? p.be : p.clip.b;
     if (p.clip.loop && p.toff != null && !p.lq && pe - t < 3) { p.lq = 1; MX.queue(p.clip.file, p.clip.a || 0); }      /* MSE 반복: 끝나기 3초 전에 처음 부분을 이어 붙여 예약 → 이음매 없이 다시 */
@@ -311,7 +311,23 @@ const ENG = (function () {
   function vibFrame(a) { if (!a || document.body.classList.contains('novib') || window.__hold) { if (vbOn) { vbOn = 0; if (!SHK) MCH.style.translate = ''; } return; }
     const HX = window.HYPER ? 2 : 1; vbOn = 1; vbPh ^= 1; const r = a * HX / 9 * MCH.offsetWidth * .006, dx = (vbPh ? 1 : -1) * r * (.6 + .4 * Math.random()), dy = (Math.random() - .5) * r * 1.2; MCH.style.translate = dx.toFixed(1) + 'px ' + dy.toFixed(1) + 'px';
     const now = performance.now(); if (navigator.vibrate && a * HX >= 5 && now - vbBuzz > 250 / HX && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) { vbBuzz = now; try { navigator.vibrate(a * HX >= 8 ? 120 * HX : 60 * HX); } catch (e) { } } }      /* 999lite 와 같은 흔들림 · 세기 5 이상이면 휴대폰도 진동 */
-  function shake(ms, a) { if (document.body.classList.contains('novib') || window.__hold) return; const H = window.HYPER ? 2 : 1, now = performance.now(); if (SHK && now - SHK.t0 < SHK.d && SHK.a > a * H) return; SHK = { t0: now, d: Math.max(250, ms) * (H > 1 ? 1.4 : 1), a: a * H }; if (!shR) shR = requestAnimationFrame(shStep); }
+  /* 기기 흔들림(2026-12-06 사용자: 999 보다 프레임이 적고 끊김): 화면 그리기 주기(rAF, 초당 60번)마다 갱신.
+     세기 = 찍은 진동 표(초당 30칸)를 프레임 사이로 이어서 + 쾅(shake) 중 큰 것. 움직임 = 좌우로 튀는 대신 부드러운 약 16Hz 진동(세기에 작은 흔들림을 섞음). 휴대폰 진동 규칙은 그대로(세기 5 이상) */
+  let vbW = 0, vbWt = 0;
+  function vibLoop(now) { requestAnimationFrame(vibLoop); vibStep(now); }
+  function vibStep(now) {
+    if (!MCH) return; if (document.body.classList.contains('novib') || window.__hold) { if (vbOn || SHK) { vbOn = 0; SHK = null; MCH.style.translate = ''; } return; }
+    const p = play_; let a = 0;
+    if (p && p.tk === tok && p.v && !p.v.paused) { const tb = vibTbl(p.clip.file); if (tb) { const ft = tf(p) * 30, i = Math.floor(ft); if (i >= 0 && i < tb.length) a = tb[i] + ((i + 1 < tb.length ? tb[i + 1] : 0) - tb[i]) * (ft - i); } }
+    if (now - vbWt > 500 || !vbW) { vbW = MCH.offsetWidth || 400; vbWt = now; }      /* 폭은 0.5초마다만 읽음(매 프레임 읽으면 레이아웃 계산) */
+    const HX = window.HYPER ? 2 : 1; let r = a * HX / 9 * vbW * .006; const sk = SHK;
+    if (sk) { const k = (now - sk.t0) / sk.d; if (k >= 1) SHK = null; else r = Math.max(r, sk.a * Math.pow(1 - k, .6) * vbW * .006); }
+    if (r < .06) { if (vbOn) { vbOn = 0; MCH.style.translate = ''; } return; }
+    vbOn = 1; const tt = now / 1000, w = tt * 2 * Math.PI * 16, jit = .78 + .22 * Math.sin(tt * 37.7) * Math.sin(tt * 23.3 + 1.1);
+    MCH.style.translate = (Math.sin(w) * r * jit).toFixed(2) + 'px ' + (Math.sin(w * 1.37 + 1.7) * r * .55 * jit).toFixed(2) + 'px';
+    if (a && navigator.vibrate && a * HX >= 5 && now - vbBuzz > 250 / HX && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) { vbBuzz = now; try { navigator.vibrate(a * HX >= 8 ? 120 * HX : 60 * HX); } catch (e) { } } }
+  requestAnimationFrame(vibLoop); window.ONI2VIB = { step: () => vibStep(performance.now()) };      /* step: 시험용(한 번 계산) */
+  function shake(ms, a) { if (document.body.classList.contains('novib') || window.__hold) return; const H = window.HYPER ? 2 : 1, now = performance.now(); if (SHK && now - SHK.t0 < SHK.d && SHK.a > a * H) return; SHK = { t0: now, d: Math.max(250, ms) * (H > 1 ? 1.4 : 1), a: a * H }; }      /* 움직임은 vibLoop 가 그림 */
   const vib = p => { try { if (document.body.classList.contains('novib')) return; const tot = Array.isArray(p) ? p.reduce((x, y) => x + y, 0) : (+p || 0); shake(Math.min(1800, tot + 150), tot >= 600 ? 9 : tot >= 200 ? 7 : 5);
     if (navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) navigator.vibrate(window.HYPER ? (Array.isArray(p) ? p.map((x, i) => i % 2 ? x : x * 2) : p * 2) : p); } catch (e) { } };      /* 한 번도 누르기 전엔 브라우저가 막고 오류를 냄 */
 
