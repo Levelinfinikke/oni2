@@ -316,7 +316,7 @@ const ENG = (function () {
     if (S.state !== 'normal' || S.busy || !canSpin()) return; showSpin(); S.busy = true; S.rot++; spent(1);
     const OS = window.OSRC, svh = OS ? OS.normal() : null; if (OS) S.svHit = svh && svh !== 'lose' ? svh : null;      /* 오니 챌린지(서버 지갑): 당첨·종류는 서버가 정함 */
     const hit = OS ? !!S.svHit : (S.force || RND() < P_NORMAL * S.mult), reach = !hit && S.spd < 20 && RND() < 1 / 14 && (REACH.length || GX1.length); S.force = false; gpush(); hud(); hesoIn(); if (!hit) cuSpinMiss();
-    const done = () => setTimeout(() => hit ? (vib([60, 40, 120]), win()) : reach ? lose() : (S.busy = false, S.auto ? setTimeout(spin, Math.max(0, 250 / S.spd)) : S.rq > 0 && (S.rq--, setTimeout(spin, 0))), hit || reach ? 500 / Math.min(4, S.spd) : 0);
+    const done = () => setTimeout(() => hit ? win() /* 통상 첫 당첨 연출 시작 진동 없앰(사용자 2026-12-06) */ : reach ? lose() : (S.busy = false, S.auto ? setTimeout(spin, Math.max(0, 250 / S.spd)) : S.rq > 0 && (S.rq--, setTimeout(spin, 0))), hit || reach ? 500 / Math.min(4, S.spd) : 0);
     if (S.spd >= 20 && !hit) { if (T.tot % 20 === 0) save(); return done(); }
     setTimeout(done, (S.rq > 0 ? 350 : 900) / Math.min(4, S.spd));      /* 연타로 쌓인 회전은 짧게(999 의 RQ 와 같음) */
   }
