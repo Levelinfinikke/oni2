@@ -68,6 +68,8 @@ input[type=range]{accent-color:var(--o)}kbd{border:1px solid #5a2c12;border-radi
    <div class="row"><button id="vHit">지금 = 쾅</button><button id="vHold">이어짐 시작</button><button id="vCres">크레셴도 시작</button><span id="vRec"></span></div>
    <div class="row hint">재생하면서 <kbd>V</kbd> 짧게 = 쾅 · <kbd>V</kbd> 누르고 있기 = 이어짐(누른 동안 정한 세기 그대로) · <kbd>C</kbd> 누르고 있기 = 크레셴도(누른 동안 점점 세짐). 화면의 기기와 휴대폰(진동 켜기일 때)이 같이 떨려요.</div>
    <div class="row" id="vList"></div>
+   <div class="row"><h3>🤖 자동 제안</h3><button id="aDrop">제안 낙하 받기</button><button id="aVib">제안 진동 받기</button><span class="hint" id="aInfo"></span></div>
+   <div class="row" id="aCand"></div>
    <div class="row"><button id="save" class="go">저장 (Ctrl+S)</button><span id="msg"></span><span style="flex:1"></span><span class="hint" id="who"></span><button id="lgOut">로그아웃</button><a href="./" style="color:var(--m)">게임으로</a></div>
    <div class="row hint">단축키: <kbd>K</kbd> 재생/멈춤 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 5초 · <kbd>,</kbd><kbd>.</kbd> 1프레임 · <kbd>[</kbd><kbd>]</kbd> 자르기 · <kbd>D</kbd><kbd>F</kbd> 낙하 시작·끝 · <kbd>V</kbd> 쾅·이어짐 · <kbd>C</kbd> 크레셴도 · <kbd>1</kbd>~<kbd>9</kbd> 진동 세기.
     저장하면 서버(R2)에 올라가 게임에 반영돼요(게임 새로고침). 자르기는 그 영상 파일을 쓰는 모든 연출에 적용돼요. 시각은 영상 파일 기준 초.</div>
@@ -81,14 +83,14 @@ input[type=range]{accent-color:var(--o)}kbd{border:1px solid #5a2c12;border-radi
 const $=id=>document.getElementById(id),v=$('v'),FPS=30,F1=1/FPS;
 const qr=/[?&]rankapi=([^&]+)/.exec(location.search),LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const API=LOCAL&&qr?decodeURIComponent(qr[1]):'https://oni2rank.bomullee88.workers.dev';
-let VBASE='',TK=localStorage.getItem('oni2AdmT')||'',REP=[],TUNE={},GIM=window.ONI2_GIM||{},cur=null,dirty=false,stopAt=null,dA=null,dB=null,vS=+(localStorage.getItem('oni2AdmVS')||9)||9,vDown=null,vCres=null;
+let AUTO={},VBASE='',TK=localStorage.getItem('oni2AdmT')||'',REP=[],TUNE={},GIM=window.ONI2_GIM||{},cur=null,dirty=false,stopAt=null,dA=null,dB=null,vS=+(localStorage.getItem('oni2AdmVS')||9)||9,vDown=null,vCres=null;
 const fmt=t=>t==null||isNaN(t)?'-':(Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0'));
 const esc=s=>String(s).replace(/[&<"]/g,m=>'&#'+m.charCodeAt(0)+';');
 const T=f=>TUNE[f]||(TUNE[f]={});
 /* 진동 하나 = {t:[시각] 또는 [시작,끝], s:세기 1~9} (GhoulSim 과 같음). 예전 [시각,'short'|'long'|'pulse'] 는 읽을 때 바꿈 */
 const vibNorm=m=>Array.isArray(m)?(m[1]==='long'?{t:[m[0],+(m[0]+.4).toFixed(3)],s:8}:{t:[m[0]],s:m[1]==='pulse'?7:6}):m;
 function clean(f){const o=TUNE[f];if(!o)return;if(o.ok===0)delete o.ok;if(o.cut&&o.cut[0]==null&&o.cut[1]==null)delete o.cut;if(o.vib&&!o.vib.length)delete o.vib;if(!Object.keys(o).length)delete TUNE[f]}
-function drops(f){const o=TUNE[f];if(o&&o.drop)return o.drop;const g=GIM[f];return g&&g.ev?g.ev:[]}
+function drops(f){const o=TUNE[f];if(o&&o.drop)return o.drop;if(AUTO[f]&&AUTO[f].drop)return AUTO[f].drop;const g=GIM[f];return g&&g.ev?g.ev:[]}      /* 게임과 같은 순서: 직접 정한 것 → 자동 제안 → 예전 자동 분석 */
 function vibs(f){const o=TUNE[f];return o&&o.vib?o.vib:[]}
 function setDirty(d){dirty=d;$('msg').textContent=d?'저장 안 함 (Ctrl+S)':'저장됨';VREV++}
 async function load(){
@@ -98,6 +100,7 @@ async function load(){
  try{const r=await fetch('data/tune.json',{cache:'no-cache'});if(r.ok)TUNE=await r.json()}catch(e){}
  if(VBASE)try{const r=await fetch(VBASE+'tune.json?t='+Date.now(),{cache:'no-store'});if(r.ok)TUNE=await r.json()}catch(e){}      /* 서버에 저장된 값이 있으면 그것부터 */
  for(const f in TUNE)if(TUNE[f].vib)TUNE[f].vib=TUNE[f].vib.map(vibNorm);
+ try{const r=await fetch('data/auto_tune.json',{cache:'no-cache'});if(r.ok)AUTO=await r.json()}catch(e){}      /* 자동 제안(로고 30fps 분석 낙하 · RUSH 마지막 10회 진동 · 충격 후보) */
  REP.sort((a,b)=>a.file.localeCompare(b.file));list();
  const want=decodeURIComponent(location.hash.slice(1));if(want){const e=REP.find(e=>e.file===want);if(e)pick(e)}}
 /* 게임에서 이 영상을 쓰는 끝: 이 영상의 시작 다음에 오는 분기 표시(marks)까지 */
@@ -134,6 +137,7 @@ function draw(){if(!cur)return;const o=TUNE[cur.file]||{},D=dur()||1,b=$('bar'),
  if(o.cut){if(o.cut[0]!=null)h+='<div class="cut" style="left:0;width:'+x(o.cut[0])+'"></div>';if(o.cut[1]!=null)h+='<div class="cut" style="left:'+x(o.cut[1])+';right:0"></div>'}
  for(const d of drops(cur.file))h+='<div class="dr" style="left:'+x(d[0])+';width:calc('+x(d[1])+' - '+x(d[0])+')" title="낙하 '+fmt(d[0])+'~'+fmt(d[1])+'"></div>';
  for(const z of vibs(cur.file))h+='<div class="vb" style="left:'+x(z.t[0])+';'+(z.t.length>1?'width:calc('+x(z.t[1])+' - '+x(z.t[0])+');':'')+'opacity:'+(.35+.65*z.s/9).toFixed(2)+'" title="진동 '+z.s+' '+z.t.map(fmt).join('~')+'"></div>';
+ for(const c of ((AUTO[cur.file]||{}).cand||[]))h+='<div class="vb" style="left:'+x(c[0])+';background:#ffd25a;height:6px;bottom:auto;top:0" title="충격 후보 '+fmt(c[0])+'"></div>';
  for(const z of autoVib(cur.file))h+='<div class="vb" style="left:'+x(z.t[0])+';'+(z.t.length>1?'width:calc('+x(z.t[1])+' - '+x(z.t[0])+');':'')+'opacity:.35;background:repeating-linear-gradient(90deg,#6cf 0 3px,transparent 3px 6px)" title="자동 진동(낙하)"></div>';
  const ue=usedEnd(cur);if(ue!=null&&ue<D-.05)h+='<div class="cut" style="left:'+x(ue)+';right:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.55) 0 6px,rgba(255,122,26,.18) 6px 12px)" title="게임에서 안 쓰는 구간(다음 분기부터)"></div>';
  h+='<div class="ph" style="left:'+x(v.currentTime)+'"></div>';b.innerHTML=h;
@@ -141,11 +145,13 @@ function draw(){if(!cur)return;const o=TUNE[cur.file]||{},D=dur()||1,b=$('bar'),
  $('cInfo').textContent=o.cut?('시작 '+fmt(o.cut[0]??0)+' · 끝 '+fmt(o.cut[1]??D)+' (남는 길이 '+((o.cut[1]??D)-(o.cut[0]??0)).toFixed(2)+'초)'):'자르지 않음 (전체 '+D.toFixed(2)+'초)';
  $('dList').innerHTML=drops(cur.file).map((d,i)=>'<span class="chip">'+(d[2]==='bump2'?'쿵쿵 ':d[2]==='drop1'?'쿵·머묾 ':d[2]==='mid'?'mid 낙하 ':'낙하 ')+fmt(d[0])+' ~ '+fmt(d[1])+' · 깊이 '+(+d[3]).toFixed(3)+' <button data-dp="'+i+'">▶</button><button data-dd="'+i+'">✕</button></span>').join('')+(dA!=null||dB!=null?'<span class="hint">새 낙하: '+fmt(dA)+' ~ '+fmt(dB)+' → \'낙하 추가\'를 눌러야 들어가요</span>':'');
  $('vList').innerHTML=vibs(cur.file).map((z,i)=>'<span class="chip">'+(z.t.length>1?(z.m==='hold'?'이어짐 ':'크레셴도 '):'쾅 ')+z.t.map(fmt).join('~')+' · 세기 <b>'+z.s+'</b><button data-vsm="'+i+'">−</button><button data-vsp="'+i+'">+</button><button data-vn="'+i+'|-0.05" title="0.05초 앞으로">◀</button><button data-vn="'+i+'|0.05" title="0.05초 뒤로">▶</button><button data-vp="'+i+'" title="보기">👁</button><button data-vd="'+i+'">✕</button></span>').join('')||'<span class="hint">아직 찍은 진동이 없어요.</span>';{const av=autoVib(cur.file);if(av.length)$('vList').innerHTML+='<span class="hint" style="width:100%">자동 진동(낙하) '+av.length+'개 — 낙하 근처에 직접 찍으면 그것으로 바뀌어요</span>'}
+ {const A=AUTO[cur.file]||{},own=!!(TUNE[cur.file]&&TUNE[cur.file].drop);$('aInfo').textContent=(A.drop?'낙하 '+A.drop.length+'개'+(own?' (직접 정한 낙하가 있어 게임엔 안 씀)':' (게임이 지금 이것을 씀)'):'낙하 제안 없음')+(A.vib?' · 진동 '+A.vib.length+'개':'');$('aDrop').disabled=!A.drop;$('aVib').disabled=!A.vib;
+  $('aCand').innerHTML=(A.cand||[]).map((c,i)=>'<span class="chip" title="화면 흔들림·번쩍임이 큰 곳(진동 후보). +를 누르면 그 시각에 쾅">충격 후보 '+fmt(c[0])+' · '+c[1]+'<button data-cp="'+i+'">▶</button><button data-ca="'+i+'">+</button></span>').join('')}
  $('vs').textContent=vS;$('okCur').checked=isOk(cur.file);$('vCres').textContent=vCres!=null?'크레셴도 끝 (시작 '+fmt(vCres)+')':'크레셴도 시작';$('vCres').classList.toggle('on',vCres!=null)}
 /* ── 실기(led_preview.html?sim): 게임 엔진 대신 이 화면이 Sim 을 흉내 냄 → 액정 = 지금 영상, 로고 낙하 = 편집 중인 낙하, LED = 구운 LED(있으면) ── */
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',LEDC={};
 function logoAt(t){const auto=/^mid( |$)/.test(label(cur))&&!(TUNE[cur.file]&&TUNE[cur.file].drop);      /* 게임과 같게: mid 계열의 자동 분석 낙하는 실측 움직임 mid */
- const d=drops(cur.file).find(d=>t>=d[0]&&t<(auto&&d[2]==='drop'?d[0]+6.07:d[1]));if(!d)return null;if(auto&&d[2]==='drop')return {t,a:d[0],b:d[0]+6.07,k:'mid',y:+d[3]-.03,r:.75};return {t,a:d[0],b:d[1],k:d[2],y:+d[3],r:d[4]||.75}}
+ const d=drops(cur.file).find(d=>t>=d[0]&&t<(auto&&d[2]==='drop'?d[0]+6.07:d[1]));if(!d)return null;if(auto&&d[2]==='drop')return {t,a:d[0],b:d[0]+6.07,k:'mid',y:+d[3]-.03,r:.75};return {t,a:d[0],b:d[1],k:d[2],y:+d[3],r:d[4]||.75,rs:d[5]}}
 window.Sim={view(){if(!cur)return {fx:{},v:null};const t=v.currentTime,o={fx:{},v,xf:null,rect:null,led:null,label:label(cur),state:'normal',sel:null,btn:false,logo:logoAt(t),track:null,field:null,cf:cur.file,ct:t};
   if(cur.leds||(cur.ex&&cur.ex.leds)){let L=LEDC[cur.file];if(L===undefined){LEDC[cur.file]=null;fetch('videos/'+cur.file.replace('clips_out/','').replace(/\.mp4$/,'.led.json')).then(r=>r.ok?r.json():null).then(j=>{LEDC[cur.file]=j||false}).catch(()=>{LEDC[cur.file]=false})}
    else if(L){const i=Math.floor(t*L.fps),z={};for(const k in L.zones){const s=L.zones[k],a=s[i*2],b=s[i*2+1];if(a===undefined||a==='-')continue;const n=B64.indexOf(a)<<6|B64.indexOf(b);z[k]=[(n>>8&15)*17,(n>>4&15)*17,(n&15)*17]}o.led=z}}
@@ -157,7 +163,8 @@ let VREV=0;const VT={};
 /* 낙하 진동 자동(사용자가 찍은 진동에서 뽑은 규칙, 2026-12-05): mid = 바닥에 닿는 쾅(시작+0.18초) / win(보통 낙하) = 쾅(+0.2초) + 크레셴도(+1.9초 ~ 끝-0.15초), 4.5초보다 짧으면 이어짐(+0.18초 ~ 끝-0.1초).
    그 낙하 근처(시작-0.5초 ~ 끝)에 직접 찍은 진동이 있으면 자동은 안 넣음 */
 function autoVib(f){const own=!!(TUNE[f]&&TUNE[f].drop),mid=/^mid( |$)/.test(label(REP.find(e=>e.file===f)||{})),man=vibs(f),out=[];for(const e of drops(f)){let k=e[2],a=e[0],b=e[1];if(mid&&k==='drop'&&!own){k='mid';b=a+6.07}if(man.some(m=>m.t[0]>=a-.5&&m.t[0]<=b))continue;
- if(k==='mid')out.push({t:[a+.18],s:9});else if(k==='drop'){if(b-a>=4.5){out.push({t:[a+.2],s:9});out.push({t:[a+1.9,Math.min(b-.15,a+8.9)],s:9})}else out.push({t:[a+.18,b-.1],s:9,m:'hold'})}}return out}
+ if(k==='mid')out.push({t:[a+.18],s:9});else if(k==='drop'){if(b-a>=4.5){out.push({t:[a+.2],s:9});out.push({t:[a+1.9,Math.min(b-.15,a+8.9)],s:9})}else out.push({t:[a+.18,b-.1],s:9,m:'hold'})}}
+ for(const m of ((AUTO[f]&&AUTO[f].vib)||[]))if(!man.some(x=>Math.abs(x.t[0]-m.t[0])<.4))out.push(m);return out}
 function vibTbl(f){const L=vibs(f).concat(autoVib(f));if(!L.length)return null;const k=VREV;if(VT[f]&&VT[f].k===k)return VT[f].t;
  const N=Math.ceil(Math.max(...L.map(m=>m.t[m.t.length-1]))*30)+20,a=new Uint8Array(N);
  for(const m of L){const i0=Math.round(m.t[0]*30),S=Math.max(1,Math.min(9,m.s||9)),lo=Math.max(1,Math.round(S/3));
@@ -191,6 +198,9 @@ $('dDrop1').onclick=()=>addMotion('drop1',2.7,.24);
 $('dMid').onclick=()=>addMotion('mid',6.07,.587);
 $('dWin').onclick=()=>addMotion('drop',5.3,.615);
 $('dBump').onclick=()=>{if(!cur)return;const t=+v.currentTime.toFixed(3),o=T(cur.file);o.drop=drops(cur.file).map(d=>d.slice());o.drop.push([t,+(t+.92).toFixed(3),'bump2',.12]);o.drop.sort((x,y)=>x[0]-y[0]);setDirty(true);draw();list()};
+$('aDrop').onclick=()=>{if(!cur||!AUTO[cur.file]||!AUTO[cur.file].drop)return;T(cur.file).drop=AUTO[cur.file].drop.map(d=>d.slice());setDirty(true);draw();list()};
+$('aVib').onclick=()=>{if(!cur||!AUTO[cur.file]||!AUTO[cur.file].vib)return;const o=T(cur.file);o.vib=(o.vib||[]).map(vibNorm);for(const m of AUTO[cur.file].vib)if(!o.vib.some(x=>Math.abs(x.t[0]-m.t[0])<.4))o.vib.push(JSON.parse(JSON.stringify(m)));o.vib.sort((a,b)=>a.t[0]-b.t[0]);setDirty(true);draw();list()};
+$('aCand').onclick=e=>{const b=e.target.closest('button');if(!b||!cur)return;const C=(AUTO[cur.file]||{}).cand||[];if(b.dataset.cp!=null){const c=C[+b.dataset.cp];seek(Math.max(0,c[0]-1));stopAt=c[0]+.6;v.play()}else if(b.dataset.ca!=null){const c=C[+b.dataset.ca],o=T(cur.file);(o.vib=(o.vib||[]).map(vibNorm)).push({t:[c[0]],s:vS});o.vib.sort((a,b)=>a.t[0]-b.t[0]);setDirty(true);draw();list()}};
 $('dRst').onclick=()=>{if(!cur||!TUNE[cur.file])return;delete TUNE[cur.file].drop;clean(cur.file);setDirty(true);draw();list()};
 $('dList').onclick=e=>{const b=e.target;if(b.dataset.dp!=null){const d=drops(cur.file)[+b.dataset.dp];seek(Math.max(0,d[0]-1));stopAt=d[1]+.3;v.play()}else if(b.dataset.dd!=null){const o=T(cur.file);o.drop=drops(cur.file).map(d=>d.slice());o.drop.splice(+b.dataset.dd,1);setDirty(true);draw();list()}};
 /* ── 진동 찍기 (GhoulSim 과 같음): V 짧게 = 쾅, 누르고 있기 = 크레셴도 ── */

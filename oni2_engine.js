@@ -27,7 +27,7 @@ const ENG = (function () {
     bone: { oni: { id: 'live02', a: 669, b: 791 }, rem: { id: 'live06', a: 2030, b: 2145 }, emilia: { id: 'live29', a: 652, b: 776 }, petelgeuse: { id: 'live05', a: 1248.73, b: 1312.57, parts: [{ id: 'live05', a: 1248.73, b: 1312.57, r0: 143, r1: 64 }, { id: 'live10', a: 758.0, b: 770.77, r0: 63, r1: 47 }, { id: 'live09', a: 1353.03, b: 1374.47, r0: 46, r1: 18 }, { id: 'live03', a: 858.23, b: 881.27, r0: 17, r1: 0 }] } }
   };
   let C777 = null, DS = {}, REACH = [], NWIN = [], EXP = [], BS = {}, GIM = {}, GX1 = [], GOK = {};
-  let TUNE = {}; const RISE = {}, MIDK = {};      /* 낙하 뒤 올라오는 시간(초). 기본 0.75, mid 계열은 실기처럼 느리게 2초 (사용자 2026-12-05). 편집 화면의 낙하에 5번째 값으로 따로 줄 수도 있음 */ const VIBP = { short: 80, long: 400, pulse: [60, 50, 60, 50, 60] };      /* data/tune.json: 파일마다 {cut:[시작,끝], drop:[[시작,끝,'drop',깊이]], vib:[[시각,'short'|'long'|'pulse']]} */
+  let TUNE = {}, AUTO = {}; const RISE = {}, MIDK = {};      /* 낙하 뒤 올라오는 시간(초). 기본 0.75, mid 계열은 실기처럼 느리게 2초 (사용자 2026-12-05). 편집 화면의 낙하에 5번째 값으로 따로 줄 수도 있음 */ const VIBP = { short: 80, long: 400, pulse: [60, 50, 60, 50, 60] };      /* data/tune.json: 파일마다 {cut:[시작,끝], drop:[[시작,끝,'drop',깊이]], vib:[[시각,'short'|'long'|'pulse']]} */
   const MODE = n => { n = (n || '').trim().toLowerCase(); return n.startsWith('emilia') ? 'emilia' : n.startsWith('oni') ? 'oni' : n.startsWith('rem') ? 'rem' : n.startsWith('petel') ? 'petelgeuse' : null; };
   const isBtn = m => !!m.b || /^b+[es]?\d*( |$)/i.test((m.n || '').trim());
   const isBe = m => m.bx === 'be' || /^b+e\d*$/i.test(m.b || '') || /^b+e\d*( |$)/i.test((m.n || '').trim()), isBB = m => /^bb/i.test(m.b || '') || /^bb/i.test((m.n || '').trim());
@@ -55,6 +55,8 @@ const ENG = (function () {
     for (const e of EXP) if (/^mid( |$)/.test(e.n || '')) { RISE[e.file] = 2; MIDK[e.file] = 1; }      /* mid 계열: 자동 분석 낙하는 실측 움직임 'mid'(일정한 속도로 천천히 상승)로 — 편집 화면에서 직접 정한 낙하는 그대로 */
     try { const r = await fetch('data/tune.json', { cache: 'no-cache' }); if (r.ok) TUNE = await r.json() || {}; } catch (e) { }
     if (window.VBASE) try { const r = await fetch(window.VBASE + 'tune.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (j && typeof j === 'object') TUNE = j; } } catch (e) { }      /* 편집 화면(#admin)에서 저장한 값(R2 버킷 oni2 의 tune.json)이 있으면 그것을 씀 */      /* 편집 화면(tools/edit.html)에서 정한 자르기·낙하·진동 */
+    try { const r = await fetch('data/auto_tune.json', { cache: 'no-cache' }); if (r.ok) AUTO = await r.json() || {}; } catch (e) { }      /* 자동 제안(src/oni2_auto_tune.py): 로고 움직임 30fps 분석으로 찍은 낙하 · RUSH 마지막 10회 진동 — 직접 정한 것이 없는 영상에만 */
+    for (const f in AUTO) if (AUTO[f].drop && !(TUNE[f] && TUNE[f].drop)) GIM[f] = { ev: AUTO[f].drop.map(e => e.slice()) };
     for (const f in TUNE) if (TUNE[f] && TUNE[f].drop) GIM[f] = { ev: TUNE[f].drop.map(e => e.slice()) };
     /* RUSH 뼈대 시작·끝은 marks 의 rush_○○_body 분기를 따름(index 에서 자른 값). 고정값 근처(±10초)에 그 분기가 있으면 시작 = 분기 시각, 끝 = 다음 분기 */
     for (const mo of Object.keys(F.bone)) { const B = F.bone[mo], P = B.parts ? B.parts[0] : B, L = ((DS[P.id] || {}).marks || []).filter(m => !m.del).sort((x, y) => x.t - y.t), i = L.findIndex(m => /^rush_.*_body/.test(m.n || '') && Math.abs(m.t - P.a) < 10);
@@ -177,8 +179,8 @@ const ENG = (function () {
   const seq = (list, done) => { const me = { list, i: 0 }; SEQ = me; const nx = () => { if (SEQ === me) SEQ.nx = nx; if (me.i >= list.length) { if (SEQ === me) SEQ = null; return done && done(); } const k = me.i++, [c, l] = list[k]; try { cuClip(c, k, list); } catch (e) { } play(c, nx, l); if (list[me.i]) prepLater(list[me.i][0]); }; me.nx = nx; nx(); };      /* SEQ = 지금 도는 길(커스텀 연출이 다음 클립·이어 틀기를 봄) */
 
   /* ── 역물(로고) 낙하: data/marks.js 의 ONI2_GIM (클립 파일 키 = clips_out/…) ── */
-  function logoEv(f, t) { const r = GIM[f]; if (!r || !r.ev) return null; const e = r.ev.find(e => t >= e[0] && t < e[1]); if (!e && MIDK[f] && !(TUNE[f] && TUNE[f].drop)) { const m = r.ev.find(e => e[2] === 'drop' && t >= e[0] && t < e[0] + 6.07); if (m) return { t, a: m[0], b: m[0] + 6.07, k: 'mid', y: m[3] - .03, r: .75 }; }
-    return e ? (MIDK[f] && e[2] === 'drop' && !(TUNE[f] && TUNE[f].drop) ? { t, a: e[0], b: e[0] + 6.07, k: 'mid', y: e[3] - .03, r: .75 } : { t, a: e[0], b: e[1], k: e[2], y: e[3], r: e[4] || (RISE[f] || .75) }) : null; }
+  function logoEv(f, t) { const r = GIM[f]; if (!r || !r.ev) return null; const e = r.ev.find(e => t >= e[0] && t < e[1]); if (!e && MIDK[f] && !(TUNE[f] && TUNE[f].drop)) { const m = r.ev.find(e => e[2] === 'drop' && t >= e[0] && t < e[0] + 6.07); if (m) return { t, a: m[0], b: m[0] + 6.07, k: 'mid', y: m[3] - .03, r: .75, rs: m[5] }; }
+    return e ? (MIDK[f] && e[2] === 'drop' && !(TUNE[f] && TUNE[f].drop) ? { t, a: e[0], b: e[0] + 6.07, k: 'mid', y: e[3] - .03, r: .75, rs: e[5] } : { t, a: e[0], b: e[1], k: e[2], y: e[3], r: e[4] || (RISE[f] || .75), rs: e[5] }) : null; }
   /* ── RUSH 모드 고르기(rush_select.html) · PUSH ── */
   let OVL = null;
   const selWin = () => { const f = $('sel'); try { return f.style.display === 'block' && f.contentWindow && f.contentWindow.RushSelect ? f.contentWindow : null; } catch (e) { return null; } };
@@ -280,6 +282,7 @@ const ENG = (function () {
   function dropVib(f) { const ev = (GIM[f] && GIM[f].ev) || [], man = ((TUNE[f] && TUNE[f].vib) || []).map(vibNorm), out = [], own = !!(TUNE[f] && TUNE[f].drop);
     for (const e of ev) { let k = e[2], a = e[0], b = e[1]; if (MIDK[f] && k === 'drop' && !own) { k = 'mid'; b = a + 6.07; } if (man.some(m => m.t[0] >= a - .5 && m.t[0] <= b)) continue;
       if (k === 'mid') out.push({ t: [a + .18], s: 9 }); else if (k === 'drop') { if (b - a >= 4.5) { out.push({ t: [a + .2], s: 9 }); out.push({ t: [a + 1.9, Math.min(b - .15, a + 8.9)], s: 9 });      /* 크레셴도는 길어도 7초(찍은 진동 기준) */ } else out.push({ t: [a + .18, b - .1], s: 9, m: 'hold' }); } }
+    for (const m of ((AUTO[f] && AUTO[f].vib) || [])) if (!man.some(x => Math.abs(x.t[0] - m.t[0]) < .4)) out.push(m);      /* 자동 제안 진동(RUSH 마지막 10회 등): 직접 찍은 것과 겹치지 않을 때만 */
     return out; }
   function vibTbl(f) { const o = TUNE[f], L = ((o && o.vib) || []).concat(dropVib(f)); if (!L.length) return null; const key = window.ONI2VIBREV + '|' + L.length; if (VBT[f] && VBT[f].k === key) return VBT[f].t;
     const M = L.map(vibNorm).filter(m => m && m.t && m.t.length), N = Math.ceil(Math.max(...M.map(m => m.t[m.t.length - 1])) * 30) + 20, a = new Uint8Array(N);
