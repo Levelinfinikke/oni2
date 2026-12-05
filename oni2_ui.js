@@ -243,7 +243,11 @@ const UI = (function () {
   tap('mAuto', () => q('wAuto').click()); tap('mSkip', () => { if (started) ENG.pressSkip(); }); tap('m5Skip', () => { if (started) ENG.seek5(); }); tap('mReal', () => q('wReal').click());
 
   /* ── 다크 모드의 기기 둘레 빛: 당첨·RUSH 중엔 더 밝게 ── */
-  setInterval(() => { const st = S.state, a = /win|bonus|rush|select/.test(st) ? .42 : st === 'reach' ? .3 : .2, h = st === 'rush' || st === 'rushwin' ? 330 : 24; H_.style.setProperty('--gla', a); H_.style.setProperty('--glh', h); }, 300);
+  /* PC(2026-12-05, 999 처럼): 번짐 색이 기기 테두리 LED 의 지금 색·밝기를 따라감. 휴대폰은 부하 때문에 예전처럼 고정 색 */
+  const glC = document.createElement('canvas').getContext('2d'), glHsl = c => { glC.fillStyle = '#000'; glC.fillStyle = c; const m = /^#([0-9a-f]{6})$/i.exec(glC.fillStyle), r = /rgba?\(([^)]+)\)/.exec(glC.fillStyle); let R, G, Bb; if (m) { const n = parseInt(m[1], 16); R = n >> 16; G = n >> 8 & 255; Bb = n & 255; } else if (r) [R, G, Bb] = r[1].split(',').map(Number); else return null; R /= 255; G /= 255; Bb /= 255; const mx = Math.max(R, G, Bb), mn = Math.min(R, G, Bb), d = mx - mn; let h = 0; if (d) h = mx === R ? ((G - Bb) / d) % 6 : mx === G ? (Bb - R) / d + 2 : (R - G) / d + 4; return [Math.round(h * 60 + 360) % 360, d ? Math.round(d / (1 - Math.abs(mx + mn - 1)) * 100) : 0]; };
+  setInterval(() => { const st = S.state; if (mob || QK.light) { const a = /win|bonus|rush|select/.test(st) ? .42 : st === 'reach' ? .3 : .2, h = st === 'rush' || st === 'rushwin' ? 330 : 24; H_.style.setProperty('--gla', a); H_.style.setProperty('--glh', h); H_.style.setProperty('--gls', '90%'); return; }
+    let M = null; try { M = q('mach').contentWindow.MAINLED; } catch (e) { } const fresh = M && performance.now() - M.t < 400; const hs = fresh ? glHsl(M.col) : null;
+    const a = fresh ? Math.max(.06, Math.min(.6, M.L * .45)) : .06; if (hs) { H_.style.setProperty('--glh', hs[0]); H_.style.setProperty('--gls', Math.max(35, Math.min(95, hs[1])) + '%'); } H_.style.setProperty('--gla', a.toFixed(2)); }, 120);
   const acKick = () => { if (ENG.acWake) ENG.acWake(); };      /* 기기 그림(iframe) 안의 터치도 소리 장치를 깨움 */
 
   /* ── 시작: 자료를 불러오면 바로 대기 화면 ── */
@@ -276,30 +280,32 @@ const UI = (function () {
   const abs = f => new URL((window.VBASE || '') + (f.startsWith('videos/') ? window.VDIR + f.slice(7) : f), location.href).href;
   const SK = 'oni2Seen2', mobile = UI.mob; let seen = !!UI.LS(SK);      /* 2: 이어 붙이기 영상(MSE)으로 바뀜 → 다시 안내 */
   const missCount = async () => { const c = await caches.open(CN); let n = 0; for (const f of files) if (!(await c.match(abs(f)))) n++; return n; };
-  let pcBtn = null;
+  let pcBtn = null, DLRUN = null;
   try { await ready; } catch (e) { }
   /* 받아 둔 영상 정리(999 와 같음): 지금 목록에 없는 예전 영상(일반 영상 · 바뀐 영상)은 저장소에서 지움 */
   try { const c = await caches.open(CN), keep = new Map(files.map(f => [abs(f), SZ[f]])), ks = await c.keys(); let n = 0; for (const r of ks) { const u = r.url.split('?')[0]; let bad = !keep.has(u); if (!bad && keep.get(u)) { const h = await c.match(r); bad = !h || +h.headers.get('X-Size') !== keep.get(u); } if (bad) { await c.delete(r); n++; } } if (n) { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('refresh'); } catch (e) { } } } catch (e) { }
   const miss = await missCount().catch(() => 0);
   if (!miss) return;
   if (!mobile) { pcBtn = document.createElement('button'); pcBtn.className = 'wide'; pcBtn.id = 'wDl'; pcBtn.textContent = '⬇ 영상 미리 받기 (' + miss + '개)'; pcBtn.title = '영상을 전부 받아 두면 끊김 없이 재생돼요'; q('wReal').after(pcBtn);
-    pcBtn.onclick = () => { pcBtn.blur(); if (ENG.busy && UI.started) return; q('dlSkip').textContent = '취소'; box.classList.add('on'); run(); }; return; }
+    pcBtn.onclick = () => { pcBtn.blur(); if (DLRUN) { DLRUN.stop(); return; } run(true); }; return; }      /* PC(2026-12-05): 창을 띄우지 않고 게임하는 동안 뒤에서 받음 · 진행도는 버튼에 · 다시 누르면 멈춤 */
   if (seen) { box.classList.add('on'); run(); return; }      /* 휴대폰: 한 번 안내를 본 뒤로는 열 때마다 아직 안 받은 영상을 이어서 받음(999 와 같음, 받지 않고 시작도 가능) */
   /* 휴대폰 첫 방문: 안내 → 내려받기(용량 표시) / 바로 시작 */
   q('dlMsg').innerHTML = '영상을 기기에 받아 두면 끊김 없이 재생돼요.<br>(Wi-Fi 권장 · 영상 ' + files.length + '개)'; q('dlNow').style.display = ''; q('dlBar').style.display = 'none'; txt.style.display = 'none';
   q('dlSkip').onclick = () => { UI.LS(SK, 1); box.classList.remove('on'); }; q('dlNow').onclick = () => { UI.LS(SK, 1); q('dlNow').style.display = 'none'; q('dlBar').style.display = ''; txt.style.display = ''; run(); };
   box.classList.add('on');
   (async () => { try { const c = await caches.open(CN); let t = 0; await Promise.all(files.map(async f => { if (await c.match(abs(f))) return; try { const r = await fetch(abs(f), { method: 'HEAD', cache: 'no-store' }); if (r.ok) t += +r.headers.get('content-length') || 0; } catch (e) { } })); if (t) q('dlNow').textContent = '⬇ 내려받기 (' + mb(t) + ' MB)'; } catch (e) { } })();
-  async function run() {
-    let stop = false; const done = () => { box.classList.remove('on'); try { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('refresh'); } catch (e) { } };      /* 서비스 워커가 미리 받은 영상 목록을 새로 읽게 함 */ q('dlSkip').style.display = ''; q('dlGo').style.display = 'none'; bar.style.width = '0%'; txt.textContent = '준비 중…';
+  async function run(inline) {
+    let stop = false; const done = () => { DLRUN = null; if (!inline) box.classList.remove('on'); try { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('refresh'); } catch (e) { } };      /* 서비스 워커가 미리 받은 영상 목록을 새로 읽게 함 */ q('dlSkip').style.display = ''; q('dlGo').style.display = 'none'; bar.style.width = '0%'; txt.textContent = '준비 중…';
     q('dlMsg').innerHTML = '게임 영상을 기기에 내려받는 중이에요.<br>한 번 받아 두면 다음부터는 바로 시작돼요.'; q('dlGo').onclick = done;
+    if (inline && pcBtn) { pcBtn.textContent = '⬇ 준비 중… (누르면 멈춤)'; DLRUN = { stop: () => { stop = true; DLRUN = null; if (pcBtn) pcBtn.textContent = '⬇ 영상 미리 받기'; } }; }
     try {
       await ready; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
       const cache = await caches.open(CN), need = []; let total = 0, got = 0, fail = 0;
       await Promise.all(files.map(async f => { if (await cache.match(abs(f))) return; try { const r = await fetch(abs(f), { method: 'HEAD', cache: 'no-store' }); if (!r.ok) return; const n = +r.headers.get('content-length') || 0; total += n; need.push([f, n]); } catch (e) { } }));
+      if (stop) return;
       if (!need.length) { if (pcBtn) pcBtn.remove(); done(); return; }
-      const paint = () => { bar.style.width = (total ? Math.min(100, got / total * 100) : 0) + '%'; txt.textContent = mb(got) + ' / ' + mb(total) + ' MB'; }; paint();
-      const acs = new Set(); q('dlSkip').onclick = () => { stop = true; acs.forEach(a => a.abort()); done(); };
+      const paint = () => { const pc = total ? Math.min(100, got / total * 100) : 0; bar.style.width = pc + '%'; txt.textContent = mb(got) + ' / ' + mb(total) + ' MB'; if (inline && pcBtn) { pcBtn.textContent = '⬇ 받는 중 ' + Math.floor(pc) + '% · ' + mb(got) + '/' + mb(total) + 'MB'; pcBtn.title = '누르면 멈춤'; pcBtn.style.background = 'linear-gradient(90deg,var(--orT) ' + pc.toFixed(1) + '%,rgba(255,255,255,.06) ' + pc.toFixed(1) + '%)'; } }; paint();
+      const acs = new Set(), stopAll = () => { stop = true; acs.forEach(a => a.abort()); done(); if (inline && pcBtn) { pcBtn.style.background = ''; missCount().then(n => { if (pcBtn) { pcBtn.textContent = '⬇ 영상 미리 받기 (' + n + '개 남음)'; pcBtn.title = '영상을 전부 받아 두면 끊김 없이 재생돼요'; } }).catch(() => { }); } }; q('dlSkip').onclick = stopAll; DLRUN = { stop: stopAll };
       const one = async ([f]) => { for (let k = 0; k < 3 && !stop; k++) { let mine = 0; const ac = new AbortController(); acs.add(ac);
         try { const r = await fetch(abs(f), { cache: 'no-store', signal: ac.signal }); if (!r.ok || !r.body) throw 0; const exp = SZ[f] || +r.headers.get('content-length') || 0, [s1, s2] = r.body.tee(), put = cache.put(abs(f), new Response(s1, { headers: { 'Content-Type': 'video/mp4', 'X-Size': String(exp) } })), rd = s2.getReader();
           for (; ;) { const { done: d, value } = await rd.read(); if (d) break; mine += value.length; got += value.length; paint(); }
@@ -309,8 +315,9 @@ const UI = (function () {
         if (!stop) fail++; };
       need.sort((a, b) => a[1] - b[1]); let i = 0; await Promise.all([0, 1].map(async () => { while (i < need.length && !stop) await one(need[i++]); }));
       if (stop) return;
+      if (inline) { DLRUN = null; if (pcBtn) { pcBtn.style.background = ''; pcBtn.textContent = fail ? '⬇ 못 받은 영상 ' + fail + '개 · 다시 받기' : '✓ 영상을 모두 받았어요'; if (!fail) setTimeout(() => { if (pcBtn) { pcBtn.remove(); pcBtn = null; } }, 4000); } try { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('refresh'); } catch (e) { } return; }
       q('dlMsg').innerHTML = fail ? '받지 못한 파일이 ' + fail + '개 있어요. 그 영상은 재생할 때 내려받아요.' : '모두 받았어요.'; if (!fail && pcBtn) pcBtn.remove();
       q('dlGo').style.display = ''; q('dlSkip').style.display = 'none';
-    } catch (e) { q('dlMsg').innerHTML = '미리 받기를 쓸 수 없어서 바로 시작해요.'; setTimeout(done, 1200); }
+    } catch (e) { if (inline) { DLRUN = null; if (pcBtn) { pcBtn.style.background = ''; pcBtn.textContent = '⬇ 미리 받기를 쓸 수 없어요'; } return; } q('dlMsg').innerHTML = '미리 받기를 쓸 수 없어서 바로 시작해요.'; setTimeout(done, 1200); }
   }
 })();

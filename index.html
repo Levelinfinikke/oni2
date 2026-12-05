@@ -23,7 +23,7 @@ if(location.protocol==='file:'){document.documentElement.style.background='#0202
  /* 휴대폰: 브라우저 자체의 두 손가락 확대·두 번 두드려 확대를 막음(확대는 기기 그림에서만, 999lite 와 같음) */
  for(const k of ['gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
  document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})})();</script>
-<script>window.BUILD="oni2-202612050940"</script>
+<script>window.BUILD="oni2-202612050945"</script>
 <script>/* 영상 저장소 주소(비어 있으면 이 사이트의 videos/). 영상 태그에 videos/….mp4 를 넣으면 VBASE+VDIR 가 앞에 붙음 (나중에 R2 로 옮길 때 VBASE 만 채우면 됨) */
 window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR="videos/";(function(){const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,"src");Object.defineProperty(HTMLMediaElement.prototype,"src",{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,typeof v==="string"&&/^videos\/[^\/]+\.mp4/.test(v)?(window.VBASE||"")+window.VDIR+v.slice(7):v)}})})();</script>
 <meta charset="utf-8">
@@ -145,15 +145,15 @@ window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR=
 
 <div id="dl"><h1><i>鬼</i> Oni2</h1><p id="dlMsg">게임 영상을 기기에 내려받는 중이에요.<br>한 번 받아 두면 다음부터는 바로 시작돼요.</p><div id="dlBar"><i></i></div><div id="dlTxt">준비 중…</div><button id="dlNow" class="go" style="display:none">⬇ 내려받기</button><button id="dlGo" class="go" style="display:none">▶ 시작</button><button id="dlSkip">받지 않고 바로 시작 (스트리밍)</button></div>
 
-<script src="data/marks.js?v=oni2-202612050940"></script>
-<script src="rush_times.js?v=oni2-202612050940"></script><script src="rush_bone_keys.js?v=oni2-202612050940" onerror="window.RZBK={}"></script>
-<script src="graph.js?v=oni2-202612050940"></script>
-<script src="rush.js?v=oni2-202612050940"></script>
-<script src="oni2_core.js?v=oni2-202612050940"></script>
-<script src="oni2_mse.js?v=oni2-202612050940"></script>
-<script src="oni2_engine.js?v=oni2-202612050940"></script>
-<script src="oni2_ui.js?v=oni2-202612050940"></script>
-<script src="oni2_rank.js?v=oni2-202612050940"></script>
+<script src="data/marks.js?v=oni2-202612050945"></script>
+<script src="rush_times.js?v=oni2-202612050945"></script><script src="rush_bone_keys.js?v=oni2-202612050945" onerror="window.RZBK={}"></script>
+<script src="graph.js?v=oni2-202612050945"></script>
+<script src="rush.js?v=oni2-202612050945"></script>
+<script src="oni2_core.js?v=oni2-202612050945"></script>
+<script src="oni2_mse.js?v=oni2-202612050945"></script>
+<script src="oni2_engine.js?v=oni2-202612050945"></script>
+<script src="oni2_ui.js?v=oni2-202612050945"></script>
+<script src="oni2_rank.js?v=oni2-202612050945"></script>
 <!-- 방문자 수(GoatCounter, oni2.goatcounter.com) -->
 <script data-goatcounter="https://oni2.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
