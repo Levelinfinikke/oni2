@@ -172,7 +172,7 @@ const ENG = (function () {
   function endClip() { const p = play_; if (!p) return; play_ = null; ballFlush(p); p.cb && p.cb(); }
   setInterval(() => {
     const p = play_; if (!p) return; const t = tf(p); ballTick(p, t); if (p.clip.onTime) p.clip.onTime(t); if (play_ !== p) return;
-    { const f = p.clip.file, bd = (TUNE[f] && TUNE[f].bdrop) || (AUTO[f] && AUTO[f].bdrop); if (bd && !fast() && !p.v.paused) for (const t0 of bd) if (t >= t0 && t < t0 + .5 && !(p.bdd || (p.bdd = {}))[t0]) { p.bdd[t0] = 1; FX.drop = Date.now(); vib([40, 30, 40]); }      /* 영상 속 버튼 낙하음(src/oni2_bdrop_scan.py → auto_tune bdrop, 편집 화면 TUNE.bdrop 우선) 순간 버튼 낙하 + 무지개 — 소리는 영상에 이미 있음 (2026-12-05) */ }
+    { const f = p.clip.file, bd = (TUNE[f] && TUNE[f].bdrop) || (AUTO[f] && AUTO[f].bdrop); if (bd && !fast() && !p.v.paused) for (const t0 of bd) if (t >= t0 && t < t0 + .5 && !(p.bdd || (p.bdd = {}))[t0]) { p.bdd[t0] = 1; FX.drop = Date.now(); }      /* 영상 속 버튼 낙하음(src/oni2_bdrop_scan.py → auto_tune bdrop, 편집 화면 TUNE.bdrop 우선) 순간 버튼 낙하 + 무지개 — 소리는 영상에 이미 있음 (2026-12-05) */ }
     { const tb = vibTbl(p.clip.file), fi = Math.floor(t * 30); vibFrame(tb && fi >= 0 && fi < tb.length && !p.v.paused ? tb[fi] : 0); }      /* 진동(편집 화면에서 찍은 세기 표, GhoulSim 방식) */
     if (p.tk !== tok) return;      /* 이미 다른 재생을 시작함(새 클립을 받는 중): 끝·반복 처리를 하지 않음 — 반복 재시작이 진행 중인 재생을 취소하던 문제 */
     const pe = p.be != null ? p.be : p.clip.b;
@@ -465,8 +465,8 @@ const ENG = (function () {
   const later = (ms, f) => { const c = CTX; setTimeout(() => { if (CTX === c) f(); }, ms); };
   /* 先バレ: 버튼을 빨강/무지개로 3.5초. win = 이 변동이 당첨인지(裏ボタン 진동 판단), big = 3000(통상)·6000(RUSH) */
   function sakibare(col, win, big) { FX.btn = col; FX.btnWin = win; FX.btnBig = big; FX.btnN = 0; const id = FX.btnId = Date.now(); sfx(col === 'rainbow' ? 'ppokyung_rainbow' : 'ppokyung'); setTimeout(() => { if (FX.btnId === id) FX.btn = null; }, 3500); }
-  function drop() { FX.drop = Date.now(); sfx('drop'); vib([40, 30, 40]); }      /* 落ちブル: 사용자가 정리한 buttondrop 소리 */
-  function lamp() { FX.rem = Date.now(); vib([30, 20, 30]); }
+  function drop() { FX.drop = Date.now(); sfx('drop'); }      /* 확인용으로 붙였던 진동 없앰(사용자 2026-12-06) */      /* 落ちブル: 사용자가 정리한 buttondrop 소리 */
+  function lamp() { FX.rem = Date.now(); }
   /* 통상 先バレ 확률: 당첨 변동에서 a, 꽝 변동에서 b (신뢰도 약 40%가 되게) */
   const sbA = () => CU.nMode === 'sakibare' ? .6 : .22;
   const sbB = () => { const pn = Math.min(.5, P_NORMAL * S.mult); return sbA() * pn * (.6 / .4) / (1 - pn); };
@@ -543,7 +543,7 @@ const ENG = (function () {
     const rp = S.rp, p = play_; if (!rp || !p || S.state !== 'rush') return false; if (FX.btn) return cuPush();
     const t = tf(p) + (p.clip.off || 0), left = rp.hitT != null ? rp.hitT - t : Infinity, six = S.rk === '6000', R2 = CU.r; rp.n = (rp.n || 0) + 1;
     if (R2.btnSakibare && rp.n === 1) { if (left < 12 && (!R2.nashi || six) && RND() < .55) sakibare(six && RND() < .4 ? 'rainbow' : 'red', true, six); return R2.btnSakibare; }
-    if (R2.kirisaki && !rp.ks && (rp.n === (R2.btnSakibare ? 2 : 1))) { rp.ks = 1; if (six && left < 20 && RND() < .6) { FX.slash = Date.now(); vib([30, 20, 200]); setTimeout(() => { if (S.rushSkip && S.rp === rp) { S.skipEn = true; S.rushSkip(); } }, 650); } return true; }
+    if (R2.kirisaki && !rp.ks && (rp.n === (R2.btnSakibare ? 2 : 1))) { rp.ks = 1; if (six && left < 20 && RND() < .6) { FX.slash = Date.now(); setTimeout(() => { if (S.rushSkip && S.rp === rp) { S.skipEn = true; S.rushSkip(); } }, 650); } return true; }
     return R2.btnSakibare || R2.kirisaki;
   }
   /* 위화감(違和感): 지금 연출 위에 겹쳐 일어나는 '현상' — 사용자 표(押し合い時·ラウンド中) 중 기기 그림·소리로 만들 수 있는 것만. 영상·음성이 필요한 것은 없음 */
