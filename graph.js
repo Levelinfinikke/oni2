@@ -26,7 +26,7 @@
   const AL = t => t === 'bs' ? 'bk' : t, pick = a => a[Math.floor(Math.random() * a.length)];
   const bbM = m => /^bb/i.test(m.b || '') || /^(hakugei )?bb( |$)/.test(m.n || ''), isB = m => !!m.b || m.n === 'b';
   /* battleSP 의 win 영상은 마지막 버튼(goldbutton·button3·onibutton·b3 …)에서만 — 중간 버튼(battleSP button, 이름 없는 b)에서는 안 나옴 (사용자 2026-12-05) */
-  const earlyWin = (g, h) => /^(elsa|ulgarm|petelgeus) win\d*$/.test(h.n.trim()) && (g.n.trim() === 'battleSP button' || (g.btn && (!g.n.trim() || g.n.trim() === 'b') && !g.S.includes('b3')));
+  const earlyWin = (g, h) => /^(elsa|ulgarm|petelgeus) win\d*$/.test(h.n.trim()) && !g.aGold && (g.n.trim() === 'battleSP button' || (g.btn && (!g.n.trim() || g.n.trim() === 'b') && !g.S.includes('b3')));
   const W777 = /^(zenkaiten autowin|hakugei win)( |$)/;      /* tobira win 은 change 777 로 나눔(사용자 2026-12-05) → 3000 확정 아님 */
   const ONE = ['mid', 'judge intro', 'door', 're:zero bonus', 'onidrop', 'hakugei lose', 'elsa win'];      // 대표 하나만 쓰는 이름
   // 원본 영상(liveNN)이 아니라 따로 만든 파일로 재생하는 분기
@@ -37,12 +37,14 @@
     'last chance redbutton': { file: 'edit_out/lastchance_red_B (화면 live27 버튼 + 소리 live08 메아리).mp4', a: 0, b: 2.88 },
     'judge intro': { file: 'edit_out/judge_intro (화면 live10 + 소리 live23).mp4', a: 0, b: 24.15 },
     'hakugei lose': { file: 'edit_out/hakugei_lose (live04, 종소리를 live14 소리로 대체).mp4', a: 0, b: 10.6 },
+    'tobira fail': { file: 'edit_out/tobira_fail (목소리 제거).mp4', a: 0, b: 4.3 },      // 목소리 지운 편집본(2026-12-05 검수: 원본 live06 이 틀리고 있었음)
     'omake_premium intercept': { file: 'edit_out/omake_premium (live03, 777 fade 전까지).mp4', a: 0, b: 26.12 },
     'oni turn success': { file: 'edit_out/oni_turn_success (live29, oni drop 앞까지).mp4', a: 0, b: 8.15 },
     'zenkaiten': { file: 'edit_out/zenkaiten (live12, 시작 비침 가림).mp4', a: 0, b: 75.2 },      // 편집본은 99.7초지만 분기 끝(2:36.40)에 맞춰 75.2초까지만
     'live12@434.5': { file: 'edit_out/x2_serifu_sword_red (live12, 버튼 누르기 전까지).mp4', a: 0, b: 17.5 },      // 이름이 흔한 분기(x2)는 영상@시작초 로 지정
     're:zero bonus': { file: 'edit_out/rezero_bonus (화면 live10 + 소리 live23, 18.5초 뒤는 live10 소리).mp4', a: 0, b: 35 },
   };
+  const CUTA = { 'live04@255.5': 1.0 };      // 앞부분을 잘라 쓰는 분기(초): battleSP ulgarm 은 첫 0.8초에 방송 자막('ぽきゅ〜ん') → 1초부터 (사용자 메모 '앞부분 자막 때문에 잘라서', 2026-12-05 검수)
   const OWN = ['judgeresult', 'hakugeiresult'];      // allresult(공용 lose)로 받지 않는 결과: 전용 흐름이 따로 있음
   const TW = ['win', 'judge', 'count3000', 'hakugeicount3000', 'rush'], TL = ['lose', 'normal'];
   const unnamed = m => m.k === 'normal' && !isB(m) && (!(m.n || '').trim() || m.n === '?'), skipM = m => (bbM(m) && !m.ss) || unnamed(m);
@@ -81,18 +83,21 @@
       M.forEach((m, i) => {
         if ((m.k !== 'normal' && m.k !== 'judge') || m.w || /^(rush|select rush|restart)/.test(m.n || '')) return;
         if (!isB(m) && (!(m.n || '').trim() || m.n === '?')) return; if (bbM(m) && !m.ss) return;
+        if (/사운드만/.test((m.cond || '') + ' ' + (m.m || ''))) return;      /* '사운드만 뽑아서 예고로 사용'(mid 오니웃음 예고 → assets/sfx/laugh.m4a) 은 영상 분기가 아님 (2026-12-05 검수) */
         if (ONE.includes(m.n) && !m.pk) return;      // 대표 표시(pk)가 있는 하나만
         let e = null; for (let j = i + 1; j < M.length; j++) { if (skipM(M[j])) continue; if (M[j].t > m.t + .01) { e = M[j].t; break } } if (e == null) return;
-        let pst = 0, pf = '', orph = isB(m); if (isB(m)) for (let j = i - 1; j >= 0; j--) { const q = M[j]; if (q.k === 'unused' && !q.b) break; if (!isB(q) && q.n && q.n !== '?') { pst = stO(q.n); pf = famE(q.n); orph = false; break } }
-        const ss = scS(M, i, 1), se = scE(M, i), g = { id, t: m.t, a: m.t, b: e, n: m.n || '', btn: isB(m), pst, name: (m.n || '버튼') + '  ' + ss + '>' + se, S: toks(ss), E: toks(se), r: m.r || '', only: m.only || '', k: m.k, pk: !!m.pk, ins: m.ins || null, t1: e };
+        let pst = 0, pf = '', pn = '', orph = isB(m); if (isB(m)) for (let j = i - 1; j >= 0; j--) { const q = M[j]; if (q.k === 'unused' && !q.b) break; if (!isB(q) && q.n && q.n !== '?') { pst = stO(q.n); pf = famE(q.n); pn = q.n; orph = false; break } }
+        const ss = scS(M, i, 1), se = scE(M, i), g = { id, t: m.t, a: m.t, b: e, n: m.n || '', btn: isB(m), pst, name: (m.n || '버튼') + '  ' + ss + '>' + se, pn, S: toks(ss), E: toks(se), r: m.r || '', only: m.only || '', k: m.k, pk: !!m.pk, ins: m.ins || null, t1: e };
         g.brg = BRG(g.n) || (orph && (!g.n || g.n === 'b') && g.S.every(t => GEN.has(t))); /* 시작 코드가 b3 처럼 정해진 외톨이 버튼은 다리가 아님 */ famSet(g, isB(m) ? pf : famN(g.n));
         { const fo = FILE_OF[g.n] || FILE_OF[id + '@' + m.t.toFixed(1)]; if (fo) Object.assign(g, fo, { b: Math.min(fo.b, e - m.t) }); }      /* 편집본은 0초 = 분기 시작이라, index 에서 분기 끝을 앞당겼으면(자름) 그만큼만 틂 (2026-12-05: re:zero bonus·oni turn success 가 고정 길이로 나오던 것) */
+        { const ca = CUTA[id + '@' + m.t.toFixed(1)]; if (ca && !g.file) g.a += ca; }      /* 앞부분 자르기(사용자 메모) */
         if (W777.test(g.n.trim()) && !g.E.some(t => /3000/.test(t))) g.E = toks('bonus3000');      /* 끝 프레임 가운데 777 인 통상 당첨(tobira win·zenkaiten autowin)과 hakugei win 은 항상 3000 bonus + RUSH (사용자 2026-12-05) */
         GR.push(g);
       });
     }
     for (const x of FILES) GR.push({ id: x.id, file: x.file, t: x.a, a: x.a, b: x.b, n: x.n, btn: false, pst: 0, name: x.n + '  ' + x.ss + '>' + x.se, S: toks(x.ss), E: toks(x.se), r: x.r || '', only: '', k: 'normal', pk: true }), famSet(GR[GR.length - 1], famN(x.n));
     const ok = (g, R) => !((g.r === 'win' || g.r === 'lose') && g.r !== R) && !(g.only && g.only !== R);
+    for (const g of GR) g.aGold = GR.some(x => /goldbutton$/.test(x.n) && x.id === g.id && Math.abs(x.b - g.a) < .05);      /* goldbutton 바로 뒤 같은 영상의 b(사용자: '항상 같음')는 결과로 바로 감 */
     for (const R of ['win', 'lose']) {
       const A = GR.filter(g => ok(g, R)), T = R === 'win' ? TW : TL;
       G.NX[R] = new Map(A.map(g => [g, A.filter(h => h !== g && !(h.virt && h.t === g.t) && !earlyWin(g, h) && g.E.some(e => e !== 'x' && link(g, e, h)))]));
@@ -113,7 +118,7 @@
     const cg = h.id === g.id && !h.virt && Math.abs(h.a - g.b) < .05;
     if (zone(h.n) && !zone(g.n) && g.F !== 'zone' && entF(g.n) !== 'zone' && !g.brg && !TRANS.test(g.n) && !cg) return false;      // zone 영상은 zone 안(입구 b to zerozone 포함)에서만
     if (GEN.has(e) && !cg && g.EF[e] !== '*' && !hFams(h, e).includes((g.EF && g.EF[e]) || '')) return false;      // 계열 코드: 공용 장면 코드는 같은 계열(또는 그 계열을 받는 문)끼리만. 같은 영상에서 바로 이어지는 곳은 그대로
-    if (/^b[123]$|^battleSPbutton$/.test(e) && g.F === 'bsp' && h.F === 'bsp' && !h.btn && /goldbutton$|^b to story$/.test(h.n)) return true;      // goldbutton·b to story: battleSP 버튼 단계 어디서나(사용자 메모 '모든 battle SP … b 단계에 발동 가능')
+    if (/^b[123]$|^battleSPbutton$/.test(e) && g.F === 'bsp' && h.F === 'bsp' && !h.btn && /goldbutton$|^b to story$/.test(h.n)) { const ch = (/^(elsa|petelgeus|ulgarm) goldbutton$/.exec(h.n.trim()) || [])[1]; return !ch || new RegExp('(^| )' + ch + '( |$)').test((g.btn || !g.n.trim() || g.n.trim() === 'b' ? g.pn : g.n) || ''); }      /* '모든 battle SP elsa b 단계' = 그 캐릭터의 battleSP 버튼 단계에서만 (2026-12-05 검수) */      // goldbutton·b to story: battleSP 버튼 단계 어디서나(사용자 메모 '모든 battle SP … b 단계에 발동 가능')
     if (/^(battleSP |onidrop$)/.test(h.n) && e === 'bk' && !cg && !(isMid(g) || /^(mid logo drop|fourchoose sp)$/.test(g.n))) return false;      // battleSP·onidrop 은 SP 발전(로고낙하) 뒤에만 (x2 freeze 의 bk 는 subaru speak 등으로)
     if (isMid(h) && !(e === 'ws' && ((!g.btn && stO(g.n) === 3) || g.brg))) return false;      // 다리 뒤 mid 는 길의 단계가 x3 일 때만(narrow)      // mid·mid char 등은 x3 의 ws 뒤에만
     if ((g.n === 'mid logo drop' || isMid(g)) && e === 'bk' && !/^((zone |zerozone )?battleSP |onidrop$|zenkaiten|omake_premium)/.test(h.n)) return false;      // 로고낙하 뒤는 battleSP·onidrop·프리미엄만
@@ -140,7 +145,7 @@
     [/^re:zero bonus/, 1, .9], [/^challenge bonus/, 1, .25], [/분기$/, .15, 1], [/^oni revival/, .1, 1], [/^onigakatemasu/, .03, 1], [/^last chance redbutton/, .1, .95],
     [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^zone tadano emilia/, .5, .8], [/^zone mid/, 1, .8],
     [/^battleSP onibutton/, .02, .95], [/^onibutton$/, .03, .95],      /* oniSP 의 onibutton 도 매우 희귀(사용자 2026-12-05) */ [/^battleSP .* red( logo)?$/, .04, .5], [/^hakugei redbutton/, .1, .5], [/^hakugei rem/, .1, .7], [/^hakugei vilhelm strong/, .05, 1], [/^hakugei vilhelm weak/, .2, .5], [/^hakugei lose/, .3, .03],
-    [/^zenkaiten|autowin|^omake_premium|^x3 rainbow|^x3 intercept/, .01, 1], [/goldrem|^gold re/, .01, .96],
+    [/^zenkaiten|autowin|^omake_premium|^x3 rainbow|^x3 intercept/, .01, 1], [/goldrem|^gold re/, .01, 1] /* 메모 '100%당첨' (2026-12-05 검수: .96 이라 꽝 길에도 나왔음) */,
     [/special button/, .04, .81], [/^tadano emilia/, .04, .76], [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
     [/battleSP .*ulgarm/, .40, .25], [/battleSP .*petelgeus/, .15, .50], [/battleSP .*elsa/, .45, .22],
     [/^oniSP ulgarm/, .20, .89], [/^oniSP petelgeus/, .30, .80], [/^oniSP elsa/, .50, .70],
@@ -242,6 +247,8 @@
     return { f, T, W, nw };
   }
   const accept = r => Math.max(G.CAL.floor, Math.min(1, fitN(r).reduce((p, n) => p * (CALT.f[n] != null ? CALT.f[n] : 1), 1)));      // floor: 어떤 꽝 길도 완전히 막지는 않음(모든 분기 발동)
+  const twoMid = r => r && r.list.filter(c => /^(zone |zerozone )?mid( |$)/.test((c.n || '').trim()) && !/logo drop|oni chain/.test(c.n)).length > 1;      /* 길이 되돌아 mid 가 두 번 나오는 길(3만 번에 1번꼴)은 버림 (2026-12-05 검수) */
+  const route1o = route1; route1 = (R, f) => { for (let k = 0; k < 6; k++) { const r = route1o(R, f); if (!twoMid(r)) return r; } return null; };
   G.route = function (R, from) {
     if (R === 'lose' && !from) { if (!CALT) CALT = calib(); let last = null; for (let k = 0; k < 800; k++) { const r = route1(R); if (!r) continue; last = r; if (Math.random() < accept(r)) return doorCut(r) } return last && doorCut(last) }
     for (let k = 0; k < 40; k++) { const r = route1(R, from); if (r) return doorCut(r) } return null };

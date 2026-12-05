@@ -1,23 +1,6 @@
 [
  {
   "id": "live06",
-  "a": 263.2,
-  "b": 269.767,
-  "n": "tobira fail",
-  "file": "clips_out/live06_00263.20.mp4",
-  "sec": 6.57,
-  "tracked": 0.975,
-  "jitter_px": 0.03,
-  "jerk95": 0.02,
-  "jerkmax": 0.48,
-  "outside": 0,
-  "width_px": 993,
-  "kbps": 1290,
-  "leds": 13,
-  "took": 12.9
- },
- {
-  "id": "live06",
   "a": 275.6,
   "b": 281.6,
   "n": "music fail",
@@ -3179,23 +3162,6 @@
   "took": 8.9
  },
  {
-  "id": "live27",
-  "a": 1758.9,
-  "b": 1761.167,
-  "n": "mid 오니웃음 예고 사운드",
-  "file": "clips_out/live27_01758.90.mp4",
-  "sec": 2.27,
-  "tracked": 0,
-  "jitter_px": 0,
-  "jerk95": 0.02,
-  "jerkmax": 0.04,
-  "outside": 0,
-  "width_px": 1214,
-  "kbps": 798,
-  "leds": 11,
-  "took": 4.3
- },
- {
   "id": "live29",
   "a": 37.667,
   "b": 49.567,
@@ -3809,23 +3775,6 @@
  },
  {
   "id": "live02",
-  "a": 369.3666666666667,
-  "b": 491.03333333333336,
-  "n": "rush_oni_body",
-  "file": "clips_out/live02_00369.37.mp4",
-  "sec": 121.67,
-  "tracked": 1,
-  "jitter_px": 0.22,
-  "jerk95": 0.13,
-  "jerkmax": 0.28,
-  "outside": 0,
-  "width_px": 1101,
-  "kbps": 1203,
-  "leds": 17,
-  "took": 255.6
- },
- {
-  "id": "live02",
   "a": 491.03333333333336,
   "b": 504.56666666666666,
   "n": "oni_rem_TOTAL",
@@ -3959,23 +3908,6 @@
   "kbps": 1159,
   "leds": 17,
   "took": 15.3
- },
- {
-  "id": "live02",
-  "a": 1550.7,
-  "b": 1665.1,
-  "n": "rush_oni_body",
-  "file": "clips_out/live02_01550.70.mp4",
-  "sec": 114.4,
-  "tracked": 1,
-  "jitter_px": 0.29,
-  "jerk95": 0.11,
-  "jerkmax": 0.31,
-  "outside": 0,
-  "width_px": 1100,
-  "kbps": 1204,
-  "leds": 17,
-  "took": 234.2
  },
  {
   "id": "live03",
@@ -4539,23 +4471,6 @@
   "took": 15.7
  },
  {
-  "id": "live04",
-  "a": 903.3666666666667,
-  "b": 929.6666666666666,
-  "n": "oni rem 6000V",
-  "file": "clips_out/live04_00903.37.mp4",
-  "sec": 26.3,
-  "tracked": 0.697,
-  "jitter_px": 0.77,
-  "jerk95": 0.51,
-  "jerkmax": 0.77,
-  "outside": 0.0002,
-  "width_px": 1160,
-  "kbps": 1158,
-  "leds": 17,
-  "took": 60
- },
- {
   "id": "live05",
   "a": 306.5,
   "b": 309.6,
@@ -4605,23 +4520,6 @@
   "kbps": 1343,
   "leds": 29,
   "took": 14.4
- },
- {
-  "id": "live05",
-  "a": 319.06666666666666,
-  "b": 343.8,
-  "n": "petelgeus 6000V",
-  "file": "clips_out/live05_00319.07.mp4",
-  "sec": 24.73,
-  "tracked": 0.993,
-  "jitter_px": 0.22,
-  "jerk95": 0.16,
-  "jerkmax": 0.3,
-  "outside": 0,
-  "width_px": 940,
-  "kbps": 1166,
-  "leds": 29,
-  "took": 62.6
  },
  {
   "id": "live05",
@@ -6511,6 +6409,24 @@
   "took": 85.3
  },
  {
+  "id": "live69",
+  "a": 0,
+  "b": 4.306346,
+  "n": "tobira_fail (목소리 제거).mp4",
+  "file": "clips_out/live69_edit.mp4",
+  "sec": 4.3,
+  "tracked": 1,
+  "jitter_px": 0.14,
+  "jerk95": 0.13,
+  "jerkmax": 0.17,
+  "outside": 0,
+  "width_px": 1127,
+  "kbps": 1216,
+  "leds": 17,
+  "took": 9.7,
+  "srcfile": "edit_out/tobira_fail (목소리 제거).mp4"
+ },
+ {
   "id": "live64",
   "a": 0,
   "b": 256,
@@ -6946,23 +6862,6 @@
   "took": 223
  },
  {
-  "id": "live29",
-  "a": 652,
-  "b": 776,
-  "n": "RUSH 뼈대",
-  "file": "clips_out/live29_00652.00.mp4",
-  "sec": 124,
-  "tracked": 0.667,
-  "jitter_px": 0.02,
-  "jerk95": 0.09,
-  "jerkmax": 2.75,
-  "outside": 0,
-  "width_px": 1111,
-  "kbps": 1214,
-  "leds": 11,
-  "took": 225
- },
- {
   "id": "live74",
   "a": 0,
   "b": 98.27,
@@ -7177,5 +7076,22 @@
   "leds": 13,
   "took": 429.7,
   "srcfile": "edit_out/count_new/liveending bonus.mp4"
+ },
+ {
+  "id": "live27",
+  "a": 1785.8,
+  "b": 1789.9666666666667,
+  "n": "헤소입상 예고",
+  "file": "clips_out/live27_01785.80.mp4",
+  "sec": 4.17,
+  "tracked": 0.312,
+  "jitter_px": 0.4,
+  "jerk95": 0.92,
+  "jerkmax": 1.44,
+  "outside": 0.0067,
+  "width_px": 1246,
+  "kbps": 1165,
+  "leds": 19,
+  "took": 9.3
  }
 ]

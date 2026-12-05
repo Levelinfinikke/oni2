@@ -102,6 +102,7 @@ const ENG = (function () {
   /* 클립 하나(여러 조각일 수 있음)를 틂. 조각은 같은 원본에서 이어지는 내보낸 클립들 */
   let WANT = null;      /* 지금 틀려는 클립(MSE 시작은 비동기라 play_ 가 잠깐 비어 있음 — AUTO 가 통상 영상을 계속 다시 틀던 문제) */
   function play(clip, cb, label) { WANT = clip;
+    if (clip && /^헤소입상/.test((clip.n || '').trim())) { sfx('heso'); clip = Object.assign({}, clip, { b: Math.min(clip.b, clip.a + 3.7), mute: true }); }      /* 헤소입상 예고(사용자 메모 '화면은 좀 더 빨리 전환, 사운드는 남기기' = edit_out 헤소입상_예고_화면 3.7초 · 소리 4.43초): 화면은 3.7초에 돌아가고 소리(assets/sfx/heso.m4a)는 끝까지 (2026-12-05 검수) */
     if (OVL && !(OVL === 'rush' && S.state === 'rush') && !/count|계수/i.test((label || '') + ' ' + (clip && clip.file || ''))) ovlClose();
     if (play_) ballFlush(play_);
     if (clip && clip.vibStart) vib(clip.vibStart);      /* petelgeus lv1 당첨: 시작 조금 앞에서 강한 진동 */

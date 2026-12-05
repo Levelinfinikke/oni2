@@ -61,13 +61,14 @@
     else if (/^222$/.test(k)) o.type = 'n222';
     else if (/^111 tear$/.test(k)) o.type = 'ntear';
     else if (/^555 tear 6000$/.test(k) && modes.includes('petelgeuse')) o.type = 'tear5';
-    else { o.type = 'win'; o.amt = /6000|rushtear/.test(k) ? 6000 : o.num && +o.num[0] % 2 === 0 ? 300 : 1500; if (/buttonattack/.test(k)) o.modes = ['oni', 'rem', 'emilia'] }
+    else { o.type = 'win'; o.amt = /6000|6 0 0 0|rushtear/.test(k) ? 6000 : o.num && +o.num[0] % 2 === 0 ? 300 : 1500; if (/buttonattack/.test(k)) o.modes = ['oni', 'rem', 'emilia'] }
     return o;
   }
   function build(DS, times) {
     C = []; if (times) T = times; else if (typeof RZT !== 'undefined') T = RZT;
     for (const id of Object.keys(DS).sort()) { const d = DS[id]; if (!d || !d.marks) continue; const M = d.marks.filter(m => !m.del).sort((a, b) => a.t - b.t);
       M.forEach((m, i) => { if (m.k !== 'rush' || !(m.n || '').trim() || !M[i + 1]) return; const o = classify(m.n, m.m); if (!o) return; C.push(Object.assign(o, { id, a: m.t, b: M[i + 1].t, name: m.n.trim(), memo: m.m || '' })) }) }
+    { const g = {}; for (const c of C) (g[c.key + '|' + c.modes.join()] = g[c.key + '|' + c.modes.join()] || []).push(c); const drop = new Set(); for (const k in g) { const L = g[k]; if (L.length > 1 && L.some(c => /대표/.test(c.memo))) for (const c of L) if (!/대표/.test(c.memo)) drop.add(c); } if (drop.size) C = C.filter(c => !drop.has(c)); }      /* 메모 '대표(둘 중 이거 사용)' = 같은 연출 중 그것만 (2026-12-05 검수: petelgeus·oni rem 6000V) */
     return C;
   }
   const of = (mode, type, f) => C.filter(c => c.type === type && c.modes.includes(mode) && (!f || f(c)));
