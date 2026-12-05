@@ -240,7 +240,7 @@ const ENG = (function () {
   setInterval(() => {
     if (!AC || !LMAP || !play_) return; const v = play_.v, i = AV().indexOf(v); if (i < 0 || !LG[i]) return; const L = LMAP[v.dataset.key || '']; if (!L) return; const k = Math.round(tf(play_) / .5); let s = 0, n = 0;
     for (let j = Math.max(0, k - 3); j <= Math.min(L.length - 1, k + 3); j++) if (L[j] > -45) { s += Math.pow(10, L[j] / 10); n++; } if (!n) return;
-    const db = Math.max(-6, Math.min(12, LTGT - 10 * Math.log10(s / n))); LG[i].gain.setTargetAtTime(Math.pow(10, db / 20), AC.currentTime, .4);
+    const db = Math.max(-18, Math.min(12, LTGT - 10 * Math.log10(s / n)));      /* -18: 유난히 큰 클립(live27_01785.80 은 짧은 구간 -3 LUFS)도 맞춤 (2026-12-06) */ LG[i].gain.setTargetAtTime(Math.pow(10, db / 20), AC.currentTime, .4);
   }, 100);
   function acInit() {
     if (AC) return; try {
@@ -261,6 +261,7 @@ const ENG = (function () {
   function setVol(v) { VOL = Math.max(0, Math.min(1, v)); LS('oni2Vol', VOL); if (VG) VG.gain.setTargetAtTime(VOL, AC.currentTime, .03); else AV().forEach(x => x.volume = VOL); }
   function setMuted(m) { muted = !!m; AV().forEach(v => v.muted = muted || !!(play_ && play_.v === v && play_.clip.mute)); LS('oni2Mute', muted); if (HOOK.mute) HOOK.mute(muted); }
   muted = !!LS('oni2Mute'); if (!AC) AV().forEach(x => x.volume = VOL);
+  Object.defineProperty(window, 'ONI2VOL', { get: () => VOL });      /* rush_select.html 음악이 볼륨을 따라가게 */
 
   /* ── 통계 (localStorage 'oni2Stats') — 999 RECORD: 대박(합산) · 대박 확률(통상 회전 ÷ 초당첨) · 시작 · 총 회전수 · 히스토리 · 수지 ── */
   const ST0 = () => ({ tot: 0, first: 0, hits: 0, rushN: 0, out: 0, inb: 0, max: 0, g: [[0, 0]], hist: [] });
@@ -494,7 +495,9 @@ const ENG = (function () {
   const CU = Object.assign({}, CU0, LS('oni2Cust') || {}); CU.r = Object.assign({}, CU0.r, CU.r || {}); { const XG = ['sakibare', 'btnSakibare', 'iwakan', 'nashi'], on = XG.filter(k => CU.r[k]); if (on.length > 1) for (const k of on.slice(1)) CU.r[k] = false; }      /* 예전에 저장된 설정에 묶음 안 여러 개가 켜져 있으면 첫 번째만 */
   const cuSave = () => LS('oni2Cust', CU);
   const FX = {}; let CTX = null, SEQ = null;
-  const SFXN = {}; function sfx(n, g) { if (muted || S.spd >= 20) return; try { const a = new Audio('assets/sfx/' + n + '.m4a'); a.volume = Math.max(0, Math.min(1, (g || 1) * VOL)); a.play().catch(() => { }); SFXN[n] = a; } catch (e) { } }
+  /* 효과음 음량 맞춤(2026-12-06 측정, 영상 음량 지도 목표 -14 LUFS 에 맞춰 큰 것만 줄임): heso -7.9 · laugh -6.9 · drop -12.7 LUFS */
+  const SFXG = { heso: .5, laugh: .44, drop: .86 };
+  const SFXN = {}; function sfx(n, g) { if (muted || S.spd >= 20) return; try { const a = new Audio('assets/sfx/' + n + '.m4a'); a.volume = Math.max(0, Math.min(1, (g || 1) * (SFXG[n] || 1) * VOL)); a.play().catch(() => { }); SFXN[n] = a; } catch (e) { } }
   const fast = () => S.spd >= 20;
   const later = (ms, f) => { const c = CTX; setTimeout(() => { if (CTX === c) f(); }, ms); };
   /* 先バレ: 버튼을 빨강/무지개로 3.5초. win = 이 변동이 당첨인지(裏ボタン 진동 판단), big = 3000(통상)·6000(RUSH) */
