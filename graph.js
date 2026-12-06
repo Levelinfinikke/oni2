@@ -143,7 +143,7 @@
   // 신뢰도는 실기 해석 수치, 출현 빈도는 공개 자료가 없어 신뢰도가 높을수록 드물게 잡은 추정값. 같은 이름의 영상이 여러 개면 몫을 나눠 가짐.
   const RARE = [
     [/^mid oni chain/, .03, .75],
-    [/^re:zero bonus/, 1, .9], [/^challenge bonus/, 1, .25], [/분기$/, .15, 1], [/^oni revival/, .1, 1], [/^onigakatemasu/, .03, 1], [/^last chance redbutton/, .1, .95],
+    [/^re:zero bonus/, 1, .9], [/^challenge bonus/, 1, .75], [/^last chance win$/, .28, 1],      /* 2026-12-06 사용자: oni revival 을 실패 화면 기준 10% 로 — challenge 길 당첨 몫 ↑(last chance 성공 9%→약 19%, 전작 실기 약 25% 에 가까워짐) · 버튼 성공보다 부활 쪽 비중 ↑. RUSH 진입 50%·출옥은 그대로 */ [/분기$/, .15, 1], [/^oni revival/, .1, 1], [/^onigakatemasu/, .03, 1], [/^last chance redbutton/, .1, .95],
     [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^zone tadano emilia/, .5, .8], [/^zone mid/, 1, .8],
     [/^battleSP onibutton/, .02, .95], [/^onibutton$/, .03, .95],      /* oniSP 의 onibutton 도 매우 희귀(사용자 2026-12-05) */ [/^battleSP .* red( logo)?$/, .04, .5], [/^hakugei redbutton/, .1, .5], [/^hakugei rem/, .1, .7], [/^hakugei vilhelm strong/, .05, 1], [/^hakugei vilhelm weak/, .2, .5], [/^hakugei lose/, .3, .03],
     [/^zenkaiten|autowin|^omake_premium|^x3 rainbow|^x3 intercept/, .01, 1], [/goldrem|^gold re/, .01, 1] /* 메모 '100%당첨' (2026-12-05 검수: .96 이라 꽝 길에도 나왔음) */,
