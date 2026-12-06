@@ -76,6 +76,17 @@ window.ONI2MSE = (() => {
     if (Math.abs(t - lt) > .001) { lt = t; lm = now; nudge = 0; return; } if (!lm) { lm = now; return; }
     if (now - lm > 900) { lm = now; const b = bufAt(t); if (b == null) { cur.app.clear(); if (q) q.app.clear(); pump(); dbg('데이터 다시 받기 ' + t.toFixed(2)); } else if (nudge++ < 4) { try { v.currentTime = b + .001; } catch (e) { } dbg('깨우기 ' + t.toFixed(2)); } } }, 250); }
   v.addEventListener('seeking', () => setTimeout(pump, 0)); v.addEventListener('waiting', () => setTimeout(pump, 0));
+  /* 화면만 멈춤 감시(2026-12-06 사용자: '소리는 나는데 영상이 3~5초 멈췄다 이어짐'): 재생 시각은 흐르는데 화면 프레임이 0.7초 넘게 안 나오면
+     → 그 자리로 살짝 다시 찾아가 디코더를 깨움(2.5초에 한 번까지) · 멈춤 기록(ONI2_STALL, 신고에 같이 감)에 '화면만' 으로 남김.
+     페이지가 느리게 돌 때(숨은 창 · 백그라운드)는 화면 갱신 자체가 느리므로 판단하지 않음 */
+  if (v.requestVideoFrameCallback) { let lf = performance.now(), lmt = 0, raf = performance.now(), fixAt = 0;
+    const fcb = (now, md) => { lf = performance.now(); lmt = md && md.mediaTime != null ? md.mediaTime : v.currentTime; v.requestVideoFrameCallback(fcb); }; v.requestVideoFrameCallback(fcb);
+    const rl = () => { raf = performance.now(); requestAnimationFrame(rl); }; requestAnimationFrame(rl);
+    setInterval(() => { const now = performance.now(), t = v.currentTime;
+      if (!M.on || !cur || v.paused || v.seeking || document.hidden || window.__hold || now - raf > 150) { lf = now; lmt = t; return; }
+      if (now - lf > 700 && t - lmt > .6 && bufAt(t) != null) { const S = window.ONI2_STALL; if (S) { S.push({ ms: Math.round(now - lf), t: new Date().toTimeString().slice(3, 8), lab: String(cur.n).slice(0, 22), sk: '화면만', lg: 'ct ' + t.toFixed(2) + ' 화면 ' + lmt.toFixed(2) + ' rs' + v.readyState }); if (S.length > 12) S.shift(); }
+        dbg('화면만 멈춤 ' + cur.n + ' ' + t.toFixed(2) + ' (화면 ' + lmt.toFixed(2) + ')');
+        if (now - fixAt > 2500) { fixAt = now; try { v.currentTime = t + .001; } catch (e) { } } lf = now; lmt = t; } }, 250); }
   const waitBuf = (x, ms_) => new Promise(r => { const t0 = performance.now(), k = setInterval(() => { const h = bufAt(x) != null; if (h || performance.now() - t0 > ms_ || !M.on) { clearInterval(k); r(h); } }, 20); pump(); });
   /* 다음 영상 예약: 지금 조각 끝(to)에 바로 이어 붙임 */
   M.queue = async (f, from) => { if (!M.on) return false; const n = cname(f), ix = await idx(n); if (!ix) return false; try { await open(); } catch (e) { return false; }
