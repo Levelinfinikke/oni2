@@ -170,7 +170,7 @@ const ENG = (function () {
     if (p.jmp) return; const my = tok, q0 = (MX.state() || {}).q; if (!MX.cut(MX.time() + .4)) return tset(p, to); p.jmp = 1;      /* 연타: 첫 건너뛰기가 붙는 동안은 무시 */
     const ok = await MX.queue(p.clip.file, to); if (my !== tok || play_ !== p) return;
     if (!ok) return tset(p, to);
-    await playMSE(Object.assign({}, p.clip, { a: to }), p.cb, p.label, my);
+    await playMSE(Object.assign({}, p.clip, { a: to }), p.cb, p.label, my); if (play_ && my === tok) play_.jto = to;      /* 건너뛴 목표 — 이어 붙는 동안 재생 시각이 목표보다 0.4초 앞이라 SKIP 연타가 같은 자리로 또 건너뛰던 문제 */
     if (q0 && q0.fs != null && my === tok && play_ && play_.v === MX.v) MX.queue(q0.n, q0.fs);      /* 끊으면서 지워진 다음 연출 예약을 새 조각 끝에 다시 */
   }
   let IDLECUT = 0;
@@ -224,6 +224,8 @@ const ENG = (function () {
   function okPress() { hist('OK', { at: play_ ? +tf(play_).toFixed(2) : null }); if (selWin()) return push(); if (cuOk()) return true; if (S.state === 'rush' && !OVL && !isChalCount()) { ovlOpen('rush'); return true; } return false; }
   function push() { hist('PUSH', { at: play_ ? +tf(play_).toFixed(2) : null }); const w = selWin(); if (w) { w.RushSelect.confirm(); return true; } if (isCountNow()) { ovlOpen(); return true; } if (S.state === 'rush' ? (!OVL && cuRushPush()) : cuPush()) return true;
     if (play_) { const W = BTNBE[play_.clip.file]; if (W) { const now = tf(play_), w = W.find(x => now >= x[0] - .25 && now < x[1] - .03); if (w) { tset(play_, w[1]); return true; } return true; } }      /* 버튼이 떠 있는 동안 누르면 그 버튼의 be(누른 뒤 결과)로 — 버튼이 없을 때 누르면 아무 일 없음(실기와 같음, 2026-12-06) */
+    if (play_ && play_.clip.btn) { const c = play_.clip, off = c.off || 0, now = tf(play_) + off, st = (c.a || 0) + off, end = (play_.be != null ? play_.be : c.b) + off, W = Object.values(BS[c.id] || {}).filter(w => w && w.be != null && w.be > w.bs - .01 && (w.bs != null ? w.bs : w.be - 2) <= end + 1 && w.be >= st - 15);
+      if (W.length) { const w = W.find(w => now >= (w.bs != null ? w.bs : w.be - 2) - .25 && now < w.be - .03); if (w) tset(play_, Math.min(w.be, end - .05) - off); return true; } }      /* battleSP 'b' 등: 같은 영상의 버튼 구간(bs~be, 자동 분석 ONI2_BSBE) 안에서만 PUSH → be(누른 뒤). be 뒤 장면·버튼 없는 연출에서는 아무 일 없음(사용자 2026-12-07: 첫 b 이후 버튼 없는 곳에서도 장면이 넘어갔음). 버튼 구간 기록이 없는 버튼 연출은 예전대로 */
     const t = btnTarget(); if (t != null && play_) { const c = play_.clip, m = ((DS[c.id] || {}).marks || []).find(m => !m.del && Math.abs(m.t - c.t) < .01), r = m && bsbe(c.id, m); if (r && r.be > tf(play_) + (c.off || 0)) { tset(play_, t); return true; } }      /* be 를 아는 버튼은 be 로 먼저(예전엔 아래 endClip 이 먼저라 결과까지 건너뛰어 SKIP 처럼 됨) */
     if (play_ && btnLike(play_.clip)) { endClip(); return true; } if (t != null && play_) { tset(play_, t); return true; } return false; }
   /* 버튼 구간(표시상 버튼·이름이 버튼인 연출: special button·goldbutton·red button·onibutton·last chance button·hakugei 공격 버튼 …)에서 PUSH = 그 분기를 바로 끝내고 다음 분기 처음으로 (사용자 2026-12-05). 연타 bb·x1~x3 연출은 제외 */
@@ -499,9 +501,9 @@ const ENG = (function () {
     if (S.state === 'normal' && window.OSRC) { if (S.busy || !canSpin()) return; S.busy = true; return OSRC.skip().then(k => { if (k == null || !window.OSRC) { S.busy = false; return; } S.rot += k + 1; spent(k + 1); const h = OSRC.normal(); S.svHit = h && h !== 'lose' ? h : null; gpush(); hud(); if (S.svHit) { S.flowWin = 1; win(); } else S.busy = false; }); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */      /* 서버 지갑: 다음 당첨까지를 서버가 한 번에 확정 */
     if (S.state === 'normal') { if (S.busy || !canSpin()) return; let k = Math.max(1, Math.ceil(Math.log(1 - RND()) / Math.log(1 - Math.min(.9, P_NORMAL * S.mult)))); if (HOOK.skipCap) { const c = HOOK.skipCap(k); if (c < k) { S.rot += c; spent(c); gpush(); hud(); return; } } S.busy = true; S.rot += k; spent(k); gpush(); hud(); S.flowWin = 1; return win(); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */
     if (S.state === 'rush' && S.rushSkip) return S.rushSkip();
-    if (!p || p.clip.loop) return; ballFlush(p); let to = (p.be != null ? p.be : p.clip.b) - 2; if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; }      /* 키프레임에 맞춰 건너뜀(휴대폰에서 바로 그려짐, 2026-12-06) */ if (tf(p) < to) jumpFlow(p, to);
+    if (!p || p.clip.loop || p.jmp) return; ballFlush(p); let to = (p.be != null ? p.be : p.clip.b) - 2; if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; }      /* 키프레임에 맞춰 건너뜀(휴대폰에서 바로 그려짐, 2026-12-06) */ if (tf(p) < to && !(p.jto != null && p.jto >= to - .05)) jumpFlow(p, to);
   }
-  function seek5() { const p = play_; if (!p || p.clip.loop) return; let to = Math.min((p.be != null ? p.be : p.clip.b) - .3, tf(p) + 5); if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; } if (to > tf(p) + .3) jumpFlow(p, to); }
+  function seek5() { const p = play_; if (!p || p.clip.loop || p.jmp) return; let to = Math.min((p.be != null ? p.be : p.clip.b) - .3, Math.max(tf(p), p.jto || 0) + 5); if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; } if (to > tf(p) + .3) jumpFlow(p, to); }
   /* SKIP 버튼 · Space (999 와 같음): 모드 고르기 → 결정 / 버튼 구간 → PUSH / 그 밖 → 건너뛰기 */
   function pressSkip() { hist('SKIP', { at: play_ ? +tf(play_).toFixed(2) : null }); if (selWin()) return push(); if (FX.btn) return push(); if (btnTarget() != null) return push(); skip(); }
   function startAt(val) {
