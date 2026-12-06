@@ -118,6 +118,7 @@
     const cg = h.id === g.id && !h.virt && Math.abs(h.a - g.b) < .05;
     if (zone(h.n) && !zone(g.n) && g.F !== 'zone' && entF(g.n) !== 'zone' && !g.brg && !TRANS.test(g.n) && !cg) return false;      // zone 영상은 zone 안(입구 b to zerozone 포함)에서만
     if (GEN.has(e) && !cg && g.EF[e] !== '*' && !hFams(h, e).includes((g.EF && g.EF[e]) || '')) return false;      // 계열 코드: 공용 장면 코드는 같은 계열(또는 그 계열을 받는 문)끼리만. 같은 영상에서 바로 이어지는 곳은 그대로
+    if (/^b to story$/.test(h.n.trim())) return false;      /* battleSP 에서는 storySP 로 갈 수 없음(실기, 사용자 2026-12-06) — 'b to story'(storySP 버튼) 안 씀 */
     if (/^b[123]$|^battleSPbutton$/.test(e) && g.F === 'bsp' && h.F === 'bsp' && !h.btn && /goldbutton$|^b to story$/.test(h.n)) { const ch = (/^(elsa|petelgeus|ulgarm) goldbutton$/.exec(h.n.trim()) || [])[1]; return !ch || new RegExp('(^| )' + ch + '( |$)').test((g.btn || !g.n.trim() || g.n.trim() === 'b' ? g.pn : g.n) || ''); }      /* '모든 battle SP elsa b 단계' = 그 캐릭터의 battleSP 버튼 단계에서만 (2026-12-05 검수) */      // goldbutton·b to story: battleSP 버튼 단계 어디서나(사용자 메모 '모든 battle SP … b 단계에 발동 가능')
     if (/^(battleSP |onidrop$)/.test(h.n) && e === 'bk' && !cg && !(isMid(g) || /^(mid logo drop|fourchoose sp)$/.test(g.n))) return false;      // battleSP·onidrop 은 SP 발전(로고낙하) 뒤에만 (x2 freeze 의 bk 는 subaru speak 등으로)
     if (isMid(h) && !(e === 'ws' && ((!g.btn && stO(g.n) === 3) || g.brg))) return false;      // 다리 뒤 mid 는 길의 단계가 x3 일 때만(narrow)      // mid·mid char 등은 x3 의 ws 뒤에만
