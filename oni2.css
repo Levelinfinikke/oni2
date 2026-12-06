@@ -290,3 +290,6 @@ body.novib #machine{translate:none!important}
 #rRankL li b{flex:0 1 auto;min-width:0}
 #rRankL li .rc{margin-left:-2px}
 #rPod .rc{vertical-align:2px}
+
+/* 커스텀 창: 한국어/일본어 토글을 제목 오른쪽에 작게(2026-12-07) */
+#rCfg h3{display:flex;align-items:center;gap:8px}#rCfg #cuLang.cuLangT{flex:none;width:auto;height:auto;margin:0;padding:2px 9px;border-radius:10px;border:1px solid rgba(255,154,60,.45);background:rgba(255,154,60,.12);color:#ffb36a;font:700 11px system-ui,-apple-system,sans-serif;line-height:1.5;cursor:pointer;letter-spacing:0}#rCfg #cuLang.cuLangT:hover{background:rgba(255,154,60,.22)}

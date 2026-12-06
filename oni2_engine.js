@@ -357,7 +357,7 @@ const ENG = (function () {
     if (window.__hold && S.auto && S.state === 'normal' && !S.busy) return void setTimeout(spin, 600);      /* 화면이 가려진 동안 AUTO 는 쉼 */
     if (S.state !== 'normal' || S.busy || !canSpin()) return; showSpin(); S.busy = true; S.rot++; spent(1);
     const OS = window.OSRC, svh = OS ? OS.normal() : null; if (OS) S.svHit = svh && svh !== 'lose' ? svh : null;      /* 오니 챌린지(서버 지갑): 당첨·종류는 서버가 정함 */
-    const hit = OS ? !!S.svHit : (S.force || RND() < P_NORMAL * S.mult), reach = !hit && S.spd < 20 && RND() < 1 / 14 && (REACH.length || GX1.length); S.force = false; gpush(); hud(); hesoIn(); if (!hit) cuSpinMiss(); if (hit || reach) hist('spin', { hit: !!hit, reach: !!reach, rot: S.rot });
+    const hit = OS ? !!S.svHit : (S.force || RND() < P_NORMAL * S.mult), reach = !hit && S.spd < 20 && RND() < P_REACH && (REACH.length || GX1.length); S.force = false; gpush(); hud(); hesoIn(); if (!hit) cuSpinMiss(); if (hit || reach) hist('spin', { hit: !!hit, reach: !!reach, rot: S.rot });
     PRE = null; if ((hit || reach) && S.spd < 20) { try { const rt = hit ? winRoute() : route('lose'); PRE = { k: hit ? 'win' : 'lose', rt, rot: S.rot, at: performance.now() + ((S.rq > 0 ? 350 : 900) + 500) / Math.min(4, S.spd) }; prePrep(); } catch (e) { PRE = null; } }      /* 첫 연출이 시작될 시점(아래 done 의 지연)에 통상 회전을 끊고 붙임 */
     const done = () => setTimeout(() => hit ? win() /* 통상 첫 당첨 연출 시작 진동 없앰(사용자 2026-12-06) */ : reach ? lose() : (S.busy = false, S.auto ? setTimeout(spin, Math.max(0, 250 / S.spd)) : S.rq > 0 && (S.rq--, setTimeout(spin, 0))), hit || reach ? 500 / Math.min(4, S.spd) : 0);
     if (S.spd >= 20 && !hit) { if (T.tot % 20 === 0) save(); return done(); }
@@ -532,6 +532,8 @@ const ENG = (function () {
   const SFXG = { heso: .5, laugh: .44, drop: .86 };
   const SFXN = {}; function sfx(n, g) { if (muted || S.spd >= 20) return; try { const a = new Audio('assets/sfx/' + n + '.m4a'); a.volume = Math.max(0, Math.min(1, (g || 1) * (SFXG[n] || 1) * VOL)); a.play().catch(() => { }); SFXN[n] = a; } catch (e) { } }
   const fast = () => S.spd >= 20;
+  /* 꽝 리치 확률: 예전 1/14 중 93% 가 reach fail(약리치) 이었음 → reach fail 을 지우면서(2026-12-07) 다른 리치가 나오는 빈도는 그대로(1/14 × 7.25% ≈ 1/193) */
+  const P_REACH = 1 / 193;
   /* 영상 속 버튼이 눌리는 순간(화면 번쩍임으로 잼, 클립 시각): buttonattack = 길게 누르는 동안 두 번 + 마지막 연타 → 12.34초 낙하(bdrop). TUNE[파일].bflash 가 있으면 그것 */
   const BFLASH = { 'clips_out/live51_00000.00.mp4': [8.93, 10.57, 11.73, 11.8, 11.87, 11.93] };
   const later = (ms, f) => { const c = CTX; setTimeout(() => { if (CTX === c) f(); }, ms); };

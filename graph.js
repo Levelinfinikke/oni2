@@ -84,6 +84,7 @@
         if ((m.k !== 'normal' && m.k !== 'judge') || m.w || /^(rush|select rush|restart)/.test(m.n || '')) return;
         if (!isB(m) && (!(m.n || '').trim() || m.n === '?')) return; if (bbM(m) && !m.ss) return;
         if (/사운드만/.test((m.cond || '') + ' ' + (m.m || ''))) return;      /* '사운드만 뽑아서 예고로 사용'(mid 오니웃음 예고 → assets/sfx/laugh.m4a) 은 영상 분기가 아님 (2026-12-05 검수) */
+        if (/^reach fail$/.test((m.n || '').trim())) return;      /* reach fail 삭제(사용자 2026-12-07: 통상 회전 영상이 이미 있음) */
         if (ONE.includes(m.n) && !m.pk) return;      // 대표 표시(pk)가 있는 하나만
         let e = null; for (let j = i + 1; j < M.length; j++) { if (skipM(M[j])) continue; if (M[j].t > m.t + .01) { e = M[j].t; break } } if (e == null) return;
         let pst = 0, pf = '', pn = '', orph = isB(m); if (isB(m)) for (let j = i - 1; j >= 0; j--) { const q = M[j]; if (q.k === 'unused' && !q.b) break; if (!isB(q) && q.n && q.n !== '?') { pst = stO(q.n); pf = famE(q.n); pn = q.n; orph = false; break } }
@@ -237,7 +238,7 @@
   //   꽝 길의 받는 비율 = 든 분기들의 계수 곱(Π f(n), f ≤ 1 = 버리기만). 표에 없는 분기만 든 약한 길(reach fail 등)은 1.
   //   f 는 처음 꽝 길을 고를 때 한 번, 뽑아 둔 길(G.CAL.n 개씩)로 작은 폭씩 여러 번 맞춤(한 길에 같이 드는 분기가 많아 한 번에 크게 고치면 진동).
   //   한계: 꽝에 원래 드문 연출(꽝 길이 거의 없는 fourchoose·zone 등)은 버리기로는 신뢰도를 낮출 수 없어 표보다 높게 나옴.
-  G.CAL = { pw: 1 / 349.9, pl: (1 - 1 / 349.9) / 14, n: 4000, floor: .005 }; let CALT = null;
+  G.CAL = { pw: 1 / 349.9, pl: (1 - 1 / 349.9) / 193, n: 4000, floor: .005 };      /* pl: 꽝 리치 1/193(2026-12-07 reach fail 삭제와 함께, 엔진 P_REACH 와 같게) */ let CALT = null;
   const NOFIT = / (fail|lose|win\d*)$|result|bonus|judge|count|3000$|^lose$|^b$/;
   const fitN = r => [...new Set(r.list.map(c => c.n).filter(n => n && !NOFIT.test(n) && rare(n)[0] !== DEF && rare(n)[2] > 0))];
   const keyOf = r => { let k = '', t = -1; for (const n of fitN(r)) { const q = rare(n)[2]; if (q > t) { t = q; k = n } } return k };      // 길에서 가장 센 분기(점검용)

@@ -2415,23 +2415,6 @@
  },
  {
   "id": "live10",
-  "a": 54.4,
-  "b": 64.433,
-  "n": "reach fail",
-  "file": "clips_out/live10_00054.40.mp4",
-  "sec": 10.03,
-  "tracked": 1,
-  "jitter_px": 0.1,
-  "jerk95": 0.05,
-  "jerkmax": 0.09,
-  "outside": 0,
-  "width_px": 1066,
-  "kbps": 1206,
-  "leds": 23,
-  "took": 21.4
- },
- {
-  "id": "live10",
   "a": 64.433,
   "b": 87.9,
   "n": "x1",
