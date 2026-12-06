@@ -130,10 +130,10 @@ window.RushSelect={step(){const n=performance.now();if(n-lastR>8)render(n)},rota
 (function(){let ctx=null,src=null,gain=null,on=false,fol=0,stopped=false;
  /* 음량(2026-12-06): 음악 -13.4 LUFS → 영상(-14)보다 조금 작은 -16 이 되게 0.74배 × 부모 창 볼륨(ONI2VOL), 음소거면 0. 0.25초마다 따라감 */
  const lv=()=>{let v=1,m=false;try{if(parent!==window){if(typeof parent.ONI2VOL==='number')v=parent.ONI2VOL;m=parent.muted===true}}catch(e){}return m?0:.74*v};const off=()=>{try{return location.search.indexOf("mute")>=0||(parent!==window&&parent.muted===true)}catch(e){return false}};
- async function start(){if(on||off())return;on=true;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const buf=await ctx.decodeAudioData(await(await fetch('assets/rush_select/music_loop.wav')).arrayBuffer());
+ async function start(){if(on||off())return;on=true;try{if(!ctx){try{if(parent!==window&&parent.ONI2AC&&parent.ONI2AC.state!=='closed')ctx=parent.ONI2AC}catch(e){}}/* 2026-12-07: 부모 창의 이미 풀린 소리 장치를 씀 — 아이폰은 터치 밖에서 새로 만든 장치가 잠겨 음악이 안 났고, 화면을 떠날 때 부모가 멈추는 것도 같이 따름 */ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();const buf=await ctx.decodeAudioData(await(await fetch('assets/rush_select/music_loop.wav')).arrayBuffer());
    src=ctx.createBufferSource();src.buffer=buf;src.loop=true;gain=ctx.createGain();gain.gain.value=lv();src.connect(gain).connect(ctx.destination);src.start();if(!fol)fol=setInterval(()=>{if(gain&&!stopped)gain.gain.setTargetAtTime(lv(),ctx.currentTime,.05)},250);if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch(e){on=false;console.warn('rush select 음악',e)}}
  function stop(){if(!gain||!ctx)return;stopped=true;try{gain.gain.setTargetAtTime(0,ctx.currentTime,.12);src.stop(ctx.currentTime+.5)}catch(e){}}
  const kick=()=>{if(!on)start();else if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{})};
- start();addEventListener('keydown',kick);addEventListener('pointerdown',kick);addEventListener('rushselect',stop);
+ start();addEventListener('keydown',kick);addEventListener('pointerdown',kick);addEventListener('rushselect',stop);document.addEventListener('visibilitychange',()=>{try{if(!ctx||(parent!==window&&ctx===parent.ONI2AC))return;if(document.hidden)ctx.suspend();else if(on&&!stopped)ctx.resume()}catch(e){}});
  window.RushMusic={start,stop,get playing(){return !!(on&&ctx&&ctx.state==='running')}}})();
 </script></body></html>

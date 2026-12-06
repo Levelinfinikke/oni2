@@ -204,7 +204,7 @@
   const plain = g => g.k === 'normal' && !g.btn && !g.ins && !resLike(g.n) && g.b - g.a > 4 && !/hakugei|judge|bonus|count|win|lose|fail|button|door|special|omake|zenkaiten/.test(g.n);
   const anyT = g => g.a + 1 + Math.random() * (g.b - g.a - 2), early = g => g.a + 1 + Math.random() * Math.min(4, g.b - g.a - 2);
   const ICPT = [
-    [/^special button$/, g => plain(g) && !/^(oniSP|battleSP|storySP|onidrop|onibutton|mid logo drop|모든 oniSP)/.test(g.n), anyT, .4],      // リーチ後ボタン: SP 발전 전 영상에만 [/^omake_premium/, plain, anyT, .4],
+    [/^special button$/, g => plain(g) && !/^(oniSP|battleSP|storySP|onidrop|onibutton|mid logo drop|모든 oniSP)/.test(g.n), anyT, .4],      /* リーチ後ボタン: SP 발전 전 영상에만 */ [/^omake_premium/, plain, anyT, .4],      /* 2026-12-07: 줄 주석 뒤에 들어가 꺼져 있던 규칙을 살림(사용자) */
     [/^baby$/, g => !g.btn && /^x1( |$)/.test(g.n), early, 1], [/^despair drop$/, g => !g.btn && /^x[12]( |$)/.test(g.n), anyT, .5], [/^zero logo drop red$/, g => !g.btn && /^zero x2( |$)/.test(g.n), early, 1],
     [/^hakugei vilhelm (weak|strong)$/, g => g.E.includes('hakugei3'), g => g.b - 1.06, 1],
     /* 헤소입상 예고 자동 끼어들기 삭제(사용자 2026-12-06): battleSP 중 OK 버튼을 눌렀을 때만 확률적으로(엔진 cuOk → heso()) */
@@ -248,15 +248,16 @@
     const T = {}, f = {}; for (const L of LS) for (const n of L) if (!(n in T)) { const t = rare(n)[2], w = (W[n] || 0) / nw; T[n] = t >= 1 ? 0 : Math.min(.95, G.CAL.pw / G.CAL.pl * w * (1 - t) / t); f[n] = 1 }
     const wt = L => L.reduce((p, n) => p * f[n], 1);
     for (let it = 0; it < 400; it++) { const ws = LS.map(wt), S = ws.reduce((p, q) => p + q, 0), cur = {}; LS.forEach((L, k) => { for (const n of L) cur[n] = (cur[n] || 0) + ws[k] / S }); for (const n in f) if (cur[n] > 0) f[n] = Math.min(1, Math.max(1e-6, f[n] * Math.pow(Math.max(T[n], 1e-9) / cur[n], .12))) }
-    return { f, T, W, nw };
+    let amax = 0; for (const L of LS) { const w = wt(L); if (w > amax) amax = w; }      /* 2026-12-07: 받는 비율을 가장 큰 값으로 나눠 씀(분포는 같고 다시 뽑는 횟수만 줄어듦 — reach fail 삭제 뒤 평균 5%만 받아 길 하나에 20번씩 뽑던 것) */
+    return { f, T, W, nw, amax: amax > 0 ? Math.min(1, amax) : 1 };
   }
-  const accept = r => Math.max(G.CAL.floor, Math.min(1, fitN(r).reduce((p, n) => p * (CALT.f[n] != null ? CALT.f[n] : 1), 1)));      // floor: 어떤 꽝 길도 완전히 막지는 않음(모든 분기 발동)
+  const accept = r => Math.max(G.CAL.floor, Math.min(1, fitN(r).reduce((p, n) => p * (CALT.f[n] != null ? CALT.f[n] : 1), 1))) / (CALT.amax || 1);      // floor: 어떤 꽝 길도 완전히 막지는 않음(모든 분기 발동)
   const twoMid = r => r && r.list.filter(c => /^(zone |zerozone )?mid( |$)/.test((c.n || '').trim()) && !/logo drop|oni chain/.test(c.n)).length > 1;      /* 길이 되돌아 mid 가 두 번 나오는 길(3만 번에 1번꼴)은 버림 (2026-12-05 검수) */
   const route1o = route1; route1 = (R, f) => { for (let k = 0; k < 6; k++) { const r = route1o(R, f); if (!twoMid(r)) return r; } return null; };
   G.route = function (R, from) {
     if (R === 'lose' && !from) { if (!CALT) CALT = calib(); let last = null; for (let k = 0; k < 800; k++) { const r = route1(R); if (!r) continue; last = r; if (Math.random() < accept(r)) return doorCut(r) } return last && doorCut(last) }
     for (let k = 0; k < 40; k++) { const r = route1(R, from); if (r) return doorCut(r) } return null };
-  G.calibInfo = () => (CALT || (CALT = calib())); G._route1 = (R, f) => route1(R, f); G.keyOf = keyOf; G.fitN = fitN;
+  G.calibInfo = () => (CALT || (CALT = calib())); G.calibSet = c => { if (c && c.f && typeof c.f === 'object') CALT = { f: c.f, amax: c.amax > 0 && c.amax <= 1 ? c.amax : 1 }; return !!CALT; };      /* 저장해 둔 보정값 쓰기(엔진이 판 번호별로 저장) */ G._route1 = (R, f) => route1(R, f); G.keyOf = keyOf; G.fitN = fitN;
   // door(끝의 10초가 찾는 구간): 당첨이면 그 10초 안 아무 때나 tobira win 으로 넘어감(뒤로 갈수록 잘 나옴). 절반은 10초를 다 본 뒤.
   function doorCut(r) { r.list.forEach((c, i) => { const n = r.list[i + 1]; if (c.n === 'door' && n && /^tobira win/.test(n.n) && Math.random() < .5) { const w0 = Math.max(c.a, c.b - 10); r.list[i] = { ...c, b: w0 + (c.b - w0) * Math.sqrt(Math.random()), cut: true } } }); return r }
   G.famN = famN; G.scS = scS; G.scE = scE; G.opp = opp; G.zone = zone; G.TW = TW; G.TL = TL;

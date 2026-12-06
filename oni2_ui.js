@@ -61,7 +61,7 @@ const UI = (function () {
   VR.addEventListener('wheel', e => { e.preventDefault(); e.stopPropagation(); setV((ENG.muted ? 0 : ENG.VOL) + (e.deltaY < 0 ? .05 : -.05)); }, { passive: false });
   VR.addEventListener('keydown', e => { const k = e.key, c = ENG.muted ? 0 : ENG.VOL; if (k === 'ArrowRight' || k === 'ArrowUp') setV(c + .05); else if (k === 'ArrowLeft' || k === 'ArrowDown') setV(c - .05); else if (k === 'Home') setV(0); else if (k === 'End') setV(1); else return; e.preventDefault(); e.stopPropagation(); });
   VM.onclick = e => { e.stopPropagation(); if (!ENG.muted && !(ENG.VOL > 0)) ENG.setVol(.7); ENG.setMuted(!ENG.muted); volPaint(); qkPaint(); };
-  addEventListener('pointerdown', e => { if (VP.classList.contains('on') && !VP.contains(e.target) && e.target !== anchor && !(anchor && anchor.contains(e.target))) VP.classList.remove('on'); }, true);
+  addEventListener('pointerdown', e => { if (VP.classList.contains('on') && !VP.contains(e.target) && e.target !== anchor && !(anchor && anchor.contains(e.target))) VP.classList.remove('on'); }, true); addEventListener('blur', () => VP.classList.remove('on'));      /* 기기 그림(iframe)을 누르면 소리 막대 닫기 */
   addEventListener('resize', vplace);
   qkPaint();
 
@@ -175,7 +175,7 @@ const UI = (function () {
   const clampZ = () => { const w = cab.offsetWidth * Z.s, h = cab.offsetHeight * Z.s, mx = Math.max(0, (w - innerWidth) / 2), my = Math.max(0, (h - innerHeight) / 2);      /* 확대 안 했을 땐 위아래·좌우 모두 고정, 확대했을 땐 기기 안쪽만 둘러봄(사용자 2026-12-05: 여유 80px 없앰) */ Z.x = Math.max(-mx, Math.min(mx, Z.x)); Z.y = Math.max(-my, Math.min(my, Z.y)); };
   let zr = 0; const applyZ = () => { if (zr) return; zr = requestAnimationFrame(() => { zr = 0; clampZ(); cab.style.transform = 'translate(' + Z.x.toFixed(1) + 'px,' + Z.y.toFixed(1) + 'px) scale(' + Z.s.toFixed(4) + ')'; }); };
   vi = 0; const setView = () => { Z = baseZ(); applyZ(); };      /* 화면 버튼(전체·액정 확대·최대 화면)은 없앰(사용자 2026-12-05) — 확대는 휠 · 두 손가락 */
-  addEventListener('resize', () => { Z = baseZ(); applyZ(); });
+  { let zw = innerWidth; addEventListener('resize', () => { const b = baseZ(); if (innerWidth === zw && Z.s > b.s + .01) return void applyZ(); zw = innerWidth; Z = b; applyZ(); }); }      /* 확대해 둔 채 높이만 바뀌면(주소창·키보드) 확대를 풀지 않음(2026-12-07) */
   /* 화면 좌표(cx,cy)를 중심으로 배율 k 만큼 */
   function zoomAt(cx, cy, k) { const r = cab.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, ns = Math.max(1, Math.min(4.5, Z.s * k)), kk = ns / Z.s; Z.x += (cx - ox) * (1 - kk); Z.y += (cy - oy) * (1 - kk); Z.s = ns; applyZ(); }
   addEventListener('wheel', e => { if (e.target.closest && e.target.closest('#wcol,.rbox,#helpBox,#volPop,#dl')) return; e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); }, { passive: false });
@@ -315,7 +315,7 @@ const UI = (function () {
     let lrot = -1; setInterval(() => { if (!nv) return; const idle = !started || (S.state === 'normal' && !S.busy && !S.auto && S.rot === lrot && document.querySelectorAll('.rbox:not([hidden])').length === 0 && q('helpBox').hidden); lrot = S.rot; if (!idle) { idle0 = 0; return; } if (!idle0) idle0 = Date.now(); else if (Date.now() - idle0 > 20000) { try { ENG.save(); } catch (e) { } location.reload(); } }, 1000); }      /* 회전 수가 그대로일 때만 · 새로고침 전에 기록 저장 */
 
   /* ── 999 최신판과 같음(2026-12-06): H.265 를 못 트는 브라우저 안내 · 휴대폰에서 통계·그래프를 작게 꺼내 두기 ── */
-  if (/^https?:$/.test(location.protocol) && !(ENG.MX && ENG.MX.on) && !/[?&]nomse/.test(location.search)) setTimeout(() => { if (ENG.MX && ENG.MX.on) return; const d = document.createElement('div'); d.id = 'codecWarn'; d.innerHTML = '<u>✕</u><b>이 브라우저에서는 게임 영상이 나오지 않아요.</b><br>크롬·엣지 최신판(PC·안드로이드) 또는 사파리(아이폰·맥)로 열어 주세요.'; document.body.appendChild(d); d.querySelector('u').onclick = () => d.remove(); }, 1500);
+  if (/^https?:$/.test(location.protocol) && !(ENG.MX && ENG.MX.on) && !/[?&]nomse/.test(location.search)) setTimeout(() => { if ((ENG.MX && ENG.MX.on) || document.getElementById('noMse')) return;      /* 엔진의 가운데 안내(#noMse)가 이미 떴으면 겹쳐 띄우지 않음 */ const d = document.createElement('div'); d.id = 'codecWarn'; d.innerHTML = '<u>✕</u><b>이 브라우저에서는 게임 영상이 나오지 않아요.</b><br>크롬·엣지 최신판(PC·안드로이드) 또는 사파리(아이폰·맥)로 열어 주세요.'; document.body.appendChild(d); d.querySelector('u').onclick = () => d.remove(); }, 1500);
   if (matchMedia('(max-width:760px),(pointer:coarse)').matches) {
     const rw = q('wReset').parentNode, mkB = (id, t) => { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = t; rw.appendChild(b); return b; };
     const sb = mkB('wSf', '통계 꺼내기'), gb = mkB('wGf', '그래프 꺼내기'), sf = document.createElement('div'), gf = document.createElement('canvas'); sf.id = 'sFloat'; gf.id = 'gFloat'; gf.width = 248; gf.height = 142; document.body.append(sf, gf);
@@ -375,14 +375,14 @@ const UI = (function () {
   catch (e) { D.state = '저장소 멈춤'; D.err = String(e && e.message || e); console.warn('[Oni2] 저장소', e); return; }      /* 저장소가 응답하지 않으면 미리 받기를 하지 않음(영상은 받으며 재생 · 서비스 워커도 그동안 저장소를 안 씀) */
   const left = miss(), leftMB = left.reduce((t, f) => t + (SZ[f] || 0), 0); D.state = left.length ? '남음 ' + left.length + '개' : '다 받음 ' + files.length + '개';
   if (!left.length) return;
-  const stopped = UI.LS('oni2DLstop') === sig;      /* 저장이 안 끝나거나 공간이 모자라 멈춘 적 있음(같은 영상 목록이면 자동으로 다시 하지 않음) */
+  const stopped = UI.LS('oni2DLstop') === sig || !!UI.LS('oni2DLno');      /* oni2DLno(2026-12-07): 사용자가 '받지 않고 시작'·직접 멈춤을 고름 → 영상 목록이 바뀌어도 자동으로 받지 않고 설정 창의 버튼으로만 */      /* 저장이 안 끝나거나 공간이 모자라 멈춘 적 있음(같은 영상 목록이면 자동으로 다시 하지 않음) */
   if (!mobile || stopped) { if (stopped) D.state += ' · 자동 받기 멈춤'; pcBtn = document.createElement('button'); pcBtn.className = 'wide'; pcBtn.id = 'wDl'; pcBtn.textContent = '⬇ 영상 미리 받기 (' + left.length + '개)'; pcBtn.title = '영상을 전부 받아 두면 끊김 없이 재생돼요'; const wr = q('wReal'); if (wr) wr.after(pcBtn);
-    pcBtn.onclick = () => { pcBtn.blur(); if (DLRUN) { DLRUN.stop(); return; } UI.LS('oni2DLstop', ''); run(true); }; return; }      /* PC(2026-12-05): 창을 띄우지 않고 게임하는 동안 뒤에서 받음 · 진행도는 버튼에 · 다시 누르면 멈춤 */
+    pcBtn.onclick = () => { pcBtn.blur(); if (DLRUN) { DLRUN.stop(); return; } UI.LS('oni2DLstop', ''); UI.LS('oni2DLno', ''); run(true); }; return; }      /* PC(2026-12-05): 창을 띄우지 않고 게임하는 동안 뒤에서 받음 · 진행도는 버튼에 · 다시 누르면 멈춤 */
   if (seen) { box.classList.add('on'); run(); return; }      /* 휴대폰: 한 번 안내를 본 뒤로는 열 때마다 아직 안 받은 영상을 이어서 받음(999 와 같음, 받지 않고 시작도 가능) */
   /* 휴대폰 첫 방문: 안내 → 내려받기(용량 표시) / 바로 시작 */
   q('dlMsg').innerHTML = '영상을 기기에 받아 두면 끊김 없이 재생돼요.<br>(Wi-Fi 권장 · 영상 ' + files.length + '개)'; q('dlNow').style.display = ''; q('dlBar').style.display = 'none'; txt.style.display = 'none';
   if (leftMB) q('dlNow').textContent = '⬇ 내려받기 (' + mb(leftMB) + ' MB)';
-  q('dlSkip').onclick = () => { UI.LS(SK, 1); box.classList.remove('on'); }; q('dlNow').onclick = () => { UI.LS(SK, 1); q('dlNow').style.display = 'none'; q('dlBar').style.display = ''; txt.style.display = ''; run(); };
+  q('dlSkip').onclick = () => { UI.LS(SK, 1); if (mobile) UI.LS('oni2DLno', 1); box.classList.remove('on'); }; q('dlNow').onclick = () => { UI.LS(SK, 1); q('dlNow').style.display = 'none'; q('dlBar').style.display = ''; txt.style.display = ''; run(); };
   box.classList.add('on');
   async function run(inline) {
     let stop = false; const done = () => { DLRUN = null; if (!inline) box.classList.remove('on'); swRefresh(); };      /* 서비스 워커가 미리 받은 영상 목록을 새로 읽게 함 */ q('dlSkip').style.display = ''; q('dlGo').style.display = 'none'; bar.style.width = '0%'; txt.textContent = '준비 중…';
@@ -396,7 +396,7 @@ const UI = (function () {
       try { const es = await TO(navigator.storage.estimate(), 3000); D.quota = es.quota; D.usage = es.usage; if (es.quota && es.quota - es.usage < total * 1.1 + 52428800) { UI.LS('oni2DLstop', sig); throw new Error('저장 공간이 모자라요(남은 ' + mb(es.quota - es.usage) + 'MB · 필요 ' + mb(total) + 'MB)'); } } catch (e) { if (/모자라요/.test(e.message)) throw e; }
       const cache = await TO(caches.open(CN), 5000);
       const paint = () => { const pc = total ? Math.min(100, got / total * 100) : 0; bar.style.width = pc + '%'; txt.textContent = mb(got) + ' / ' + mb(total) + ' MB'; if (inline && pcBtn) { pcBtn.textContent = '⬇ 받는 중 ' + Math.floor(pc) + '% · ' + mb(got) + '/' + mb(total) + 'MB'; pcBtn.title = '누르면 멈춤'; pcBtn.style.background = 'linear-gradient(90deg,var(--orT) ' + pc.toFixed(1) + '%,rgba(255,255,255,.06) ' + pc.toFixed(1) + '%)'; } }; paint();
-      const acs = new Set(), stopAll = () => { stop = true; acs.forEach(a => a.abort()); done(); D.state = '멈춤(직접)'; if (inline && pcBtn) { pcBtn.style.background = ''; pcBtn.textContent = '⬇ 영상 미리 받기 (' + miss().length + '개 남음)'; pcBtn.title = '영상을 전부 받아 두면 끊김 없이 재생돼요'; } }; q('dlSkip').onclick = stopAll; DLRUN = { stop: stopAll };
+      const acs = new Set(), stopAll = () => { stop = true; acs.forEach(a => a.abort()); done(); D.state = '멈춤(직접)'; if (mobile) UI.LS('oni2DLno', 1); if (inline && pcBtn) { pcBtn.style.background = ''; pcBtn.textContent = '⬇ 영상 미리 받기 (' + miss().length + '개 남음)'; pcBtn.title = '영상을 전부 받아 두면 끊김 없이 재생돼요'; } }; q('dlSkip').onclick = stopAll; DLRUN = { stop: stopAll };
       /* 하나 받기: 다 받은 뒤 크기를 확인하고 한 번에 저장(예전 tee 로 받으면서 저장하던 방식은 저장이 길게 저장소를 붙잡았음) */
       const one = async ([f, exp]) => { for (let k = 0; k < 3 && !stop; k++) { let mine = 0; const ac = new AbortController(); acs.add(ac);
         try { const r = await fetch(abs(f), { cache: 'no-store', signal: ac.signal }); if (!r.ok || !r.body) throw new Error('받기 ' + r.status);
@@ -415,3 +415,5 @@ const UI = (function () {
     } catch (e) { D.state = '멈춤'; D.err = String(e && e.message || e); swRefresh(); if (inline) { DLRUN = null; if (pcBtn) { pcBtn.style.background = ''; pcBtn.textContent = '⬇ 미리 받기 멈춤: ' + D.err; } return; } q('dlMsg').innerHTML = '미리 받기를 멈췄어요: ' + D.err.replace(/</g, '&lt;') + '<br>영상은 받으며 재생해요.'; q('dlGo').style.display = ''; q('dlSkip').style.display = 'none'; setTimeout(done, 2500); }
   }
 })();
+/* 창 크기를 바꿔 휴대폰/PC 화면 기준(760px)을 넘나들면 조작부가 사라졌음(화면 구성은 처음 한 번만 정함) → 통상 대기일 때 저장하고 새로고침(2026-12-07) */
+(() => { try { const mq = matchMedia('(max-width:760px),(pointer:coarse)'); let t = 0; mq.addEventListener('change', () => { if (t || mq.matches === UI.mob) return; t = setInterval(() => { if (mq.matches === UI.mob) { clearInterval(t); t = 0; return; } const S = window.Sim && Sim.S; if (S && S.state === 'normal' && !S.busy) { clearInterval(t); try { ENG.save(); } catch (e) { } location.reload(); } }, 500); }); } catch (e) { } })();

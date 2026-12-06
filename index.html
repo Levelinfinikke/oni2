@@ -23,7 +23,7 @@ if(location.protocol==='file:'){document.documentElement.style.background='#0202
  /* 휴대폰: 브라우저 자체의 두 손가락 확대·두 번 두드려 확대를 막음(확대는 기기 그림에서만, 999lite 와 같음) */
  for(const k of ['gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
  document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false})})();</script>
-<script>window.BUILD="oni2-202612070148"</script>
+<script>window.BUILD="oni2-202612070413"</script>
 <script>/* 영상 저장소 주소(비어 있으면 이 사이트의 videos/). 영상 태그에 videos/….mp4 를 넣으면 VBASE+VDIR 가 앞에 붙음 (나중에 R2 로 옮길 때 VBASE 만 채우면 됨) */
 window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR="videos/";(function(){const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,"src");Object.defineProperty(HTMLMediaElement.prototype,"src",{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,typeof v==="string"&&/^videos\/[^\/]+\.mp4/.test(v)?(window.VBASE||"")+window.VDIR+v.slice(7):v)}})})();</script>
 <meta charset="utf-8">
@@ -31,7 +31,7 @@ window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR=
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#020203">
 <title>Oni2</title>
 <meta name="application-name" content="Oni2"><meta name="apple-mobile-web-app-title" content="Oni2"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="oni2.css?v=oni2-202612070148">
+<link rel="stylesheet" href="oni2.css?v=oni2-202612070413">
 <script>(()=>{const D=document.documentElement,set=()=>{const c=D.classList.contains('lightm')?'#dedad1':'#020203';const m=document.querySelector('meta[name="theme-color"]');if(m&&m.content!==c)m.content=c};new MutationObserver(set).observe(D,{attributes:true,attributeFilter:['class']});
  try{const q=JSON.parse(localStorage.getItem('oni2Qk')||'{}');if(q.light)D.classList.add('lightm')}catch(e){}})();</script>
 <script>/* 휴대폰을 거꾸로 들면(세로 반대) 화면을 180도 돌리고 좌표도 같이 뒤집음 (999 와 같음) */
@@ -45,7 +45,7 @@ window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR=
 <body>
 <div id="layout"><div id="cab"><div id="view"><div id="machine">
  <div id="lcdBox"><video id="va" playsinline preload="auto"></video><video id="vb" playsinline preload="auto"></video><iframe id="sel" title="RUSH 모드 고르기"></iframe></div>
- <iframe id="mach" title="기기 화면" data-src="led_preview.html?sim&v=oni2-202612070148"></iframe>
+ <iframe id="mach" title="기기 화면" data-src="led_preview.html?sim&v=oni2-202612070413"></iframe>
  <div id="lcdUi"><div id="hudR"></div><div id="msg"></div>
   <div id="start"><span>Re:ゼロ <i>鬼</i>がかり2</span><small>불러오는 중…</small></div></div>
 </div></div></div></div>
@@ -75,17 +75,18 @@ window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR=
 
 <div id="helpBox" hidden><div class="hb"><button id="helpX" title="닫기">✕</button><div class="tabs"><button data-t="0" class="on">조작법</button><button data-t="1">패치노트</button><button data-t="2">오니 챌린지</button><button data-t="3">영상이 안 나와요</button></div>
 <div class="pane" data-p="0">
-<table class="kb"><tr><td>SPACE</td><td>SKIP / PUSH (통상 대기 중엔 다음 당첨까지)</td></tr><tr><td>← / →</td><td>5초 SKIP · RUSH 모드 고르기에서 바꾸기</td></tr><tr><td>↑</td><td>PUSH (기기 버튼)</td></tr><tr><td>↓</td><td>핸들 (AUTO 배속 바꾸기)</td></tr></table>
+<table class="kb"><tr><td>SPACE</td><td>SKIP / PUSH (통상 대기 중엔 다음 당첨까지)</td></tr><tr><td>→</td><td>5초 SKIP</td></tr><tr><td>← / →</td><td>RUSH 모드 고르기에서 바꾸기</td></tr><tr><td>ENTER</td><td>한 번 회전</td></tr><tr><td>M</td><td>소리 끄기 / 켜기</td></tr><tr><td>↑</td><td>PUSH (기기 버튼)</td></tr><tr><td>↓</td><td>핸들 (AUTO 배속 바꾸기)</td></tr></table>
 <table><tr><td>핸들</td><td>클릭 · 드래그로 AUTO 배속 바꾸기 (x1 → x5 → x10 → x50 → 끄기)</td></tr>
-<tr class="pm"><td>아래 막대</td><td>설정 · 통계 · 그래프 · 오니 챌린지 · ▶ AUTO · ▶▶ 5초 · ▶▶▶ SKIP (통계 · 그래프 창을 끌면 작게 꺼내져요)</td></tr>
-<tr><td class="qkI">아이콘</td><td>소리(누르면 볼륨) · 다크/라이트 · 진동</td></tr>
+<tr class="pm"><td>아래 막대</td><td>설정 · 통계 · 그래프 · 오니 챌린지 · 리모컨(OK 버튼) · ▶ AUTO · ▶▶ 5초 · ▶▶▶ SKIP (통계 · 그래프 창을 끌면 작게 꺼내져요)</td></tr>
+<tr><td class="qkI">아이콘</td><td>소리(누르면 볼륨) · 다크/라이트 · LED 켜기/끄기 · 진동</td></tr>
 <tr><td>AUTO</td><td>x1 → x5 → x10 → x50 (x50 은 꽝 리치를 건너뜀)</td></tr></table>
 <h4>팁</h4><table class="tip"><tr><td>기기 버튼</td><td>버튼 그림이 나오는 장면에서 누르면 바로 다음 장면으로 넘어가요.<br>구슬이 쏟아지는 화면(계수)에서 누르면 다음 RUSH 모드를 고를 수 있어요.<br>버튼이 빨갛게 빛날 때 누르면 진동하거나 버튼이 떨어질 수 있어요. 둘 다 좋은 신호예요.</td></tr>
 <tr><td>OK 버튼</td><td>길게 누르면 램프 색이 바뀌어요. 손을 뗐을 때 렘 램프가 켜지면 당첨이에요.<br>RUSH 중에 누르면 남은 횟수 그대로 다른 RUSH 모드로 바꿀 수 있어요.<br>특별한 장면(로고가 떨어진 뒤 · 마지막 버튼 · battleSP)에서 누르면 숨은 반응이 나와요.</td></tr></table></div>
 <div class="pane" data-p="1" hidden>
+<h4>v1.3</h4><ul><li><b>멈춤 고침</b>: 통상에서 첫 연출로 넘어가는 순간 영상 재생기가 다시 열리면 게임이 멈추던 문제</li><li><b>SKIP</b>: 버튼 연출에서 버튼이 나오기 전에는 SKIP 이 먹지 않던 것 → 다음 버튼 바로 앞으로 건너뜀</li><li><b>계수</b>: 계수 화면에서 건너뛰면 구슬이 잠깐 두 배로 보이던 것, 1500 → 6000 승격 길에서 첫 계수 중 모드를 바꾸면 승격 연출이 빠지던 것 고침</li><li><b>확률 표시</b>: 3000 비율이 열 때마다 조금씩 달라지던 것, 先読み · レムぷる 신뢰도가 표보다 높게 나오던 것 고침</li><li><b>휴대폰</b>: 설정 창 오른쪽 잘림, 긴 알림 글 잘림, 당겨서 새로고침 · 두 번 눌러 확대 막음, 가로 화면 랭킹 창 스크롤, 창 뒤 흐림 · 기기 번짐을 빼 가볍게</li><li><b>영상 받기</b>: '받지 않고 바로 시작'을 고르면 다음부터 자동으로 받지 않음(설정 창의 버튼으로 받기)</li><li><b>RUSH 모드 고르기 음악</b>: 아이폰에서 안 나던 것, 화면을 떠나도 계속 나던 것 고침</li><li>통계가 새로고침 때 어긋나던 것, 조작법 표 정리</li></ul>
 <h4>v1.2</h4><ul><li><b>렉 대폭 줄임</b>: 휴대폰 · PC 모두 기기 LED 그리기를 가볍게, 아이폰 홈 화면 앱의 검은 화면 · 영상 안 나옴 고침</li><li><b>연출 전환 끊김 줄임</b>: RUSH 시작 · RUSH 당첨 · 가짜 선고지 · TOTAL 사이, SKIP · 5초 건너뛰기 · RUSH 중 모드 바꾸기 · 모드 선택 화면 뒤도 멈춤 없이 이어짐</li><li>PC 에서 소리는 나는데 화면만 잠깐 멈추던 문제 고침</li><li><b>진동</b>이 부드럽게(화면 주기에 맞춰 흔들림)</li><li><b>소리 크기 고르게</b>: RUSH 모드 선택 화면 음악이 볼륨을 따라감, 영상마다 들쭉날쭉하던 음량 · 효과음 맞춤</li><li><b>리모컨 · 계기판</b> 창: OK 버튼과 계기판을 크게, LED 밝기 조절</li><li><b>신고</b> 버튼: 버그 · 어색한 연출을 바로 알릴 수 있어요</li><li>랭킹 디자인 999 와 같게: 최고 익절 초록 + ¥, 4~10위 강조 · 오니 챌린지 버튼 = 바로 랭킹 · DAY 표시는 날이 바뀔 때만 · 철퇴 금색</li><li>위젯 오른쪽 아래 <b>999 ↔ 오니2</b> 이동 버튼</li><li>RECORD: 오니 챌린지를 시작할 때 · 파산했을 때 초기화</li><li><b>oni revival</b>(last chance 실패 화면 뒤 부활) 10%</li><li>battleSP 중에는 storySP 버튼이 나오지 않음(실기대로)</li><li>프리미엄 커스텀을 켜면 백경토벌이 안 나오던 문제 고침 — 빌헬름이 프리미엄 연출로 나와요</li><li>buttonattack: 화면 속 버튼이 눌릴 때마다 기기 버튼이 번쩍</li><li>battleSP: 마지막 버튼에서는 goldbutton 이 나오지 않음 · PUSH 는 버튼이 떠 있는 동안에만(버튼 없는 장면에서 넘어가지 않음)</li><li>약리치(reach fail) 삭제 — 다른 리치가 나오는 빈도는 그대로</li><li>커스텀 창: 한국어/일본어 전환을 제목 옆으로 · '프리미엄 연출 업' 삭제(실기 커스텀 '프리미엄 업'과 겹침)</li><li>헤소입상 예고는 battleSP 중 OK 를 눌렀을 때만 · goldbutton 은 버튼 구간에서만 PUSH · challenge bonus 계수 중엔 모드 고르기 안 됨 · elsa goldbutton 당첨 연출이 두 번 나오던 문제 · 빨강 · 무지개 버튼 LED 자연스럽게 · 휴대폰 로고 낙하 싱크</li></ul>
 <h4>v1.1</h4><ul><li><b>HYPER 모드</b>(커스텀 창 맨 위): 진동 2배 · LED 더 요란하게</li><li>랭킹 탭 순서: 최고 익절 → 최장 생존 → 최대 일격 (999 와 같게)</li><li><b>진동</b>: 연출에 맞춰 기기가 흔들림(아이콘으로 켜고 끄기)</li><li>설정 창 → <b>커스텀</b> 창, 옵션마다 아래에 설명</li><li>조작법 정리 · <b>팁</b>(기기 버튼 · OK 버튼) · ↑ = PUSH, ↓ = 핸들</li><li><b>커스텀</b>: 통상 모드(ノーマル · 先バレ · 先読みチャンス · 先読み無し) + プレミア · メリハリ · 落ちブル, RUSH 先バレ · ボタン先バレ · 切り裂き · 落ちブル · 予告無し · 違和感. 커스텀 창에서 한국어/일본어로 볼 수 있어요</li><li><b>선고지</b>: 先バレ · 裏ボタン · 落ちブル · 先読み · プレミアム · レムぷる · 告知ランプ(OK 길게) · SP발전 렘 웃음 · 헤소입상 특수 연출 · 違和感</li><li><b>계수 영상 새로</b>: 1500 · 3000 · 6000 · hakugei 3000 · ending bonus (출옥 수만 맞으면 모드와 상관없이), 노래를 입힘</li><li>re:zero bonus → 계수(PUSH 로 모드 고르기, 기본 鬼がかり) → 바로 RUSH intro</li><li>RUSH 출옥이 30,000 을 넘는 당첨은 ending bonus</li><li>통상 당첨 비율 실기대로: 3000+RUSH 10% (change 777 승격 포함) · re:zero 45% · challenge 45%</li><li>battleSP 당첨은 마지막 버튼에서만 · 버튼 연출은 PUSH 로 바로 다음으로</li><li>버튼 LED 는 평소 꺼짐(입상 때 연보라) · 하단 테두리 실기처럼 덜 눈부시게 · 레버 즉시 반응 · 확대 안 하면 화면 고정</li><li>오니 챌린지 · 랭킹 아이콘 = 철퇴</li><li>안 쓰는 영상을 빼서 용량을 줄임</li><li><b>이어 붙이기 재생(MSE)</b>: 연출과 연출 사이에 끊김 없이 (999 와 같은 방식)</li><li>오니 챌린지: 결과를 서버가 정하는 치팅 방지 · 전용 랭킹 서버</li></ul>
-<h4>v1</h4><ul><li>Re:ゼロ 鬼がかり2 실기 영상으로 만든 시뮬레이터</li><li>통상 1/349.9 · judge(re:zero bonus / challenge bonus) · RUSH 144회 4모드(鬼がかり · レム告知 · 脳が震える · ゼロか)</li><li>계수 중 PUSH 로 다음 RUSH 모드 바꾸기</li><li>실기 LED · 역물(로고) 낙하 · V회전판</li><li>999 v.3 와 같은 PLAY · RECORD 창, 오니 챌린지 · 랭킹</li><li>영상 미리 받기(오프라인 재생)</li></ul></div>
+<h4>v1</h4><ul><li>Re:ゼロ 鬼がかり2 실기 영상으로 만든 시뮬레이터</li><li>통상 1/349.9 · judge(re:zero bonus / challenge bonus) · RUSH 144회 4모드(鬼がかり · レム告知 · 脳が震える · ゼロか)</li><li>계수 중 PUSH 로 다음 RUSH 모드 바꾸기</li><li>실기 LED · 역물(로고) 낙하 · V회전판</li><li>999 v.3 와 같은 PLAY · RECORD 창, 오니 챌린지 · 랭킹</li><li>영상 미리 받기(끊김 없는 재생)</li></ul></div>
 <div class="pane" data-p="2" hidden>
 <ul><li>소지자금 100k(보유 구슬 25,000) · 회전율 15로 파산할 때까지.</li><li>4,000회전마다 DAY 가 바뀌고, 하루 순증이 99,999구슬을 넘으면 그날은 컴플리트로 끝나요.</li><li>랭킹: 최고 익절 · 최장 생존 · 최대 일격.</li></ul></div>
 <div class="pane" data-p="3" hidden>
@@ -145,18 +146,18 @@ window.VBASE="https://pub-02a1a6b2c68a437194d54e063195fb87.r2.dev/";window.VDIR=
 
 <div id="dl"><h1><i>鬼</i> Oni2</h1><p id="dlMsg">게임 영상을 기기에 내려받는 중이에요.<br>한 번 받아 두면 다음부터는 바로 시작돼요.</p><div id="dlBar"><i></i></div><div id="dlTxt">준비 중…</div><button id="dlNow" class="go" style="display:none">⬇ 내려받기</button><button id="dlGo" class="go" style="display:none">▶ 시작</button><button id="dlSkip">받지 않고 바로 시작 (스트리밍)</button></div>
 
-<script src="oni2_diag.js?v=oni2-202612070148"></script>
-<script src="data/marks.js?v=oni2-202612070148"></script>
-<script src="rush_times.js?v=oni2-202612070148"></script><script src="rush_bone_keys.js?v=oni2-202612070148" onerror="window.RZBK={}"></script>
-<script src="graph.js?v=oni2-202612070148"></script>
-<script src="rush.js?v=oni2-202612070148"></script>
-<script src="oni2_core.js?v=oni2-202612070148"></script>
-<script src="oni2_mse.js?v=oni2-202612070148"></script>
-<script src="oni2_engine.js?v=oni2-202612070148"></script>
-<script src="oni2_ui.js?v=oni2-202612070148"></script>
-<script src="oni2_rank.js?v=oni2-202612070148"></script>
-<script src="oni2_report.js?v=oni2-202612070148"></script>
-<script src="oni2_remote.js?v=oni2-202612070148"></script>
+<script src="oni2_diag.js?v=oni2-202612070413"></script>
+<script src="data/marks.js?v=oni2-202612070413"></script>
+<script src="rush_times.js?v=oni2-202612070413"></script><script src="rush_bone_keys.js?v=oni2-202612070413" onerror="window.RZBK={}"></script>
+<script src="graph.js?v=oni2-202612070413"></script>
+<script src="rush.js?v=oni2-202612070413"></script>
+<script src="oni2_core.js?v=oni2-202612070413"></script>
+<script src="oni2_mse.js?v=oni2-202612070413"></script>
+<script src="oni2_engine.js?v=oni2-202612070413"></script>
+<script src="oni2_ui.js?v=oni2-202612070413"></script>
+<script src="oni2_rank.js?v=oni2-202612070413"></script>
+<script src="oni2_report.js?v=oni2-202612070413"></script>
+<script src="oni2_remote.js?v=oni2-202612070413"></script>
 <!-- 방문자 수(GoatCounter, oni2.goatcounter.com) -->
 <script data-goatcounter="https://oni2.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <style>#wGo{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:7px;border:1px solid #4a1c24;background:rgba(255,50,70,.10);color:#ff8a96;font:800 10.5px system-ui,-apple-system,sans-serif;text-decoration:none;white-space:nowrap;box-sizing:border-box}#wGo:hover{filter:brightness(1.25)}#wGo img{height:15px;width:auto;object-fit:contain;display:block}#wRstRow{grid-column:1/-1;width:100%;min-width:0;max-width:100%;box-sizing:border-box}#wRstRow>button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (max-width:700px){#wGo{padding:0 5px;gap:3px;font-size:10px}#wGo img{height:12px}}</style>

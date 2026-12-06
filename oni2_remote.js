@@ -58,7 +58,7 @@
   function flash(k, on) { const f = q('okFx'), p = FXPOS[k]; if (!f || !p) return; f.style.left = (p[0] - p[2] / 2) / W * 100 + '%'; f.style.top = (p[1] - p[2] / 2) / H * 100 + '%'; f.style.width = p[2] / W * 100 + '%'; f.style.height = p[2] / H * 100 + '%'; f.classList.toggle('on', on); }
   let lvT = 0; const lv = t => { const e = q('okLv'); if (!e) return; e.textContent = t; clearTimeout(lvT); lvT = setTimeout(() => { e.textContent = ''; }, 1600); };
   /* LED 밝기(사용자 2026-12-06: 밝기 = LED 밝기만): 기기 그림(led_preview)이 window.ONI2_LEDK 를 LED 빛에만 곱함 — 기기 바탕·액정은 그대로 */
-  const BR = [.2, .35, .5, .65, .8, 1]; let bi = BR.indexOf(+(localStorage.getItem('oni2LedBr') || 1)); if (bi < 0) bi = BR.length - 1;
+  const BR = [.2, .35, .5, .65, .8, 1]; let bi = BR.indexOf(+((() => { try { return localStorage.getItem('oni2LedBr'); } catch (e) { return null; } })() || 1)); if (bi < 0) bi = BR.length - 1;
   function applyBr() { window.ONI2_LEDK = BR[bi]; try { localStorage.setItem('oni2LedBr', BR[bi]); localStorage.removeItem('oni2Br'); } catch (e) { } const d = q('machDim'); if (d) d.remove(); }
   applyBr();
   const machWin = () => { try { return q('mach').contentWindow; } catch (e) { return null; } };

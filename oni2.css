@@ -293,3 +293,24 @@ body.novib #machine{translate:none!important}
 
 /* 커스텀 창: 한국어/일본어 토글을 제목 오른쪽에 작게(2026-12-07) */
 #rCfg h3{display:flex;align-items:center;gap:8px}#rCfg #cuLang.cuLangT{flex:none;width:auto;height:auto;margin:0;padding:2px 9px;border-radius:10px;border:1px solid rgba(255,154,60,.45);background:rgba(255,154,60,.12);color:#ffb36a;font:700 11px system-ui,-apple-system,sans-serif;line-height:1.5;cursor:pointer;letter-spacing:0}#rCfg #cuLang.cuLangT:hover{background:rgba(255,154,60,.22)}
+/* 2026-12-07: 휴대폰 설정 말풍선 — 리모컨·신고 버튼이 더해져 내용(213px)이 200px 를 넘어 오른쪽이 잘리던 것. 설정 창일 때만 넓힘(통계·그래프 창은 그대로) */
+@media (max-width:760px),(pointer:coarse){body:not(.mA0) #mBar #wcol{width:216px!important;max-width:calc(100vw - 12px)}}
+/* ── 2026-12-07 휴대폰 보수(999lite 기준) ── */
+/* 당겨서 새로고침·두 번 눌러 확대 막기(999 의 html.mob 규칙과 같음 — 챌린지 중 새로고침되면 당첨 연출이 잘림) */
+@media (pointer:coarse){html,body{touch-action:pan-x pan-y;overscroll-behavior:none}}
+@media (max-width:760px),(pointer:coarse){
+ /* 알림 글: 한 줄 고정이라 긴 글이 양옆으로 잘렸음 */
+ #rToast{white-space:normal;width:max-content;max-width:92vw;box-sizing:border-box;text-align:center;font-size:16px;letter-spacing:.05em;padding:9px 16px}
+ /* 기기 둘레 큰 번짐·창 뒤 흐림은 휴대폰에서 뺌(매 프레임 다시 그려 부담) */
+ #view{box-shadow:none!important;transition:none!important}
+ #helpBox,.rbox,#helpBox .hb,.rbox .hb,#rToast,#rkNote,#volPop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ html:not(.lightm) #helpBox,html:not(.lightm) .rbox{background:rgba(0,0,0,.6)}
+ html:not(.lightm) #helpBox .hb,html:not(.lightm) .rbox .hb{background:rgba(18,18,24,.95)}
+ /* 홈 막대·노치 자리 피하기 */
+ #mIn,#mBar #wcol{margin-bottom:env(safe-area-inset-bottom,0px);margin-right:env(safe-area-inset-right,0px)}
+ /* 작은 누름 대상 키우기 */
+ #wcol .row2 button{height:30px}
+}
+/* 낮은 화면(가로로 든 휴대폰): 랭킹 창 아래 '도전'·'익절' 버튼이 창 밖으로 나가 누를 수 없던 것 → 창 안을 스크롤 */
+@media (max-height:600px){#rRank .hb{overflow-y:auto!important}}
+#okX{position:relative}#okX::after{content:"";position:absolute;inset:-10px -9px}      /* 리모컨 닫기: 보이는 크기는 그대로, 누르는 범위만 넓힘 */
