@@ -272,3 +272,21 @@ body.novib #machine{translate:none!important}
 
 /* 기기 흔들림은 합성만으로(다시 그리기 없이) — vibLoop 가 초당 60번 translate 를 바꿈 (2026-12-06) */
 /* #machine{will-change:translate} — 2026-12-06 뺌: 영상(#lcdBox video)이 이 층 안에 있어 아이폰에서 영상 갱신이 멈출 수 있음 */
+
+/* 랭킹 목록 = 999 와 같게(2026-12-06): 최고 익절 초록 + ¥, 일격 구슬 그림, 생존 回, 4~10위 강조 줄 */
+#rRank .cg,#rRes .cg{color:#7fe0a8}
+.uy{display:inline!important;color:#ffd76a!important;font-weight:800;margin-left:.1em;font-style:normal}
+.uk{display:inline!important;font-style:normal!important;margin:0 0 0 .12em!important;font-weight:800;font-size:inherit!important;color:inherit!important;padding:0!important;background:none!important}
+.uu{display:inline-block!important;width:1em;height:1em;vertical-align:-.14em;margin-left:.16em}
+#rRankL li span.v{margin-left:auto}
+#rRankL{--tc:#ffd76a;--tb:rgba(255,215,106,.13)}
+#rRankL[data-rt=spins]{--tc:#ff6b78;--tb:rgba(255,70,85,.15)}
+#rRankL[data-rt=ichi]{--tc:#dfe5ee;--tb:rgba(220,228,240,.12)}
+#rRankL li.t10{position:relative;background:linear-gradient(90deg,var(--tb),transparent 75%)}
+#rRankL li.t10::before{content:'';position:absolute;left:0;top:-1px;bottom:0;width:3px;background:var(--tc)}
+#rRankL li.t10:first-child::before{top:0}
+#rRankL li.t10 i{color:var(--tc);font-weight:900}
+#rRankL li.t10.me{background:linear-gradient(90deg,var(--tb),rgba(255,210,122,.1))}
+#rRankL li b{flex:0 1 auto;min-width:0}
+#rRankL li .rc{margin-left:-2px}
+#rPod .rc{vertical-align:2px}
