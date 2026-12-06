@@ -140,6 +140,7 @@ const RANK = (function () {
   function start() {
     if (!UI.started) { toast('먼저 액정을 눌러 시작해 주세요'); return; }
     if (ENG.busy) { toast('연출이 끝난 뒤에 시작해요'); return; }
+    ENG.resetStats();      /* 일반 상태에서 챌린지에 들어가면 RECORD 를 새로 시작(사용자 2026-12-06) */
     R = { on: true, ch: true, sv: 1, fund0: FUND0, rate: RATE, day: 1, dayS: 0, dayN0: 0, inb: 0, out: 0, sp: 0, ssp: 0, peak: 0, ichi: 0, g: [[0, 0]], days: [], lastOut: ENG.T.out, sn: snNow(), t0: Date.now() };
     saveR(); lock(); ENG.setChBalls(FUND0 / YEN); q('rSet').hidden = true; dayShow(1); SV.q = null; SV.got = 0; SV.seq = 0; startRun().then(() => svSync());      /* 기기 카운터: 100,000엔 = 25,000구슬 */
   }
@@ -160,7 +161,7 @@ const RANK = (function () {
     const rec = { cash, prof: Math.max(0, Math.round(R.peak || 0)), ichi: Math.round(R.ichi || 0), spins: a && a.sp != null ? a.sp : spNow() };
     if (cash > +(LS('oni2Best') || 0)) LS('oni2Best', cash); if (rec.spins > +(LS('oni2BestSp') || 0)) LS('oni2BestSp', rec.spins); if (rec.ichi > +(LS('oni2BestIc') || 0)) LS('oni2BestIc', rec.ichi);
     if (R.sv && R.rid && kind !== 'season') svEnd(kind === 'quit').then(d => { if (d && d.ok && d.a && d.a.sp != null) { if (d.a.sp > +(LS('oni2BestSp') || 0)) LS('oni2BestSp', d.a.sp); if (!R.on) q('rsS').textContent = nf(d.a.sp) + '회전'; } });      /* 서버 지갑: 서버가 돌린 회차까지로 정산하고 판을 닫음(익절이면 그때의 수지가 최고 익절 기록). 시즌 종료는 서버가 이미 닫음 */
-    const last = Object.assign({}, R, { kind, profit, rec }); R = { on: false, last: { kind, profit, rec, t: Date.now() } }; saveR(); lock(); ENG.setChBalls(null); S.auto = false; UI.setAuto(-1);
+    const last = Object.assign({}, R, { kind, profit, rec }); R = { on: false, last: { kind, profit, rec, t: Date.now() } }; saveR(); lock(); ENG.setChBalls(null); S.auto = false; UI.setAuto(-1); if (kind === 'lose') ENG.resetStats();      /* 파산 뒤에도 RECORD 초기화(결과 창 그래프는 챌린지 자체 기록 last.g 로 그림) */
     if (!last.sv) queue(rec);
     const t = q('rTitle'); t.textContent = kind === 'quit' ? (cash ? '익절 ' + pmk(profit) : '포기') : kind === 'season' ? '시즌 종료' : '파산'; t.className = cash ? 'win' : 'lose';
     q('rsC').textContent = cash ? '+' + yen(cash) : '-'; q('rsI').textContent = nf(rec.ichi) + '구슬'; q('rsS').textContent = nf(rec.spins) + '회전'; ['rsCr', 'rsIr', 'rsSr'].forEach(i => q(i).textContent = '');
