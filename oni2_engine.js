@@ -374,7 +374,7 @@ const ENG = (function () {
     else if (rt && !g && nat(rt) && RND() >= Math.min(1, P3K_NAT / P3NAT)) for (let i = 0; i < 12 && nat(rt); i++) rt = route('win') || rt;      /* 저절로 3000 은 5% 만 남김 */
     const HK = r => r && r.end === 'hakugeicount3000';      /* 백경토벌 3000 길은 프리미엄 커스텀이 바꾸지 않음(신고 2026-12-06: 프리미엄 켜면 백경이 4만 회전에 0번) */
     if (CU.premium && rt && !g && nat(rt) && !rt.list.some(c => PREM.test(c.n || ''))) { const hk = HK(rt); for (let i = 0; i < 30; i++) { const r2 = route('win'); if (r2 && nat(r2) && (!hk || HK(r2)) && r2.list.some(c => PREM.test(c.n || ''))) { rt = r2; break; } } }      /* 백경 3000 이면 빌헬름이 든 백경 길로(백경 자체는 그대로 나옴), 그 밖의 3000 은 프리미엄이 든 길(백경 빌헬름 포함)로 */      /* プレミア 커스텀: 3000 길 안에서 프리미엄 연출이 든 길을 고름(3000 비율은 그대로, 2026-12-05 검수: 전엔 소리만 바뀌었음) */
-    if (CU.prem3 && rt) { const cat = nat(rt), hk0 = HK(rt), hasP = r => r.list.some(c => PREM.test(c.n || '')), want = RND() < Math.min(.95, 3 * PSH[cat ? 1 : 0]); if (hasP(rt) !== want) for (let i = 0; i < 30; i++) { const r2 = route('win', g); if (r2 && nat(r2) === cat && HK(r2) === hk0 && hasP(r2) === want) { rt = r2; break; } } }      /* 프리미엄 연출 업(실기에 없는 커스텀, 2026-12-06): 같은 결과(3000 인지 아닌지) 안에서 프리미엄이 든 길이 3배 자주 — 당첨 확률·출옥량은 그대로 */
+    /* '프리미엄 연출 업'(prem3) 삭제(사용자 2026-12-07: 실기 커스텀 '프리미엄 업'과 겹침) */
     if (SVH && rt && SVH[0] !== '3' && nat(rt)) rt = { list: rt.list.filter(c => !/^(bonus3000|hakugei3000)$/.test(c.n || '')), end: 'judge' };      /* 서버가 3000 이 아니라는데 3000 길만 나옴: 3000 화면은 빼고 judge 로 */
     if (SVH && SVH[0] === '3' && (!rt || (!nat(rt) && !C777))) rt = { list: rt ? rt.list : [], end: 'count3000' };      /* 서버가 3000 인데 길을 못 만듦: 바로 3000 계수 → RUSH (돈은 서버와 같게) */
     if (rt && !nat(rt) && C777 && (SVH ? SVH[0] === '3' : RND() < (P3K - P3K_NAT) / (1 - P3K_NAT))) {      /* change 777: 이 당첨을 3000 으로 승격 → bonus3000 → 3000 계수 → RUSH */
@@ -480,11 +480,11 @@ const ENG = (function () {
   const pickKind = () => { let r = RND(); for (const [k, p] of RZR.SPLIT) if ((r -= p) < 0) return k; return '1500'; };
   /* RUSH 당첨 연출을 미리 정함(2026-12-06 첫 영상 미리 받기): 당첨 회전(rushDraw, 서버 지갑이면 서버 값)은 한 번만 뽑고, 모드가 바뀌었으면 연출만 다시 고름 */
   function rwPlan(hs) { const P = S.rwPre; if (P && P.hs === hs && P.mode === S.mode) return P; const nx = P && P.hs === hs ? P.nx : rushDraw(), kind = S.rk, amtS = S.ramt;
-    const p = RZR.plan(S.mode, RND, { prem: !!CU.prem3, final: hs >= ST, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); return S.rwPre = { hs, nx, mode: S.mode, kind, p }; }
+    const p = RZR.plan(S.mode, RND, { prem: false, final: hs >= ST, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); return S.rwPre = { hs, nx, mode: S.mode, kind, p }; }
   function rushWin(hs, kind) {
     const PRW = rwPlan(hs); S.rwPre = null;      /* 미리 정한 것(없으면 지금 정함) */
     kind = kind || S.rk; S.rk = null; S.rp = null; const amtS = S.ramt; S.ramt = null;
-    S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin');      /* RUSH 당첨 시작 진동 없앰(사용자 2026-12-06: 모든 첫 진동 삭제) */ const nx = PRW.nx, p = PRW.kind === kind ? PRW.p : RZR.plan(S.mode, RND, { prem: !!CU.prem3, final: hs >= ST, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
+    S.rushSkip = S.rushSwitch = null; if (OVL === 'rush') ovlClose(); set('rushwin');      /* RUSH 당첨 시작 진동 없앰(사용자 2026-12-06: 모든 첫 진동 삭제) */ const nx = PRW.nx, p = PRW.kind === kind ? PRW.p : RZR.plan(S.mode, RND, { prem: false, final: hs >= ST, last: hs >= ST - 4, kind, gold: nx > 0 && nx <= 2, amt: amtS }); if (amtS != null) p.amt = amtS;      /* 서버 지갑: 금액은 서버 값 */
     if (!p.list.length) { S.skipEn = false; msg('RUSH 당첨 ' + p.kind, 1500); const tk0 = tok; return setTimeout(() => { if (tk0 !== tok || S.state !== 'rushwin') return; S.rushPt += p.amt; paid(p.amt, 'RUSH ' + p.kind); rush(p.restart, nx); }, 1500); }
     for (const c of p.list) if (/^petel\w*\s*lv1\b/i.test((c.name || '').trim())) c.vibStart = [300, 80, 300, 80, 500];      /* petelgeus lv1 은 당첨일 때만 휴대폰 진동(실기) — 꽝·가짜 선고지엔 없음 */
     let L = p.list.map(c => [c, 'RUSH ' + (p.restart ? 'Re:Start' : p.amt) + ': ' + c.name]), fin = () => { if (p.amt) { S.rushPt += p.amt; paid(p.amt, 'RUSH ' + S.mode + ' ' + p.amt); } else { BPEND = 0; T.hits++; save(); hud(); } rush(p.restart, nx); }, ci = p.list.findIndex(c => /count_/.test(c.file || ''));
