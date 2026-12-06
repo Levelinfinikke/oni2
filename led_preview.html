@@ -539,6 +539,7 @@ function frame(now){requestAnimationFrame(frame);const _t0=performance.now();let
   if(z.n==='버튼'&&SIMM&&BTNX()){const XB=BTNX(),h0=xbHue(XB),v=MIX&&MIX.BT?Math.max(...MIX.BT)/255*REACT:.6;L=.55+.7*Math.min(1,v);
    col=c=>{const gr=c.createLinearGradient(D.W*.4,0,D.W*.62,0),ts=performance.now()/1000;for(let k=0;k<=6;k++){const p=k/6,hh=(h0+(XB==='rainbow'?36*(p-.5):8*Math.sin(ts*1.7+p*3))+360)%360,li=46+12*Math.sin(ts*2.6-p*4),a=.75+.25*Math.sin(ts*2.1+p*5);gr.addColorStop(p,'hsla('+(hh|0)+',88%,'+(li|0)+'%,'+a.toFixed(2)+')')}c.fillStyle=gr;c.fillRect(0,0,D.W,D.H)};
    XBT='hsl('+(h0|0)+',85%,55%)'}   /* 先バレ 버튼(사용자 2026-12-06 '버튼만 쨍한 단색'): 단색 덩어리 대신 색이 살짝 흐르고 숨 쉬는 그라데이션 · 밝기는 평소 버튼 칸을 따라감 */   /* 무지개: 예시 영상(rainbowppokyung)처럼 버튼·날개가 같은 색으로 1초에 한 바퀴 */   /* Oni2 선고지: 先バレ 빨강·무지개 버튼 (엔진 fx) */
+  else if(z.n==='버튼'&&SIMM&&(()=>{try{return parent.Sim.S.state==='normal'}catch(e){return false}})())L=0;   /* 통상(대기·통상 회전)에서는 버튼 LED 꺼짐 — 입상 연보라도 없음(사용자 2026-12-07). 先バレ 빨강·무지개는 위에서 그대로 */
   else if(z.n==='버튼'&&SIMM&&SIMB){col='#ffffff';L=(now/160|0)%2?2:.6}   // 누를 수 있는 버튼 구간
   else if(z.n==='버튼'&&SIMM&&SIMX().heso>Date.now()){const k=(SIMX().heso-Date.now())/3000;col='#cdbdff';L=1.5*Math.min(1,k*4)}   /* 통상 입상(헤소 IN): 버튼 띠가 연보라로 3초 — 실기 영상 heso in */
   else if(z.n==='버튼'&&SIMM)L=0;   /* 버튼 LED 는 평소 꺼짐(사용자 2026-12-05) — 입상·先バレ·버튼 구간에서만 켜짐 */
