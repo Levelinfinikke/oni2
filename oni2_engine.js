@@ -178,9 +178,9 @@ const ENG = (function () {
   const dly = c => c && isFinite(c.a) && isFinite(c.b) && c.b > c.a ? Math.max(120, Math.min(800, (c.b - c.a) * 330)) : 800;      /* 짧은 영상(가짜 선고지 '1단계에서 끊음' 등)은 일찍 예약 — 0.8초 뒤면 이미 끝나 예약을 못 하던 문제 */
   function prepSoon(clip, ms) { const tk = tok; setTimeout(() => { if (tok === tk && clip) prep(typeof clip === 'function' ? clip() : clip); }, ms != null ? ms : 800); }      /* RUSH 처럼 SEQ 없이 도는 흐름용: 0.8초 동안 다른 연출로 안 넘어갔으면 */
   function prepLater(clip) { const sq = SEQ; setTimeout(() => { if (SEQ === sq && SEQ) prep(clip); }, 800); }      /* 0.8초 사이에 길이 바뀌었으면(PUSH·건너뛰기·꽝) 예약하지 않음 */
-  function prep(clip) {
+  function prep(clip, force) {
     try {
-      if (!play_ || S.spd >= 20) return; const m = ONI2C.map(clip, EXP); if (!m || !m.parts.length) return; let p = m.parts[0]; const cu = TUNE[p.file] && TUNE[p.file].cut; const a = cu && cu[0] != null && p.a < cu[0] ? cu[0] : p.a;
+      if ((!play_ && !(force && MX.on)) || S.spd >= 20) return; const m = ONI2C.map(clip, EXP); if (!m || !m.parts.length) return; let p = m.parts[0]; const cu = TUNE[p.file] && TUNE[p.file].cut; const a = cu && cu[0] != null && p.a < cu[0] ? cu[0] : p.a;
       if (MX.on && !clip.noMse) return MX.ok(p.file).then(ok => { if (ok) return MX.queue(p.file, a || 0); prep(Object.assign({}, clip, { noMse: 1 })); });      /* MSE: 그 영상의 MSE 파일이 있으면 지금 조각 끝에 이어 붙여 예약, 없으면 쉬는 재생기에 준비 */
       const v = V[1 - cur]; if (v === play_.v || (XF && XF.v === v)) return; const src = vsrc(p.file);
       if (v.dataset.src !== src) { v.pause(); v.dataset.src = src; v.dataset.key = p.file; v.preload = 'auto'; v.src = src; v.addEventListener('loadedmetadata', () => { try { if (v !== play_.v) v.currentTime = a || 0; } catch (e) { } }, { once: true }); }
@@ -428,7 +428,8 @@ const ENG = (function () {
     play(F.rushIntro, () => {
       const fix = S.pendMode || S.fixMode; S.pendMode = null; if (fix) { S.mode = fix; play(F.select[fix], () => rush(), 'select rush_' + fix); return prepSoon(boneFirst); }
       set('select'); const f = $('sel'); f.style.display = 'block'; f.src = 'rush_select.html'; V[cur].pause(); if (MX.on) MX.leave();
-      f.onload = () => { if (!f.contentWindow.RushSelect) return; f.contentWindow.addEventListener('rushselect', e => { setTimeout(() => { f.style.display = 'none'; f.src = 'about:blank'; S.mode = e.detail.mode; play(F.select[S.mode], () => rush(), 'select rush_' + S.mode); prepSoon(boneFirst); }, 0); }); };
+      f.onload = () => { if (!f.contentWindow.RushSelect) return; let qm = ''; const qi = setInterval(() => { try { if (S.state !== 'select' || f.style.display === 'none') return clearInterval(qi); const m = f.contentWindow.RushSelect.mode; if (m && m !== qm && F.select[m]) { qm = m; prep(F.select[m], true); } } catch (e) { clearInterval(qi); } }, 400);      /* 고르는 동안 앞에 온 모드의 선택 영상을 미리 받아 그 자리로 옮겨 둠 → 고른 뒤 찾아가기·받기 기다림 없음(2026-12-06) */
+        f.contentWindow.addEventListener('rushselect', e => { clearInterval(qi); setTimeout(() => { f.style.display = 'none'; f.src = 'about:blank'; S.mode = e.detail.mode; play(F.select[S.mode], () => rush(), 'select rush_' + S.mode); prepSoon(boneFirst); }, 0); }); };
     }, 'rush intro'); prepSoon(() => { const fix = S.pendMode || S.fixMode; return fix ? F.select[fix] : null; });      /* 모드가 정해져 있으면 그 모드 선택 영상을 미리 */
   }
   const rushDraw = () => { if (window.OSRC) { const r = OSRC.round(); S.svRound = r; return r && r[0] > 0 ? r[0] : 0; } for (let k = 1; k <= ST; k++) if (RND() < P_RUSH * Math.min(4, S.mult)) return k; return 0; };      /* 서버 지갑: RUSH 한 판(144회)의 당첨 회전은 서버가 정함 */
