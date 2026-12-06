@@ -167,7 +167,7 @@ const ENG = (function () {
      → 아이폰에서 찾아가기(≈0.5초 멈춤)가 없음. 안 되는 경우(MSE 아님 · 끝이 너무 가까움)는 예전처럼 찾아감 */
   async function jumpFlow(p, to) {
     if (!MX.on || !MX.cut || p.toff == null || p.v !== MX.v || MX.v.paused) return tset(p, to);
-    if (p.jmp) return; const my = tok, q0 = (MX.state() || {}).q; if (!MX.cut(MX.time() + .25)) return tset(p, to); p.jmp = 1;      /* 연타: 첫 건너뛰기가 붙는 동안은 무시 */
+    if (p.jmp) return; const my = tok, q0 = (MX.state() || {}).q; if (!MX.cut(MX.time() + .4)) return tset(p, to); p.jmp = 1;      /* 연타: 첫 건너뛰기가 붙는 동안은 무시 */
     const ok = await MX.queue(p.clip.file, to); if (my !== tok || play_ !== p) return;
     if (!ok) return tset(p, to);
     await playMSE(Object.assign({}, p.clip, { a: to }), p.cb, p.label, my);
@@ -188,7 +188,7 @@ const ENG = (function () {
     } catch (e) { }
   }
   /* 신고용 기록(2026-12-06): 최근에 튼 연출·입력 80개 — 게임 화면의 '신고'가 함께 보냄 */
-  const HIST = []; const hist = (k, o) => { HIST.push(Object.assign({ t: Date.now(), k, st: S.state }, o || {})); if (HIST.length > 80) HIST.shift(); };
+  const HIST = []; const hist = (k, o) => { HIST.push(Object.assign({ t: Date.now(), k, st: S.state }, o || {})); if (HIST.length > 300) HIST.shift();      /* 80 → 300(2026-12-06): 지난 일을 나중에 신고해도 남게(약 15분 분량) */ };
   function endClip() { const p = play_; if (!p) return; play_ = null; ballFlush(p); p.cb && p.cb(); }
   setInterval(() => {
     const p = play_; if (!p) return; const t = tf(p); ballTick(p, t); if (p.clip.onTime) p.clip.onTime(t); if (play_ !== p) return;
@@ -370,8 +370,9 @@ const ENG = (function () {
     const nat = r => r && (r.end === 'count3000' || r.end === 'hakugeicount3000'), SVH = S.svHit; S.svHit = null; S.svEnter = SVH ? SVH[0] === 'r' : null;
     if (SVH && rt) { const want = SVH[0] === '3'; for (let i = 0; i < 40 && nat(rt) !== want; i++) { if (want && i > 4 && C777) break; rt = route('win') || rt; } }      /* 서버 지갑: 3000 인지 아닌지는 서버가 정함 → 길을 다시 고름(3000 은 저절로 3000 길 또는 change 777) */
     else if (rt && !g && nat(rt) && RND() >= Math.min(1, P3K_NAT / P3NAT)) for (let i = 0; i < 12 && nat(rt); i++) rt = route('win') || rt;      /* 저절로 3000 은 5% 만 남김 */
-    if (CU.premium && rt && !g && nat(rt) && !rt.list.some(c => PREM.test(c.n || ''))) for (let i = 0; i < 20; i++) { const r2 = route('win'); if (r2 && nat(r2) && r2.list.some(c => PREM.test(c.n || ''))) { rt = r2; break; } }      /* プレミア 커스텀: 3000 길 안에서 프리미엄 연출이 든 길을 고름(3000 비율은 그대로, 2026-12-05 검수: 전엔 소리만 바뀌었음) */
-    if (CU.prem3 && rt) { const cat = nat(rt), hasP = r => r.list.some(c => PREM.test(c.n || '')), want = RND() < Math.min(.95, 3 * PSH[cat ? 1 : 0]); if (hasP(rt) !== want) for (let i = 0; i < 30; i++) { const r2 = route('win', g); if (r2 && nat(r2) === cat && hasP(r2) === want) { rt = r2; break; } } }      /* 프리미엄 연출 업(실기에 없는 커스텀, 2026-12-06): 같은 결과(3000 인지 아닌지) 안에서 프리미엄이 든 길이 3배 자주 — 당첨 확률·출옥량은 그대로 */
+    const HK = r => r && r.end === 'hakugeicount3000';      /* 백경토벌 3000 길은 프리미엄 커스텀이 바꾸지 않음(신고 2026-12-06: 프리미엄 켜면 백경이 4만 회전에 0번) */
+    if (CU.premium && rt && !g && nat(rt) && !rt.list.some(c => PREM.test(c.n || ''))) { const hk = HK(rt); for (let i = 0; i < 30; i++) { const r2 = route('win'); if (r2 && nat(r2) && (!hk || HK(r2)) && r2.list.some(c => PREM.test(c.n || ''))) { rt = r2; break; } } }      /* 백경 3000 이면 빌헬름이 든 백경 길로(백경 자체는 그대로 나옴), 그 밖의 3000 은 프리미엄이 든 길(백경 빌헬름 포함)로 */      /* プレミア 커스텀: 3000 길 안에서 프리미엄 연출이 든 길을 고름(3000 비율은 그대로, 2026-12-05 검수: 전엔 소리만 바뀌었음) */
+    if (CU.prem3 && rt) { const cat = nat(rt), hk0 = HK(rt), hasP = r => r.list.some(c => PREM.test(c.n || '')), want = RND() < Math.min(.95, 3 * PSH[cat ? 1 : 0]); if (hasP(rt) !== want) for (let i = 0; i < 30; i++) { const r2 = route('win', g); if (r2 && nat(r2) === cat && HK(r2) === hk0 && hasP(r2) === want) { rt = r2; break; } } }      /* 프리미엄 연출 업(실기에 없는 커스텀, 2026-12-06): 같은 결과(3000 인지 아닌지) 안에서 프리미엄이 든 길이 3배 자주 — 당첨 확률·출옥량은 그대로 */
     if (SVH && rt && SVH[0] !== '3' && nat(rt)) rt = { list: rt.list.filter(c => !/^(bonus3000|hakugei3000)$/.test(c.n || '')), end: 'judge' };      /* 서버가 3000 이 아니라는데 3000 길만 나옴: 3000 화면은 빼고 judge 로 */
     if (SVH && SVH[0] === '3' && (!rt || (!nat(rt) && !C777))) rt = { list: rt ? rt.list : [], end: 'count3000' };      /* 서버가 3000 인데 길을 못 만듦: 바로 3000 계수 → RUSH (돈은 서버와 같게) */
     if (rt && !nat(rt) && C777 && (SVH ? SVH[0] === '3' : RND() < (P3K - P3K_NAT) / (1 - P3K_NAT))) {      /* change 777: 이 당첨을 3000 으로 승격 → bonus3000 → 3000 계수 → RUSH */
@@ -418,7 +419,7 @@ const ENG = (function () {
   function itPick(m, from) { const P = S.itPre; if (P && P.m === m && P.from === from) return P.it; const it = RZR.introFor(m, from, RND); S.itPre = { m, from, it }; return it; }
   /* 지금 영상을 0.25초 뒤에서 끊고 c1 을 그 자리에 붙인 뒤 go() — go 가 c1 을 틀면 찾아가기 없이 흘러감. MSE 가 아니거나 못 끊으면 바로 go() (2026-12-06) */
   let FLOWING = 0;      /* flowTo 가 붙이는 중: 대기↔통상 미리 받기 타이머가 예약을 덮어쓰지 않게 */
-  function flowTo(c1, go) { const p0 = play_, tk = tok; if (!MX.on || !p0 || p0.toff == null || !c1 || p0.v !== MX.v || MX.v.paused || !MX.cut(MX.time() + .25)) return go();
+  function flowTo(c1, go) { const p0 = play_, tk = tok; if (!MX.on || !p0 || p0.toff == null || !c1 || p0.v !== MX.v || MX.v.paused || !MX.cut(MX.time() + .4)) return go();
     p0.cb = null; p0.jmp = 1; p0.clip = Object.assign({}, p0.clip, { onTime: null }); FLOWING = 1; let done = 0; const fin = () => { if (done) return; done = 1; FLOWING = 0; clearTimeout(k); if (tok === tk) go(); }, k = setTimeout(fin, 2500);      /* 붙이기가 늦으면 그냥 넘어감 */
     Promise.resolve(prep(c1)).then(fin, fin); }
   function boneAt(m, L) { const B0 = F.bone[m]; if (!B0) return null; const PS0 = B0.parts || [{ id: B0.id, a: B0.a, b: B0.b, r0: ST - 1, r1: 0 }], p = PS0.find(p => !(p.r1 > L)); return p ? { id: p.id, a: tOf(p, Math.min(p.r0, L)), b: p.b, minCover: .25 } : null; }      /* rush(…, from=L) 의 첫 조각과 같은 장면 */
@@ -550,7 +551,7 @@ const ENG = (function () {
     if (big && RND() < (CU.premium ? .35 : .1)) later(500, () => sfx('premium'));
     if (big && RND() < (CU.ochiburu ? .45 : .15)) CTX.drop = Math.max(1, Math.floor(CTX.list.length * .6));
   }
-  const PREM = /zenkaiten|autowin|omake|x3 rainbow|x3 intercept|goldrem|gold re|tadano emilia|special button|goldbutton/;
+  const PREM = /zenkaiten|autowin|omake|x3 rainbow|x3 intercept|goldrem|gold re|tadano emilia|special button|goldbutton|vilhelm/;      /* vilhelm(백경 빌헬름) = 프리미엄(사용자 2026-12-06) */
   function cuLose(rt) { CTX = { win: false, big: false, list: rt ? rt.list : [], drop: -1, used: {} }; }
   /* メリハリ: 꽝 길에 금색이 나오면 다시 고르고, 빨강 계열은 70% 다시 고름 */
   function merihari(rt, again) {

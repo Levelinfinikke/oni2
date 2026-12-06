@@ -84,9 +84,13 @@ window.ONI2MSE = (() => {
     const rl = () => { raf = performance.now(); requestAnimationFrame(rl); }; requestAnimationFrame(rl);
     setInterval(() => { const now = performance.now(), t = v.currentTime;
       if (!M.on || !cur || v.paused || v.seeking || document.hidden || window.__hold || now - raf > 150) { lf = now; lmt = t; return; }
-      if (now - lf > 700 && t - lmt > .6 && bufAt(t) != null) { const S = window.ONI2_STALL; if (S) { S.push({ ms: Math.round(now - lf), t: new Date().toTimeString().slice(3, 8), lab: String(cur.n).slice(0, 22), sk: '화면만', lg: 'ct ' + t.toFixed(2) + ' 화면 ' + lmt.toFixed(2) + ' rs' + v.readyState }); if (S.length > 12) S.shift(); }
-        dbg('화면만 멈춤 ' + cur.n + ' ' + t.toFixed(2) + ' (화면 ' + lmt.toFixed(2) + ')');
-        if (now - fixAt > 2500) { fixAt = now; try { v.currentTime = t + .001; } catch (e) { } } lf = now; lmt = t; } }, 250); }
+      const nearJ = t >= cur.join - .1 && t - cur.join < 2, lim = nearJ ? 300 : 700;      /* 이어 붙인 지점 바로 뒤(2초)에 자주 생김(신고 2건, 2026-12-06) → 0.3초 만에 깨움 */
+      if (now - lf > lim && t - lmt > lim / 1200) { const b = bufAt(t), S = window.ONI2_STALL; if (S) { S.push({ ms: Math.round(now - lf), t: new Date().toTimeString().slice(3, 8), lab: String(cur.n).slice(0, 22), sk: '화면만' + (nearJ ? '·이음' : '') + (b == null ? '·빈틈' : ''), lg: 'ct ' + t.toFixed(2) + ' 화면 ' + lmt.toFixed(2) + ' rs' + v.readyState }); if (S.length > 12) S.shift(); }
+        dbg('화면만 멈춤 ' + cur.n + ' ' + t.toFixed(2) + ' (화면 ' + lmt.toFixed(2) + ')' + (nearJ ? ' 이음' : '') + (b == null ? ' 빈틈' : ''));
+        if (now - fixAt > 1200) { fixAt = now; let to = b != null ? t + .001 : null;
+          if (to == null) { try { const B = sb.buffered; for (let i = 0; i < B.length; i++) if (B.start(i) > t && B.start(i) - t < 2.5) { to = B.start(i) + .001; break; } } catch (e) { } }      /* 빈틈 위: 바로 다음 받아 둔 곳으로 건너뜀(전엔 감시가 빈틈에선 손을 놓아 5초씩 멈춤) */
+          if (to != null) { try { v.currentTime = to; } catch (e) { } } else { cur.app.clear(); if (q) q.app.clear(); pump(); } }
+        lf = now; lmt = t; } }, 100); }
   const waitBuf = (x, ms_) => new Promise(r => { const t0 = performance.now(), k = setInterval(() => { const h = bufAt(x) != null; if (h || performance.now() - t0 > ms_ || !M.on) { clearInterval(k); r(h); } }, 20); pump(); });
   /* 다음 영상 예약: 지금 조각 끝(to)에 바로 이어 붙임 */
   M.queue = async (f, from) => { if (!M.on) return false; const n = cname(f), ix = await idx(n); if (!ix) return false; try { await open(); } catch (e) { return false; }
@@ -98,7 +102,7 @@ window.ONI2MSE = (() => {
     const hit = !!P; if (P) q = null; else { dropQ(); P = mk(n, ix, fs, coldJoin()); }
     P.end = Math.min(P.off + ix.end, P.off + (to != null ? to : ix.end)); tailT = Math.max(tailT, P.end);
     if (bufEnd() > P.end + .02 && P.end > v.currentTime) rm(P.end, 1e9);
-    cur = P; const t0 = P.off + fs, ct = v.currentTime, flow = !v.paused && ct >= P.join - .35 && ct < P.join + .5;
+    cur = P; const t0 = P.off + fs, ct = v.currentTime, flow = !v.paused && ct >= P.join - .5 && ct < P.join + .5;      /* -.5: 건너뛰기 끊기가 0.4초 앞(2026-12-06) */
     dbg(n + ' ' + (flow ? '이어짐' : '찾아감') + (hit ? '(예약)' : '') + ' ' + (ct - P.join).toFixed(2)); const T0 = performance.now();
     if (!flow) { const ok = await waitBuf(t0, 4000); if (me !== sid || cur !== P) return null; if (!ok && !M.on) return null; const s0 = Math.min(t0 + .15, bufAt(t0) || t0);
       if (Math.abs(v.currentTime - s0) > .01 || v.readyState < 3) await new Promise(r => { const k = setTimeout(r, 1500); v.addEventListener('seeked', () => { clearTimeout(k); r(); }, { once: true }); try { v.currentTime = s0; } catch (e) { clearTimeout(k); r(); } }); if (me !== sid || cur !== P) return null; }
