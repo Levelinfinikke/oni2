@@ -193,6 +193,7 @@ const ENG = (function () {
   setInterval(() => {
     const p = play_; if (!p) return; const t = tf(p); ballTick(p, t); if (p.clip.onTime) p.clip.onTime(t); if (play_ !== p) return;
     { const f = p.clip.file, bd = (TUNE[f] && TUNE[f].bdrop) || (AUTO[f] && AUTO[f].bdrop); if (bd && !fast() && !p.v.paused) for (const t0 of bd) if (t >= t0 && t < t0 + .5 && !(p.bdd || (p.bdd = {}))[t0]) { p.bdd[t0] = 1; FX.drop = Date.now(); vib([40, 30, 40]); }      /* 영상 속 버튼 낙하음(src/oni2_bdrop_scan.py → auto_tune bdrop, 편집 화면 TUNE.bdrop 우선) 순간 버튼 낙하 + 무지개 — 소리는 영상에 이미 있음 (2026-12-05) */ }
+    { const f = p.clip.file, bf = (TUNE[f] && TUNE[f].bflash) || BFLASH[f]; if (bf && !fast() && !p.v.paused) for (const t0 of bf) if (t >= t0 && t < t0 + .3 && !(p.bff || (p.bff = {}))[t0]) { p.bff[t0] = 1; FX.bfl = Date.now(); } }      /* 영상 속 버튼을 누르는 순간 기기 버튼 불빛 번쩍(2026-12-06) */
     /* 진동은 아래 vibLoop(화면 그리기 주기마다)에서 — 예전엔 여기(40ms 타이머)라 초당 25번·들쭉날쭉해서 뚝뚝 끊겼음(2026-12-06) */
     if (p.tk !== tok) return;      /* 이미 다른 재생을 시작함(새 클립을 받는 중): 끝·반복 처리를 하지 않음 — 반복 재시작이 진행 중인 재생을 취소하던 문제 */
     const pe = p.be != null ? p.be : p.clip.b;
@@ -527,6 +528,8 @@ const ENG = (function () {
   const SFXG = { heso: .5, laugh: .44, drop: .86 };
   const SFXN = {}; function sfx(n, g) { if (muted || S.spd >= 20) return; try { const a = new Audio('assets/sfx/' + n + '.m4a'); a.volume = Math.max(0, Math.min(1, (g || 1) * (SFXG[n] || 1) * VOL)); a.play().catch(() => { }); SFXN[n] = a; } catch (e) { } }
   const fast = () => S.spd >= 20;
+  /* 영상 속 버튼이 눌리는 순간(화면 번쩍임으로 잼, 클립 시각): buttonattack = 길게 누르는 동안 두 번 + 마지막 연타 → 12.34초 낙하(bdrop). TUNE[파일].bflash 가 있으면 그것 */
+  const BFLASH = { 'clips_out/live51_00000.00.mp4': [8.93, 10.57, 11.73, 11.8, 11.87, 11.93] };
   const later = (ms, f) => { const c = CTX; setTimeout(() => { if (CTX === c) f(); }, ms); };
   /* 先バレ: 버튼을 빨강/무지개로 3.5초. win = 이 변동이 당첨인지(裏ボタン 진동 판단), big = 3000(통상)·6000(RUSH) */
   function sakibare(col, win, big) { FX.btn = col; FX.btnWin = win; FX.btnBig = big; FX.btnN = 0; const id = FX.btnId = Date.now(); sfx(col === 'rainbow' ? 'ppokyung_rainbow' : 'ppokyung'); setTimeout(() => { if (FX.btnId === id) FX.btn = null; }, 3500); }

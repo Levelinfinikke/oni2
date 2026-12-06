@@ -443,7 +443,7 @@ function frame(now){requestAnimationFrame(frame);const _t0=performance.now();let
  if(LITE&&now-liteF<31)return;
  if(SIMM){try{const s0=parent.Sim.view();SIMG=s0&&s0.logo||null;if(SIMG)SIMG=Object.assign({},SIMG,{t:SIMG.t+Math.min(.12,(FRC+16)/1000)})}catch(e){}}   /* 로고 싱크(2026-12-06 휴대폰에서 늦음): 로고 위치는 이 프레임에 새로 받은 영상 시각으로(예전엔 직전 프레임 값) + 그리는 데 걸리는 시간만큼 앞당김 — 영상은 진짜 video 로 바로 보이기 때문 */
  if(LITE){liteF=now;
-  const X0=SIMX(),mot=dv>0||dropT0>0||dropAt>0||pr>0||down||!!drag||Math.abs(hTarget-hAng)>.3||(X0.slash&&Date.now()-X0.slash<900)||X0.vib>Date.now(),lgm=!!(SIMM&&SIMG)||!!LGS;
+  const X0=SIMX(),mot=dv>0||dropT0>0||dropAt>0||pr>0||down||!!drag||Math.abs(hTarget-hAng)>.3||(X0.slash&&Date.now()-X0.slash<900)||X0.vib>Date.now()||(X0.bfl&&Date.now()-X0.bfl<300),lgm=!!(SIMM&&SIMG)||!!LGS;
   if(!mot&&!lgm&&now-liteL<64&&LCV){try{lcdDraw();return}catch(e){}}
   if(!mot&&lgm&&now-liteL<64&&LBCok)liteLogo=true;else liteL=now}   /* 로고만 움직이는 중: LED 는 초당 15번, 그 사이 프레임은 직전 기기 그림(LBC) 위에 로고만 다시 얹음 */const DM=SIMM||document.getElementById('demoOn').checked,vt=SIMM?0:(vid.currentTime||0);
  let lgY=0,lgA=0;   // 낙하 중인 로고 스프라이트 위치·투명도
@@ -542,7 +542,7 @@ function frame(now){requestAnimationFrame(frame);const _t0=performance.now();let
   else if(z.n==='버튼'&&SIMM&&SIMB){col='#ffffff';L=(now/160|0)%2?2:.6}   // 누를 수 있는 버튼 구간
   else if(z.n==='버튼'&&SIMM&&SIMX().heso>Date.now()){const k=(SIMX().heso-Date.now())/3000;col='#cdbdff';L=1.5*Math.min(1,k*4)}   /* 통상 입상(헤소 IN): 버튼 띠가 연보라로 3초 — 실기 영상 heso in */
   else if(z.n==='버튼'&&SIMM)L=0;   /* 버튼 LED 는 평소 꺼짐(사용자 2026-12-05) — 입상·先バレ·버튼 구간에서만 켜짐 */
-  if(z.n==='버튼'){const Lb=L*SOFT['버튼'];lightZone({im:bSt},Lb,col);lightZone({im:bMv},Lb,col,null,dy,aClip,0);lightZone({im:bCap},Lb,col,null,dy+py,cClip,dy);if(SIMM&&BTNX()){const tc=typeof col==='string'?col:XBT;tintZone({im:bSt},tc,0,.35);tintZone({im:bMv},tc,dy,.35)}return}   /* 先バレ: 버튼 띠·받침도 진한 빨강(예시 영상 ppokyung example) */
+  if(z.n==='버튼'&&SIMM){const bf=SIMX().bfl,ag=bf?Date.now()-bf:1e9;if(ag<240){L=Math.max(L,1)*(2-ag/240);col='#ffffff'}}   /* 영상 속 버튼을 누르는 순간 기기 버튼이 하얗게 번쩍(2026-12-06) */if(z.n==='버튼'){const Lb=L*SOFT['버튼'];lightZone({im:bSt},Lb,col);lightZone({im:bMv},Lb,col,null,dy,aClip,0);lightZone({im:bCap},Lb,col,null,dy+py,cClip,dy);if(SIMM&&BTNX()){const tc=typeof col==='string'?col:XBT;tintZone({im:bSt},tc,0,.35);tintZone({im:bMv},tc,dy,.35)}return}   /* 先バレ: 버튼 띠·받침도 진한 빨강(예시 영상 ppokyung example) */
   if(z.n==='다이아몬드패널'&&dy>0){
    // 보이는 버튼 뒤 = 몸체 자리 − 떨어진 몸체
    vg.globalCompositeOperation='source-over';vg.clearRect(0,0,D.W,D.H);vg.drawImage(bClip,0,0);vg.globalCompositeOperation='destination-out';vg.drawImage(bClip,0,dy);
