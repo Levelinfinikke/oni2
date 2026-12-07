@@ -149,10 +149,10 @@
   const RARE = [
     [/^mid oni chain/, .03, .75],
     [/^re:zero bonus/, 1, .9], [/^challenge bonus/, 1, .75], [/^last chance win$/, .28, 1],      /* 2026-12-06 사용자: oni revival 을 실패 화면 기준 10% 로 — challenge 길 당첨 몫 ↑(last chance 성공 9%→약 19%, 전작 실기 약 25% 에 가까워짐) · 버튼 성공보다 부활 쪽 비중 ↑. RUSH 진입 50%·출옥은 그대로 */ [/분기$/, .15, 1], [/^oni revival/, .1, 1], [/^onigakatemasu/, .03, 1], [/^last chance redbutton/, .1, .95],
-    [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^zone tadano emilia/, .5, .8], [/^zone mid/, 1, .8],
+    [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^zone tadano emilia/, 1.5, .8], [/^zone mid/, 1, .8],
     [/^battleSP onibutton/, .02, .95], [/^onibutton$/, .03, .95],      /* oniSP 의 onibutton 도 매우 희귀(사용자 2026-12-05) */ [/^battleSP .* red( logo)?$/, .04, .5], [/^hakugei redbutton/, .1, .5], [/^hakugei rem/, .1, .7], [/^hakugei vilhelm strong/, .05, 1], [/^hakugei vilhelm weak/, .2, .5], [/^hakugei lose/, .3, .03],
     [/^zenkaiten|autowin|^omake_premium|^x3 rainbow|^x3 intercept/, .01, 1], [/goldrem|^gold re/, .01, 1] /* 메모 '100%당첨' (2026-12-05 검수: .96 이라 꽝 길에도 나왔음) */,
-    [/special button/, .04, .81], [/^tadano emilia/, .04, .76], [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
+    [/special button/, .04, .81], [/^tadano emilia/, .12, .76], /* tadano emilia 출현 3배(사용자 2026-12-08) */ [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
     [/battleSP .*ulgarm/, .40, .25], [/battleSP .*petelgeus/, .15, .50], [/battleSP .*elsa/, .45, .22],
     [/^oniSP ulgarm/, .20, .89], [/^oniSP petelgeus/, .30, .80], [/^oniSP elsa/, .50, .70],
     [/^baby/, .03, .9], [/^onidrop|^oni turn|^reachoni|^fourchoose oni|^memorysnow red/, .05, .75],      /* 2026-12-07 사용자: oniSP 가 당첨의 45% 라 너무 잦음 → 출현 .20 → .05 (당첨 길의 oniSP 약 22%, 빠진 몫은 주로 battleSP 로. 신뢰도 .75 는 그대로) */

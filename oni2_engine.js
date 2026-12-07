@@ -630,7 +630,7 @@ const ENG = (function () {
     if (!rp || rp.hitT == null || fast()) return; const k = S.rk, six = k === '6000', left = rp.hitT - t, R2 = CU.r;
     if (!rp.sb && left <= 3.2 && left > 1) { rp.sb = 1; const p = R2.nashi && !six ? 0 : R2.sakibare ? (six ? .6 : .45) : .08; if (RND() < p) sakibare(six && RND() < .5 ? 'rainbow' : 'red', true, six); }
     if (!rp.iw && left <= 6 && left > 2.5) { rp.iw = 1; if (RND() < (R2.nashi && !six ? 0 : R2.iwakan ? .5 : .1)) iwakan(IWR); }      /* RUSH 위화감(당첨 직전, 違和感アップ 커스텀) */
-    if (!rp.ob && left <= 1.6 && left > .3) { rp.ob = 1; if (six && RND() < (R2.ochiburu ? .5 : .12)) drop(); }
+    if (!rp.ob && left <= 1.6 && left > .3) { rp.ob = 1; if (six && RND() < (R2.ochiburu ? .75 : .35)) drop(); }      /* RUSH 6000 落ちブル 더 자주: .12→.35, 커스텀 .5→.75 (사용자 2026-12-08) */
   }
   /* RUSH 중 PUSH: ボタン先バレ(첫 PUSH) */
   function cuRushPush() {
