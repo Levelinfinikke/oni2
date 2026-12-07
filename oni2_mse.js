@@ -122,8 +122,8 @@ window.ONI2MSE = (() => {
   /* 끊고 이어 붙이기(2026-12-06 아이폰 전환 0.5초 멈춤): 지금 조각(반복 영상 등)을 버퍼 시각 at 에서 끝내고, 다음 예약 조각이 바로 거기에 붙게 함 → 건너뛰기(찾아감) 없이 흘러서 넘어감 */
   /* 끊은 자리 미리 깨우기(2026-12-07 신고 6: SKIP 할 때마다 끊어 붙인 자리에서 화면이 0.3~0.5초씩 멈춤 — 일부 기기만). 그런 멈춤이 두 번 보이면 그 기기에서는
      끊은 자리에 닿는 순간 바로 그 자리로 다시 찾아가 디코더를 깨움(멈춘 뒤 0.3초 기다렸다 깨우던 것을 앞당김). 기기에 기억해 둠 */
-  let cutAt = -1, cutN = 0, cutFix = false; try { cutFix = localStorage.getItem('oni2CutFix') === '1'; } catch (e) { }
-  M.cutSeen = j => { if (cutFix || Math.abs(j - cutAt) > .06) return; if (++cutN >= 2) { cutFix = true; try { localStorage.setItem('oni2CutFix', '1'); } catch (e) { } dbg('끊은 자리 미리 깨우기 켬'); } };
+  let cutAt = -1, cutN = 0, cutFix = false; try { const v = +localStorage.getItem('oni2CutFix') || 0; cutFix = Date.now() - v < 3 * 864e5; } catch (e) { }      /* 켠 시각을 저장, 3일 지나면 다시 재 봄(2026-12-08: 가려진 창·바쁜 페이지에서 잘못 켜지면 영원히 남아 끊은 자리마다 다시 찾아갔음 — 예전 값 '1' 도 여기서 풀림) */
+  M.cutSeen = j => { if (cutFix || Math.abs(j - cutAt) > .06) return; if (++cutN >= 3) { cutFix = true; try { localStorage.setItem('oni2CutFix', String(Date.now())); } catch (e) { } dbg('끊은 자리 미리 깨우기 켬'); } };
   const armCut = at => { const g = gen, t0 = performance.now(), k = setInterval(() => { if (g !== gen || cutAt !== at || !M.on || performance.now() - t0 > 2500) { clearInterval(k); return; } if (v.paused || v.seeking || v.currentTime < at - .02) return; if (bufAt(at + .05) == null) return; clearInterval(k); try { v.currentTime = at + .001; } catch (e) { } dbg('끊은 자리 깨움 @' + at.toFixed(2)); }, 15); };
   M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08) return false; cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); cutAt = at; if (cutFix) armCut(at); return true; };
   M.time = () => v.currentTime;
