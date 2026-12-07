@@ -90,7 +90,7 @@
     const pay300 = (go, cut) => { const v = (cut != null && P('V', c => c.amt === 300 && c.num === '888')) || P('V', c => c.amt === 300); if (!v) return; let va = null;      /* cut: 그 초에서 끊고 끼어들기(300drop: petelgeus 888 300V 17.37초) */
       if (pet) { const n2 = P('n222'), s = n2 && R() < .5 && str(c => c.str === 'weak'); if (s) { add(s, null, tt(s, 'num', 2), '숫자 앞까지'); add(n2); va = tt(v, 'num2', 4) } else { const w8 = R() < .4 && P('strength', c => c.amt === 300 && c.num === v.num); if (w8) { add(w8, null, tt(w8, 'num2', 4), '숫자까지'); va = tt(v, 'num2', 4) } } }
       else add(P('win', c => c.amt === 300 && (!v.num || !c.num || c.num === v.num)));
-      add(v, va, go ? tt(v, 'go', v.b - v.a - .55) : cut != null ? v.a + cut : null, go ? 'GO 앞까지' : cut != null ? '끼어들기 앞까지' : va ? '숫자 뒤부터' : '') };
+      add(v, va, go ? tt(v, 'go', v.b - v.a - 1.1) : cut != null ? v.a + cut : null, go ? 'GO 앞까지' : cut != null ? '끼어들기 앞까지' : va ? '숫자 뒤부터' : '') };
     const lead1500 = () => { notice(); return pet ? add(str(c => c.str !== 'strong')) : win(1500) };
     const pay1500 = () => { lead1500(); add(P('V', c => c.amt === 1500)); count(1500) };
     let amt = 0, note = '';
@@ -116,7 +116,7 @@
       else if (way === 'upV') { lead1500(); const v = P('V', c => c.amt === 1500), u = P('upV'); add(v, null, v.a + (/bonustear/.test(u.key) ? 13.30 : /bonusfreeze/.test(u.key) ? 11.81 : /logofreeze/.test(u.key) ? 11.53 : 11), '끼어들기 앞까지'); add(u); noV = true }      /* 1500V 끼어들기 시각(사용자 2026-12-06): bonustear 13.30 · logofreeze 11.53 · bonusfreeze 11.81 → 바로 6000 계수 */
       else if (way === 'drop') { const d = P('drop');
         if (pet) { pay300(false, 17.37); amt += 300 }      /* 300drop: petelgeus 888 300V 0:17.37 에 끼어들기 */
-        else { if (ex === 300 || (ex !== 1500 && R() < .7)) { pay300(); amt += 300 } else { pay1500(); amt += 1500 } const c = P('intro', c => !c.from) || introOf(0); add(c, null, c.a + (mode === 'emilia' ? 5.79 : 5.67), '끼어들기 앞까지') }      /* godrop: rush_oni_intro 0:05.67 · rush emilia intro 0:05.79 에 끼어들기 */
+        else { if (ex === 300 || (ex !== 1500 && R() < .7)) { pay300(true); amt += 300 } else { pay1500(); amt += 1500; const c = P('intro', c => !c.from) || introOf(0); add(c, null, c.a + (mode === 'emilia' ? 5.79 : 5.67), '끼어들기 앞까지') } }      /* 300V 는 intro 까지 든 영상 → 끝 1.1초 앞(GO 직전)에서 끊고 바로 godrop, intro 는 1500 뒤에만(사용자 2026-12-08) */      /* godrop: rush_oni_intro 0:05.67 · rush emilia intro 0:05.79 에 끼어들기 */
         add(d); noV = true }      /* 300drop·godrop 은 바로 6000 계수(사용자 2026-12-06) */
       else if (way === 'logotear') { pay1500(); amt += 1500; const c = introOf(1500); add(c, null, c.a + 3.95, '끼어들기 앞까지'); add(P('win', c => /logotear/.test(c.key))) }      /* logotear: rush petelgeus intro(·from 1500) 0:03.95 에 끼어들기 → 6000V */
       else if (way === 'premium') { notice(true); const z = R() < .25 && P('zcung'); if (z) { add(z); const f = P('win', c => /^(fly|desu) 6000/.test(c.key)); add(f, f && /^fly/.test(f.key) && f.b - f.a > 4 ? f.a + 2.13 : null) } else win(6000) }
