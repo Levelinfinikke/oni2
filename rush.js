@@ -64,7 +64,7 @@
     else if (/^222$/.test(k)) o.type = 'n222';
     else if (/^111 tear$/.test(k)) o.type = 'ntear';
     else if (/^555 tear 6000$/.test(k) && modes.includes('petelgeuse')) o.type = 'tear5';
-    else { o.type = 'win'; o.amt = /6000|6 0 0 0|rushtear/.test(k) ? 6000 : o.num && +o.num[0] % 2 === 0 ? 300 : 1500; if (/buttonattack/.test(k)) o.modes = ['oni', 'rem', 'emilia'] }
+    else { o.type = 'win'; o.amt = /6000|6 0 0 0|rushtear|^1234567$/.test(k) ? 6000 : o.num && +o.num[0] % 2 === 0 ? 300 : 1500; if (/buttonattack/.test(k)) o.modes = ['oni', 'rem', 'emilia']      /* 1234567 은 777 로 끝나서 6000 → oni rem 6000V (사용자 2026-12-08) */ }
     return o;
   }
   function build(DS, times) {
