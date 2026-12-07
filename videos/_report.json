@@ -3758,23 +3758,6 @@
  },
  {
   "id": "live02",
-  "a": 491.03333333333336,
-  "b": 504.56666666666666,
-  "n": "oni_rem_TOTAL",
-  "file": "clips_out/live02_00491.03.mp4",
-  "sec": 13.53,
-  "tracked": 0.771,
-  "jitter_px": 0.2,
-  "jerk95": 0.1,
-  "jerkmax": 0.2,
-  "outside": 0,
-  "width_px": 1101,
-  "kbps": 1213,
-  "leds": 17,
-  "took": 27.8
- },
- {
-  "id": "live02",
   "a": 669.7,
   "b": 791.5,
   "n": "rush_oni_body",
@@ -7076,5 +7059,22 @@
   "kbps": 1165,
   "leds": 19,
   "took": 9.3
+ },
+ {
+  "id": "live10",
+  "a": 1967.3,
+  "b": 1981.5666666666666,
+  "n": "oni TOTAL",
+  "file": "clips_out/live10_01967.30.mp4",
+  "sec": 14.27,
+  "tracked": 0.813,
+  "jitter_px": 0.72,
+  "jerk95": 0.53,
+  "jerkmax": 0.75,
+  "outside": 0,
+  "width_px": 1082,
+  "kbps": 1209,
+  "leds": 22,
+  "took": 25.4
  }
 ]
