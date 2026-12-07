@@ -35,6 +35,16 @@ window.ONI2MSE = (() => {
   M.ok = async f => M.on && !!(await idx(cname(f)));
   const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4' + (SZN[n] ? '?s=' + SZN[n] : ''), { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
+  /* 설정 정보 맞추기(2026-12-07 신고 4·5: RUSH 뼈대 이음매마다 화면만 1~2초 멈춤): 영상 41개(키프레임을 따로 넣어 다시 만든 것)는 초기화 조각의 hvcC 안 인코더 설명(SEI)이 한 글자 달라
+     브라우저가 '다른 설정'으로 보고 이어 붙일 때마다 디코더를 새로 켰음 → hvcC 에서 VPS·SPS·PPS 말고는 빼서 모든 영상의 설정을 똑같게(영상 파일은 그대로, 받은 뒤 고침). 실패하면 원래 것 그대로 */
+  const fixInit = buf => { try { const u = new Uint8Array(buf), dv = new DataView(buf); let i = -1; for (let k = 4; k + 4 <= u.length; k++) if (u[k] === 104 && u[k + 1] === 118 && u[k + 2] === 99 && u[k + 3] === 67) { i = k; break; } if (i < 0) return buf;
+      const hs = i - 4, hz = dv.getUint32(hs), na = u[i + 26]; let p = i + 27; const cut = []; let keep = 0;
+      for (let a = 0; a < na; a++) { const s0 = p, ty = u[p] & 63, c = dv.getUint16(p + 1); p += 3; for (let k = 0; k < c; k++) p += 2 + dv.getUint16(p); if (p > hs + hz) return buf; if (ty >= 32 && ty <= 34) keep++; else cut.push([s0, p]); }
+      if (!cut.length) return buf; let d = 0; for (const c of cut) d += c[1] - c[0];
+      const out = new Uint8Array(u.length - d); let w = 0, r = 0; for (const c of cut) { out.set(u.subarray(r, c[0]), w); w += c[0] - r; r = c[1]; } out.set(u.subarray(r), w); out[i + 26] = keep;
+      const ov = new DataView(out.buffer), HD = { stsd: 16, hvc1: 86, hev1: 86 }; let a = 0, e = u.length, ok = false;      /* hvcC 를 품은 상자들의 크기를 줄임(원래 위치로 찾고, 모두 hvcC 앞이라 새 위치도 같음) */
+      for (let g = 0; g < 12 && !ok; g++) { let f = false; for (let q = a; q + 8 <= e;) { const z = dv.getUint32(q); if (z < 8) return buf; if (q < i && q + z > i) { const ty = String.fromCharCode(u[q + 4], u[q + 5], u[q + 6], u[q + 7]); ov.setUint32(q, z - d); if (ty === 'hvcC') ok = true; else { a = q + (HD[ty] || 8); e = q + z; } f = true; break; } q += z; } if (!f) return buf; }
+      return ok ? out.buffer : buf; } catch (e) { return buf; } };
   const op = f => { const g0 = gen; return ops = ops.then(f).catch(e => { if (g0 !== gen || (e && e.name === 'QuotaExceededError')) return; fail(e); }); };
   const sbDo = f => new Promise((res, rej) => { const B = sb; if (!B) return rej(new Error('no sourcebuffer')); const ok = () => { off(); res(); }, er = () => { off(); rej(new Error('append')); }, off = () => { B.removeEventListener('updateend', ok); B.removeEventListener('error', er); };      /* 그 순간의 버퍼를 잡아 둠(다시 열면 sb 가 바뀜) */
     B.addEventListener('updateend', ok); B.addEventListener('error', er); try { f(); } catch (e) { off(); rej(e); } });
@@ -61,7 +71,7 @@ window.ONI2MSE = (() => {
   const pump = async () => { if (busy || !M.on || !sb) return; busy = true; let did = false; const g = gen;
     try { const j = pick();
       if (j) { did = true; const { P, i0, i1 } = j, S = P.ix.seg, o = S[i0].o, l = S[i1].o + S[i1].l - o, now = performance.now(); for (let i = i0; i <= i1; i++) P.app.set(i, now);
-        const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]).catch(e => { delete INIT[P.n]; throw e; }))) : null, data = await bytes(P.n, o, l), ib = ini && await ini;
+        const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]).then(fixInit).catch(e => { delete INIT[P.n]; throw e; }))) : null, data = await bytes(P.n, o, l), ib = ini && await ini;
         if (g !== gen) return; await op(async () => { if (g !== gen) return; if (sb.updating) await sbDo(() => { }); sb.timestampOffset = P.off; sb.appendWindowEnd = Infinity; sb.appendWindowStart = Math.max(0, P.join - .001); sb.appendWindowEnd = fEnd(P) + .001;
           if (ib) { await sbDo(() => sb.appendBuffer(ib)); lastInit = P.n; }
           try { await sbDo(() => sb.appendBuffer(data)); } catch (e) { if (e.name !== 'QuotaExceededError') throw e; await sbDo(() => sb.remove(0, Math.max(.1, v.currentTime - 2))); await sbDo(() => sb.appendBuffer(data)); } }); }
@@ -70,8 +80,8 @@ window.ONI2MSE = (() => {
     catch (e) { if (g !== gen) { } else if (e && e.net) { dbg('받기 실패(다시 시도) ' + e.message); } else fail(e); } finally { if (g === gen) busy = false; } if (did && g === gen) setTimeout(pump, 0); };      /* 받기 실패는 3초 뒤 그 조각을 다시 받음(MSE 를 끄지 않음) */
   setInterval(pump, 150);
   /* 멈춤 감시: 재생 중인데 0.9초 넘게 시각이 그대로면 → 데이터가 없으면 다시 받고, 있으면 살짝 다시 찾아가 깨움 */
-  { let lt = -1, lm = 0, sk = 0, nudge = 0; setInterval(() => { if (!M.on || !cur || window.__hold) { lm = 0; sk = 0; return; } const now = performance.now(), t = v.currentTime;
-    if (v.seeking) { if (!sk) sk = now; else if (now - sk > 2000) { sk = now; const b = bufAt(t); if (b != null) { try { v.currentTime = b + .001; } catch (e) { } } else { cur.app.clear(); pump(); } dbg('찾기 다시 ' + t.toFixed(2)); } return; } sk = 0;
+  { let lt = -1, lm = 0, sk = 0, skn = 0, skR = -1e9, nudge = 0; setInterval(() => { if (!M.on || !cur || window.__hold) { lm = 0; sk = 0; return; } const now = performance.now(), t = v.currentTime;
+    if (v.seeking) { if (!sk) sk = now; else if (now - sk > 2000) { sk = now; if (++skn >= 3 && now - skR > 20000 && M.onReset) { skn = 0; skR = now; sk = 0; dbg('찾기 멈춤 → 재생기 새로 ' + t.toFixed(2)); reset(); setTimeout(M.onReset, 0); return; }      /* 2026-12-07 신고: 같은 자리로 2초마다 다시 찾기만 되풀이하며 14초 멈춤 → 6초째엔 재생기를 새로 열고 엔진이 지금 연출을 이어 틂(20초에 한 번까지) */ const b = bufAt(t); if (b != null) { try { v.currentTime = b + .001; } catch (e) { } } else { cur.app.clear(); pump(); } dbg('찾기 다시 ' + t.toFixed(2)); } return; } sk = 0; skn = 0;
     if (v.paused || t >= cur.end - .06) { lm = 0; return; }
     if (Math.abs(t - lt) > .001) { lt = t; lm = now; nudge = 0; return; } if (!lm) { lm = now; return; }
     if (now - lm > 900) { lm = now; const b = bufAt(t); if (b == null) { cur.app.clear(); if (q) q.app.clear(); pump(); dbg('데이터 다시 받기 ' + t.toFixed(2)); } else if (nudge++ < 4) { try { v.currentTime = b + .001; } catch (e) { } dbg('깨우기 ' + t.toFixed(2)); } } }, 250); }
@@ -119,6 +129,6 @@ window.ONI2MSE = (() => {
   /* 싱크 되맞춤: 탭을 가렸다 돌아오면 영상만 뒤처질 수 있음 → 돌아올 때, 또 영상 프레임이 0.12초 넘게 계속 늦으면 그 자리로 살짝 다시 찾아감 */
   { const fix = () => { if (!M.on || !cur || v.paused || v.seeking) return; const t = v.currentTime; if (t < cur.join || t > cur.end - .35 || bufAt(t) == null) return; try { v.currentTime = t; } catch (e) { } };
     let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = performance.now(); return; } if (hid && performance.now() - hid > 1500) setTimeout(fix, 400); hid = 0; });
-    if (v.requestVideoFrameCallback) { let n = 0, last = 0; const f = (now, md) => { if (M.on && cur && !v.paused && !v.seeking && !document.hidden) { const d = v.currentTime - md.mediaTime; if (d > .12) { if (++n >= 20 && performance.now() - last > 4000) { n = 0; last = performance.now(); fix(); } } else n = 0; } else n = 0; v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); } }
+    if (v.requestVideoFrameCallback) { let n = 0, last = 0; const f = (now, md) => { if (M.on && cur && !v.paused && !v.seeking && !document.hidden) { const d = v.currentTime - md.mediaTime; if (d > .12) { if (++n >= 20 && performance.now() - last > 4000) { n = 0; last = performance.now(); dbg('화면 늦음 ' + d.toFixed(2) + ' → 다시 찾음'); fix(); } } else n = 0; } else n = 0; v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); } }
   return M;
 })();

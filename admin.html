@@ -273,6 +273,7 @@ load().catch(e=>{document.body.insertAdjacentHTML('afterbegin','<p style="color:
   if(d.err&&d.err.length)h+='<h4>오류</h4><pre>'+E(d.err.join('\n'))+'</pre>';
   h+='<h4>영상 재생기 · MSE</h4>'+tbl([['재생기',E(JSON.stringify(d.vid))],['MSE',E((d.mse&&d.mse.on?'켜짐':'꺼짐')+(d.mse&&d.mse.mms?' · MMS':''))],['지금·예약',E(JSON.stringify(d.mse&&d.mse.state))],['서비스 워커',E(d.sw)],['미리 받기',E(JSON.stringify(d.dl))]])+'<pre>'+E(((d.mse&&d.mse.log)||[]).join('\n'))+'</pre>';
   if(d.gap&&d.gap.length)h+='<h4>연출 전환 시간</h4><pre>'+E(d.gap.map(g=>g.ms+'ms '+(g.pre?'이어짐 ':'')+g.label).join('\n'))+'</pre>';
+  if(d.dev){const v=d.dev,o=v.os||{},q=v.dec||{},f=v.frames||{};h+='<h4>기기 스펙</h4>'+tbl([['운영체제',E([o.os,o.osv,o.arch,o.bit?o.bit+'bit':'',o.model].filter(Boolean).join(' ')||v.plat)],['브라우저',E(o.br||'')],['그래픽 장치',E(v.gpu)],['CPU · 메모리',E(v.cpu)+'코어 · '+E(v.mem)+'GB(브라우저가 알려 준 값, 최대 8)'],['화면',E(v.scr)+' · '+E(v.hz)+'Hz · 터치 '+E(v.touch)],['H.265',q.ok==null?'모름':(q.ok?'지원':'미지원')+' · '+(q.smooth?'부드러움':'버거움')+' · '+(q.hw?'하드웨어':'소프트웨어')],['프레임',E(f.tot)+'장 중 '+E(f.drop)+'장 버림'],['망',E(v.net)],['언어',E(v.lang)]])}
   h+='<h4>기기 · 설정</h4><pre>'+E(d.ua||'')+'\n커스텀: '+E(JSON.stringify(d.cust))+'</pre>';
   $('repD').innerHTML=h;
   $('repS').onclick=async()=>{await call('repst',{rid,st:r.st?0:1});await list();show(rid)};
