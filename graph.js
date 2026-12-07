@@ -130,7 +130,7 @@
     if (isMid(h) && !(e === 'ws' && ((!g.btn && stO(g.n) === 3) || g.brg))) return false;      // 다리 뒤 mid 는 길의 단계가 x3 일 때만(narrow)      // mid·mid char 등은 x3 의 ws 뒤에만
     if ((g.n === 'mid logo drop' || isMid(g)) && e === 'bk' && !/^((zone |zerozone )?battleSP |onidrop$|zenkaiten|omake_premium)/.test(h.n)) return false;      // 로고낙하 뒤는 battleSP·onidrop·프리미엄만
     if (/^music (?!result|fail)/.test(h.n) && !(e === 'ws' && !g.btn && stO(g.n) === 1)) return false;      // music 은 약한 연출: x1 의 ws 뒤에만 시작
-    if (/^tadano emilia$/.test(h.n.trim()) && /hakugei|battleSP|oniSP|onibutton/.test(g.n + ' ' + (g.pn || ''))) return false;      /* tadano emilia 는 battleSP·oniSP·hakugei 에서 안 나옴(사용자 2026-12-08) */
+    if (/^tadano emilia$/.test(h.n.trim())) return (g.btn || /button\d*$/.test(g.n.trim())) && !BRG(g.n) && !entF(g.n) && g.F !== 'bsp' && g.F !== 'oni' && g.F !== 'zone' && !/hakugei|battleSP|oniSP|onibutton/.test(g.n + ' ' + (g.pn || '')) && (GEN.has(e) || e === 'premium');      /* tadano emilia 는 PUSH(버튼) 직후에만 — ws·bk 로 이어지는 일반 연출 뒤엔 안 붙음, battleSP·oniSP·hakugei 는 제외(사용자 2026-12-08) */
     if (e === 'premium') return h.S.includes('premium') || /^(tadano emilia|onidrop$|b to zero$|b to zerozone$|zenkaiten|omake_premium)/.test(h.n);      // special button 등 → 프리미엄 연출 아무거나
     if (e === 'zero') return /^zero x2( |$)/.test(h.n) || h.S.includes('zero');
     if (e === 'b') {
@@ -155,7 +155,7 @@
     [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^zone tadano emilia/, 1.5, .8], [/^zone mid/, 1, .8],
     [/^battleSP onibutton/, .02, .95], [/^onibutton$/, .03, .95],      /* oniSP 의 onibutton 도 매우 희귀(사용자 2026-12-05) */ [/^battleSP .* red( logo)?$/, .04, .5], [/^hakugei redbutton/, .1, .5], [/^hakugei rem/, .1, .7], [/^hakugei vilhelm strong/, .05, 1], [/^hakugei vilhelm weak/, .2, .5], [/^hakugei lose/, .3, .03],
     [/^zenkaiten|autowin|^omake_premium|^x3 rainbow|^x3 intercept/, .01, 1], [/goldrem|^gold re/, .01, 1] /* 메모 '100%당첨' (2026-12-05 검수: .96 이라 꽝 길에도 나왔음) */,
-    [/special button/, .04, .81], [/^tadano emilia/, .85, .76], /* 당첨의 약 10%(사용자 2026-12-08 실기 체감) */ [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
+    [/special button/, .04, .81], [/^tadano emilia/, 3, .76], /* 실기 체감 당첨의 10%(사용자 2026-12-08) — PUSH 직후만 붙일 수 있는 버튼이 적어 약 5% 가 한계 */ [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
     [/battleSP .*ulgarm/, .40, .25], [/battleSP .*petelgeus/, .15, .50], [/battleSP .*elsa/, .45, .22],
     [/^oniSP ulgarm/, .20, .89], [/^oniSP petelgeus/, .30, .80], [/^oniSP elsa/, .50, .70],
     [/^baby/, .03, .9], [/^onidrop|^oni turn|^reachoni|^fourchoose oni|^memorysnow red/, .05, .75],      /* 2026-12-07 사용자: oniSP 가 당첨의 45% 라 너무 잦음 → 출현 .20 → .05 (당첨 길의 oniSP 약 22%, 빠진 몫은 주로 battleSP 로. 신뢰도 .75 는 그대로) */
