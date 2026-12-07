@@ -316,3 +316,5 @@ body.novib #machine{translate:none!important}
 #okX{position:relative}#okX::after{content:"";position:absolute;inset:-10px -9px}      /* 리모컨 닫기: 보이는 크기는 그대로, 누르는 범위만 넓힘 */
 /* 랭킹 이름 왼쪽 '진행 중' 빨간 점의 번짐이 이름 칸(overflow:hidden) 왼쪽·위아래에서 잘리던 것(사용자 2026-12-07, 999 도 같은 문제): 이름 칸의 자르는 범위만 사방 10px·6px 넓힘(안쪽 여백 + 같은 크기 음수 바깥 여백 → 글자 자리는 그대로) */
 #rRankL li b,#rPod b{padding:6px 10px;margin:-6px -10px}
+/* 액정 영상 칸 폭 59.54% → 57.16%(2026-12-07 사용자: 오른쪽이 기기 테두리에 가려짐). led_preview 의 SR 폭 444.7 과 짝 — 되돌리려면 이 줄을 지우고 SR 을 463.2 로 */
+#lcdBox,#lcdUi{width:57.16%}

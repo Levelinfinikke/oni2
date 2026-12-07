@@ -69,7 +69,7 @@ const DEF={'로고 글자':'#ffffff','다이아몬드패널 반사':'#ffffff','�
 const base0=new Image();base0.src=D.base;const baseD=new Image();baseD.src=D.baseDrop;let base=base0;const FRMI=new Image();FRMI.src=D.frontM||'';/* 앞 패널(테두리·캐릭터·패널) 마스크: 움직이는 로고·지지대는 이것보다 뒤 */const baseH=new Image();baseH.src=D.baseH;const baseDH=new Image();baseDH.src=D.baseDH;
 const vid=document.createElement('video');if(!SIMM)vid.src=D.demo;vid.muted=true;vid.loop=true;vid.playsInline=true;vid.autoplay=true;vid.play().catch(()=>{});
 document.getElementById('snd').onclick=e=>{vid.muted=!vid.muted;e.target.textContent=vid.muted?'소리 켜기':'소리 끄기';vid.play()};
-const SR=[141.5,222,463.2,424.1];
+const SR=[141.5,222,444.7,424.1];   /* 2026-12-07 사용자: 영상 오른쪽 5.5% 가 기기 테두리 밑에 가려짐 → 폭 463.2 → 444.7(오른쪽 끝을 액정 창에 맞춤, 영상은 가로로 4% 눌림). 되돌리려면 463.2 로 + oni2.css 끝의 #lcdBox 줄 삭제 + oni2_ui.js 의 586.2 → 604.7 (백업 _bak_oni2/lcd_1207/) */
 /* 액정 층(2026-12-06, 999 처럼 층 나누기): Oni2 안에선 액정 영상을 기기 그림(cv) 아래 따로 둔 작은 캔버스에 그림. 기기 그림의 액정 구멍은 투명이라 그대로 비침 →
    휴대폰 사이 프레임엔 이 작은 캔버스만 다시 그리면 됨(예전: 기기 부분을 떠 두었다 덮는 방식이라 반투명 가장자리·번진 빛이 깜박였음) */
 let LCV=null,LCG=null;if(SIMM){const wr=document.createElement('div');wr.style.cssText='position:relative;flex:none;line-height:0';cv.parentNode.insertBefore(wr,cv);wr.appendChild(cv);cv.style.position='relative';cv.style.zIndex='1';cv.style.display='block';
