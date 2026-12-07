@@ -26,7 +26,7 @@
   const AL = t => t === 'bs' ? 'bk' : t, pick = a => a[Math.floor(Math.random() * a.length)];
   const bbM = m => /^bb/i.test(m.b || '') || /^(hakugei )?bb( |$)/.test(m.n || ''), isB = m => !!m.b || m.n === 'b';
   /* battleSP 의 win 영상은 마지막 버튼(goldbutton·button3·onibutton·b3 …)에서만 — 중간 버튼(battleSP button, 이름 없는 b)에서는 안 나옴 (사용자 2026-12-05) */
-  const earlyWin = (g, h) => /^(elsa|ulgarm|petelgeus) win\d*$/.test(h.n.trim()) && !g.aGold && (g.n.trim() === 'battleSP button' || (g.btn && (!g.n.trim() || g.n.trim() === 'b') && !g.S.includes('b3')));
+  const earlyWin = (g, h) => /^(elsa|ulgarm|petelgeus) win\d*$/.test(h.n.trim()) && !g.aGold && (g.btn && (!g.n.trim() || g.n.trim() === 'b') && !g.S.includes('b3'));      /* 2026-12-07: 'battleSP button'(보라색 마지막 버튼, 표시 메모 'lose or 각 상대의 win 으로 직행')을 중간 버튼으로 막아 둔 탓에 당첨이 거의 onibutton 으로만 갔음(battleSP 당첨의 68~80%) → 마지막 버튼이므로 win 허용 */
   const W777 = /^(zenkaiten autowin|hakugei win)( |$)/;      /* tobira win 은 change 777 로 나눔(사용자 2026-12-05) → 3000 확정 아님 */
   const ONE = ['mid', 'judge intro', 'door', 're:zero bonus', 'onidrop', 'hakugei lose', 'elsa win'];      // 대표 하나만 쓰는 이름
   // 원본 영상(liveNN)이 아니라 따로 만든 파일로 재생하는 분기
@@ -106,6 +106,9 @@
       while (ch) { ch = false; for (const g of A) if (!S.has(g) && G.NX[R].get(g).some(h => S.has(h))) { S.add(g); ch = true } }
       G.OK[R] = S;
     }
+    /* 배틀 주인(2026-12-07 사용자: battleSP elsa 의 b3 가 petelgeus·ulgarm 영상으로, 다른 캐릭터의 b3 가 elsa 의 red button 으로 넘어감): 이름에 캐릭터가 없는 버튼(b·red button)은
+       같은 영상에서 바로 앞에 붙은 분기의 캐릭터를 물려받음(own) → narrow 가 다른 캐릭터 길에서 뺌. 공용 마지막 버튼(battleSP button·battleSP onibutton)은 그대로 공용 */
+    { const by = {}; for (const g of GR) (by[g.id] = by[g.id] || []).push(g); for (const id in by) { const L = by[id].filter(g => !g.ins && !g.virt).sort((x, y) => x.a - y.a); let pv = null; for (const g of L) { g.own = opp(g.n) || (pv && pv.own && Math.abs(pv.b - g.a) < .05 && (g.btn || /button/.test(g.n)) ? pv.own : undefined); pv = g; } } }
     G.X1 = GR.filter(g => g.S.includes('x1') && !g.ins);
     G.INS = new Map(); for (const g of GR) if (g.ins) { const abs = g.ins.t + (+g.ins.at || 0), h = GR.find(x => !x.ins && !x.file0 && x.id === g.ins.id && x.t1 != null && abs >= x.t - .05 && abs < x.t1 - .01); if (h) { g.insAt = abs - h.t; g.insBack = g.ins.back > g.ins.at ? g.ins.t + g.ins.back - h.t : null; if (!G.INS.has(h)) G.INS.set(h, []); G.INS.get(h).push(g) } }
     // 끼어들기를 거쳐야만 그 결과로 끝나는 길(예: last chance 실패 영상 도중 oni revival → RUSH)도 갈 수 있게 넓힌 집합
@@ -175,7 +178,7 @@
     if (g.brg && C.st !== 3) nx = nx.filter(h => !isMid(h));      // 다리 뒤 mid 는 x3 단계에서만
     if (C.st >= 4) nx = nx.filter(h => !h.brg);      // 리치·SP 발전을 지난 뒤엔 중간다리로 앞 단계(x3·mid·약리치)로 되돌아가지 않음
     if (Object.values(g.EF || {}).includes('*')) { const cf = C.z ? 'zone' : C.zr ? 'zero' : ''; nx = nx.filter(h => { const ks = Object.keys(h.SF || {}).filter(k => g.EF[k] === '*'); return !ks.length || ks.some(k => hFams(h, k).includes(cf)) }) }      // 다리·공용 mid 뒤는 지금 길의 계열 코드로
-    const oppOf = h => opp(h.n) || opp(h.S.join(' ')), op = list.map(oppOf).find(Boolean); if (op) nx = nx.filter(h => !oppOf(h) || oppOf(h) === op);      // 시작 칸(ulgarmresult 등)에 적힌 상대도 봄
+    const oppOf = h => opp(h.n) || opp(h.S.join(' ')) || (/^battleSP (button|onibutton)$/.test(h.n) ? undefined : h.own), op = list.map(oppOf).find(Boolean); if (op) nx = nx.filter(h => !oppOf(h) || oppOf(h) === op);      // 시작 칸(ulgarmresult 등)에 적힌 상대도 봄
     if (g.n === 'door') { const f = nx.filter(h => h.n === 'tobira fail'); if (f.length) nx = f }      // door 꽝은 전용 영상으로
     if (nx.some(h => / (fail|lose)$/.test(h.n))) nx = nx.filter(h => h.n !== 'lose');      // 전용 실패 영상(music fail, hakugei lose 등)이 있으면 공용 lose 는 쓰지 않음
     if (nx.some(h => h.n === 'hakugei win1')) nx = nx.filter(h => h.n !== 'hakugei win' && !(/autowin|vilhelm strong/.test(g.n) && h.n !== 'hakugei win1'));      // hakugei 당첨은 win1 으로

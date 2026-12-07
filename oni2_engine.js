@@ -167,12 +167,12 @@ const ENG = (function () {
   function prePrep() { const P = PRE; if (!P || P.rot !== S.rot || P.done) return; const c0 = P.rt && P.rt.list && P.rt.list[0]; if (!c0) return; const p = play_; if (!p || p.clip.src !== F.normal) return; P.done = 1; const rem = (P.at - performance.now()) / 1000 - .05; if (rem > .15) cutLoop(rem); prep(c0); }
   /* 건너뛰기(SKIP · 5초)를 찾아가기 대신 '끊고 이어 붙이기'로 (2026-12-06): 지금 조각을 0.25초 뒤에서 끊고 같은 영상의 to 부분을 그 자리에 붙여 흘러가게 함
      → 아이폰에서 찾아가기(≈0.5초 멈춤)가 없음. 안 되는 경우(MSE 아님 · 끝이 너무 가까움)는 예전처럼 찾아감 */
-  async function jumpFlow(p, to) {
+  async function jumpFlow(p, to, sk) {
     if (!MX.on || !MX.cut || p.toff == null || p.v !== MX.v || MX.v.paused) return tset(p, to);
     if (p.jmp) return; const my = tok, q0 = (MX.state() || {}).q; if (!MX.cut(MX.time() + .4)) return tset(p, to); p.jmp = 1;      /* 연타: 첫 건너뛰기가 붙는 동안은 무시 */
     const ok = await MX.queue(p.clip.file, to); if (my !== tok || play_ !== p) return;
     if (!ok) return tset(p, to);
-    await playMSE(Object.assign({}, p.clip, { a: to, _bt: p.bt, _c0: p.c0 }), p.cb, p.label, my);      /* _bt·_c0: 계수 구슬을 어디까지 셌는지 넘김(건너뛴 뒤 새 재생이 처음부터 다시 세어 구슬이 잠깐 두 배로 보였음, 2026-12-07) */ if (play_ && my === tok) play_.jto = to;      /* 건너뛴 목표 — 이어 붙는 동안 재생 시각이 목표보다 0.4초 앞이라 SKIP 연타가 같은 자리로 또 건너뛰던 문제 */
+    await playMSE(Object.assign({}, p.clip, { a: to, _bt: p.bt, _c0: p.c0, _sk: sk || p.clip._sk }), p.cb, p.label, my);      /* _bt·_c0: 계수 구슬을 어디까지 셌는지 넘김(건너뛴 뒤 새 재생이 처음부터 다시 세어 구슬이 잠깐 두 배로 보였음, 2026-12-07) */ if (play_ && my === tok) play_.jto = to;      /* 건너뛴 목표 — 이어 붙는 동안 재생 시각이 목표보다 0.4초 앞이라 SKIP 연타가 같은 자리로 또 건너뛰던 문제 */
     if (q0 && q0.fs != null && my === tok && play_ && play_.v === MX.v) MX.queue(q0.n, q0.fs);      /* 끊으면서 지워진 다음 연출 예약을 새 조각 끝에 다시 */
   }
   let IDLECUT = 0;
@@ -508,7 +508,7 @@ const ENG = (function () {
     if (S.state === 'normal' && window.OSRC) { if (S.busy || !canSpin()) return; S.busy = true; return OSRC.skip().then(k => { if (k == null || !window.OSRC) { S.busy = false; return; } S.rot += k + 1; spent(k + 1); const h = OSRC.normal(); S.svHit = h && h !== 'lose' ? h : null; gpush(); hud(); if (S.svHit) { S.flowWin = 1; win(); } else S.busy = false; }); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */      /* 서버 지갑: 다음 당첨까지를 서버가 한 번에 확정 */
     if (S.state === 'normal') { if (S.busy || !canSpin()) return; let k = Math.max(1, Math.ceil(Math.log(1 - RND()) / Math.log(1 - Math.min(.9, P_NORMAL * S.mult)))); if (HOOK.skipCap) { const c = HOOK.skipCap(k); if (c < k) { S.rot += c; spent(c); gpush(); hud(); return; } } S.busy = true; S.rot += k; spent(k); gpush(); hud(); S.flowWin = 1; return win(); }      /* SKIP 뒤 큰 진동 없앰(사용자 2026-12-06) */
     if (S.state === 'rush' && S.rushSkip) return S.rushSkip();
-    if (!p || p.clip.loop || p.jmp) return; ballFlush(p); let to = (p.be != null ? p.be : p.clip.b) - 2; if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; }      /* 키프레임에 맞춰 건너뜀(휴대폰에서 바로 그려짐, 2026-12-06) */ if (tf(p) < to && !(p.jto != null && p.jto >= to - .05)) jumpFlow(p, to);
+    if (!p || p.clip.loop || p.jmp || p.clip._sk) return;      /* 이미 SKIP 으로 끝부분에 와 있으면 또 건너뛰지 않음(2026-12-07 사용자: 연타하면 건너뛴 자리 영상이 한 번 더 재생 — 새 재생의 끝 시각이 조금 달라 목표가 0.35초 뒤로 다시 잡혔음) */ ballFlush(p); let to = (p.be != null ? p.be : p.clip.b) - 2; if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; }      /* 키프레임에 맞춰 건너뜀(휴대폰에서 바로 그려짐, 2026-12-06) */ if (tf(p) < to && !(p.jto != null && p.jto >= to - .05)) jumpFlow(p, to, 1);
   }
   function seek5() { const p = play_; if (!p || p.clip.loop || p.jmp) return; let to = Math.min((p.be != null ? p.be : p.clip.b) - .3, Math.max(tf(p), p.jto || 0) + 5); if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; } if (to > tf(p) + .3) jumpFlow(p, to); }
   /* SKIP 버튼 · Space (999 와 같음): 모드 고르기 → 결정 / 버튼 구간 → PUSH / 그 밖 → 건너뛰기 */
