@@ -200,6 +200,7 @@ const RANK = (function () {
   const nm = r => { const b = el('b', (RT === 'cash' || RT === 'spins') && !r.l ? 'gd' : '', r.n); if (r.l) { const d = el('span', 'lv'); d.title = '진행 중'; b.prepend(d); } return b; };
   function paintRank() {
     const L = q('rRankL'), P = q('rPod'), M = q('rMe'); L.textContent = ''; P.textContent = ''; M.textContent = ''; q('rRankT').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === RT));
+    { const e = q('rkBust'), n = RD && RD.bust; if (e) { e.hidden = typeof n !== 'number'; if (!e.hidden) e.textContent = '파산 ' + n.toLocaleString() + '회'; } }      /* 이번 시즌 총 파산 횟수(서버 /rank 의 bust, 2026-12-07) */
     q('rRankGo').hidden = !!R.on; q('rRankQ').hidden = !R.on; if (R.on && !quitArm) qPaint(q('rRankQ'), 0);
     const mine = { cash: +(LS('oni2Best') || 0), ichi: +(LS('oni2BestIc') || 0), spins: +(LS('oni2BestSp') || 0) }[RT];
     if (!RD) { L.innerHTML = '<p>…</p>'; return; }

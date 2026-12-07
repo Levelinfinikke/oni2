@@ -318,3 +318,6 @@ body.novib #machine{translate:none!important}
 #rRankL li b,#rPod b{padding:6px 10px;margin:-6px -10px}
 /* 액정 영상 칸 폭 59.54% → 57.16%(2026-12-07 사용자: 오른쪽이 기기 테두리에 가려짐). led_preview 의 SR 폭 444.7 과 짝 — 되돌리려면 이 줄을 지우고 SR 을 463.2 로 */
 #lcdBox,#lcdUi{width:57.16%}
+/* 2026-12-07: 시즌 남은 시간 위에 이번 시즌 총 파산 횟수 */
+.rkL{justify-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+#rkBust{font:700 9.5px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#ff9d8f;white-space:nowrap;padding-left:2px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.6)}
