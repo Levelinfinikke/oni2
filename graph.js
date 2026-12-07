@@ -62,7 +62,7 @@
   const BRG = n => /^(b|bk|ws|ts) to (ts|ws)\b/.test(n);
   const TRANS = /^(mid|mid sdchar|mid logo drop)$/;      // zone 도 거쳐 가는 공용 SP 발전(zone x3 → mid → zone battleSP). 끝 bk 는 계열을 가리지 않고, 계열은 길의 흐름(ctxOf)이 정함
   const FAMS = ['', 'zone', 'zero', 'oni', 'bsp'];
-  const ENTRY = [[/^mid( sdchar)?$/, ['', 'zone']], [/^b to zerozone$/, ['']], [/^(b|bk) to zero$/, ['']], [/^special button$/, ['']], [/^(onidrop|reachoni|fourchoose oni|memorysnow red)$/, ['']], [/^battleSP (elsa|petelgeus|ulgarm)$/, ['']]];
+  const ENTRY = [[/^mid( sdchar)?$/, ['', 'zone']], [/^b to zerozone$/, ['']], [/^(b|bk) to zero$/, ['']], [/^special button$/, ['']], [/^tadano emilia$/, ['', 'zero']], [/^(onidrop|reachoni|fourchoose oni|memorysnow red)$/, ['']], [/^battleSP (elsa|petelgeus|ulgarm)$/, ['']]];
   const EXIT = { zero: g => (g.btn ? g.pst : stO(g.n)) === 3 };      // zero 는 x3(와 그 버튼)에 닿으면 계열에서 풀림 (사용자 2026-12-04: zero x3 까지만 zero 흐름, 그 뒤는 아무거나)
   const famTok = t => /^(zone|zero|oni|bsp)(ts|ws|bk|b)$/.exec(t);      // 칸에 직접 적은 계열 코드 → [_, 계열, 장면]
   const hFams = (h, e) => (h.SF && h.SF[e]) || ((ENTRY.find(x => x[0].test(h.n)) || [])[1]) || [h.F || ''];
@@ -89,6 +89,7 @@
         let e = null; for (let j = i + 1; j < M.length; j++) { if (skipM(M[j])) continue; if (M[j].t > m.t + .01) { e = M[j].t; break } } if (e == null) return;
         let pst = 0, pf = '', pn = '', orph = isB(m); if (isB(m)) for (let j = i - 1; j >= 0; j--) { const q = M[j]; if (q.k === 'unused' && !q.b) break; if (!isB(q) && q.n && q.n !== '?') { pst = stO(q.n); pf = famE(q.n); pn = q.n; orph = false; break } }
         const ss = scS(M, i, 1), se = scE(M, i), g = { id, t: m.t, a: m.t, b: e, n: m.n || '', btn: isB(m), pst, name: (m.n || '버튼') + '  ' + ss + '>' + se, pn, S: toks(ss), E: toks(se), r: m.r || '', only: m.only || '', k: m.k, pk: !!m.pk, ins: m.ins || null, t1: e };
+        if (/^tadano emilia$/.test(g.n.trim()) && !g.S.includes('b')) g.S.push('b');      /* tadano emilia: 버튼(b)에서도 발동(사용자 2026-12-08: 실기 체감 당첨의 10% 쯤, battleSP·oniSP·hakugei 만 빼고) */
         g.brg = BRG(g.n) || (orph && (!g.n || g.n === 'b') && g.S.every(t => GEN.has(t))); /* 시작 코드가 b3 처럼 정해진 외톨이 버튼은 다리가 아님 */ famSet(g, isB(m) ? pf : famN(g.n));
         { const fo = FILE_OF[g.n] || FILE_OF[id + '@' + m.t.toFixed(1)]; if (fo) Object.assign(g, fo, { b: Math.min(fo.b, e - m.t) }); }      /* 편집본은 0초 = 분기 시작이라, index 에서 분기 끝을 앞당겼으면(자름) 그만큼만 틂 (2026-12-05: re:zero bonus·oni turn success 가 고정 길이로 나오던 것) */
         { const ca = CUTA[id + '@' + m.t.toFixed(1)]; if (ca && !g.file) g.a += ca; }      /* 앞부분 자르기(사용자 메모) */
@@ -129,11 +130,13 @@
     if (isMid(h) && !(e === 'ws' && ((!g.btn && stO(g.n) === 3) || g.brg))) return false;      // 다리 뒤 mid 는 길의 단계가 x3 일 때만(narrow)      // mid·mid char 등은 x3 의 ws 뒤에만
     if ((g.n === 'mid logo drop' || isMid(g)) && e === 'bk' && !/^((zone |zerozone )?battleSP |onidrop$|zenkaiten|omake_premium)/.test(h.n)) return false;      // 로고낙하 뒤는 battleSP·onidrop·프리미엄만
     if (/^music (?!result|fail)/.test(h.n) && !(e === 'ws' && !g.btn && stO(g.n) === 1)) return false;      // music 은 약한 연출: x1 의 ws 뒤에만 시작
+    if (/^tadano emilia$/.test(h.n.trim()) && /hakugei|battleSP|oniSP|onibutton/.test(g.n + ' ' + (g.pn || ''))) return false;      /* tadano emilia 는 battleSP·oniSP·hakugei 에서 안 나옴(사용자 2026-12-08) */
     if (e === 'premium') return h.S.includes('premium') || /^(tadano emilia|onidrop$|b to zero$|b to zerozone$|zenkaiten|omake_premium)/.test(h.n);      // special button 등 → 프리미엄 연출 아무거나
     if (e === 'zero') return /^zero x2( |$)/.test(h.n) || h.S.includes('zero');
     if (e === 'b') {
       if (cg && h.S.includes('b')) return true; if (h.brg && h.S.includes('b')) return true; const sg = g.btn ? g.pst : stO(g.n); if (!sg) return false;      // 다리는 어느 버튼 뒤에서든
       if (!h.S.includes('b')) return sg === 3 && /^special button/.test(h.n);
+      if (!h.btn && /^tadano emilia$/.test(h.n.trim())) return true;      /* tadano emilia: x1·x2·x3 어느 버튼 뒤에서든 */
       if (!h.btn && /tadano emilia$/.test(h.n)) return sg === 3;      // zone tadano emilia: x3 버튼 뒤에만
       if (h.btn) return sg === 3 ? h.pst === 3 : h.pst >= sg; return sg < 3;
     }
@@ -152,7 +155,7 @@
     [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^zone tadano emilia/, 1.5, .8], [/^zone mid/, 1, .8],
     [/^battleSP onibutton/, .02, .95], [/^onibutton$/, .03, .95],      /* oniSP 의 onibutton 도 매우 희귀(사용자 2026-12-05) */ [/^battleSP .* red( logo)?$/, .04, .5], [/^hakugei redbutton/, .1, .5], [/^hakugei rem/, .1, .7], [/^hakugei vilhelm strong/, .05, 1], [/^hakugei vilhelm weak/, .2, .5], [/^hakugei lose/, .3, .03],
     [/^zenkaiten|autowin|^omake_premium|^x3 rainbow|^x3 intercept/, .01, 1], [/goldrem|^gold re/, .01, 1] /* 메모 '100%당첨' (2026-12-05 검수: .96 이라 꽝 길에도 나왔음) */,
-    [/special button/, .04, .81], [/^tadano emilia/, .12, .76], /* tadano emilia 출현 3배(사용자 2026-12-08) */ [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
+    [/special button/, .04, .81], [/^tadano emilia/, .85, .76], /* 당첨의 약 10%(사용자 2026-12-08 실기 체감) */ [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
     [/battleSP .*ulgarm/, .40, .25], [/battleSP .*petelgeus/, .15, .50], [/battleSP .*elsa/, .45, .22],
     [/^oniSP ulgarm/, .20, .89], [/^oniSP petelgeus/, .30, .80], [/^oniSP elsa/, .50, .70],
     [/^baby/, .03, .9], [/^onidrop|^oni turn|^reachoni|^fourchoose oni|^memorysnow red/, .05, .75],      /* 2026-12-07 사용자: oniSP 가 당첨의 45% 라 너무 잦음 → 출현 .20 → .05 (당첨 길의 oniSP 약 22%, 빠진 몫은 주로 battleSP 로. 신뢰도 .75 는 그대로) */
