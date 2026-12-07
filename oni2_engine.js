@@ -542,7 +542,7 @@ const ENG = (function () {
            メリハリ: 금색 연출은 당첨 길에만, 빨강 계열은 꽝 길에서 70% 덜 나옴(신뢰도 ↑)
      RUSH: 先バレ(당첨 3초 전 빨강 = 大当り 濃厚, 무지개 = 6000) · ボタン先バレ(PUSH 로 先バレ) · ボタン切り裂き(PUSH → 화면을 가르면 모든 연출 건너뛰고 6000)
            落ちブル(6000 濃厚) · 予告無し(가짜 선고지 없음, 선고지가 나오면 6000)  — 信頼度先バレ(보류 숫자)·違和感アップ은 보류 표시·違和感 영상이 없어 못 넣음 */
-  const CU0 = { nMode: 'normal', prem3: false, premium: false, merihari: false, ochiburu: false, r: { sakibare: false, btnSakibare: false, kirisaki: false, ochiburu: false, nashi: false, iwakan: false } };
+  const CU0 = { nMode: 'normal', prem3: false, premium: false, merihari: false, ochiburu: false, r: { sakibare: false, btnSakibare: false, ochiburu: false, nashi: false, iwakan: false } };
   const CU = Object.assign({}, CU0, LS('oni2Cust') || {}); CU.r = Object.assign({}, CU0.r, CU.r || {}); { const XG = ['sakibare', 'btnSakibare', 'iwakan', 'nashi'], on = XG.filter(k => CU.r[k]); if (on.length > 1) for (const k of on.slice(1)) CU.r[k] = false; }      /* 예전에 저장된 설정에 묶음 안 여러 개가 켜져 있으면 첫 번째만 */
   const cuSave = () => LS('oni2Cust', CU);
   const FX = {}; let CTX = null, SEQ = null;
@@ -630,13 +630,12 @@ const ENG = (function () {
     if (!rp.iw && left <= 6 && left > 2.5) { rp.iw = 1; if (RND() < (R2.nashi && !six ? 0 : R2.iwakan ? .5 : .1)) iwakan(IWR); }      /* RUSH 위화감(당첨 직전, 違和感アップ 커스텀) */
     if (!rp.ob && left <= 1.6 && left > .3) { rp.ob = 1; if (six && RND() < (R2.ochiburu ? .5 : .12)) drop(); }
   }
-  /* RUSH 중 PUSH: ボタン先バレ(첫 PUSH) · ボタン切り裂き(그다음, 또는 첫 PUSH) */
+  /* RUSH 중 PUSH: ボタン先バレ(첫 PUSH) */
   function cuRushPush() {
     const rp = S.rp, p = play_; if (!rp || !p || S.state !== 'rush') return false; if (FX.btn) return cuPush();
     const t = tf(p) + (p.clip.off || 0), left = rp.hitT != null ? rp.hitT - t : Infinity, six = S.rk === '6000', R2 = CU.r; rp.n = (rp.n || 0) + 1;
     if (R2.btnSakibare && rp.n === 1) { if (left < 12 && (!R2.nashi || six) && RND() < .55) sakibare(six && RND() < .4 ? 'rainbow' : 'red', true, six); return R2.btnSakibare; }
-    if (R2.kirisaki && !rp.ks && (rp.n === (R2.btnSakibare ? 2 : 1))) { rp.ks = 1; if (six && left < 20 && RND() < .6) { FX.slash = Date.now(); vib([30, 20, 200]); setTimeout(() => { if (S.rushSkip && S.rp === rp) { S.skipEn = true; S.rushSkip(); } }, 650); } return true; }
-    return R2.btnSakibare || R2.kirisaki;
+    return R2.btnSakibare;      /* ボタン切り裂き 삭제(사용자 2026-12-08: SKIP 과 겹침) */
   }
   /* 위화감(違和感): 지금 연출 위에 겹쳐 일어나는 '현상' — 사용자 표(押し合い時·ラウンド中) 중 기기 그림·소리로 만들 수 있는 것만. 영상·음성이 필요한 것은 없음 */
   const IWP = ['off', 'mono', 'vib'];      /* 押し合い時: ランプ消灯 · 画面モノクロ · ボタン振動 */
