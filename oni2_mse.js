@@ -96,7 +96,7 @@ window.ONI2MSE = (() => {
       if (!M.on || !cur || v.paused || v.seeking || document.hidden || window.__hold || now - raf > 150 || (slow && now - slow < 2000)) { lf = now; lmt = t; return; }
       const nearJ = t >= cur.join - .1 && t - cur.join < 2, lim = nearJ ? 300 : 700;      /* 이어 붙인 지점 바로 뒤(2초)에 자주 생김(신고 2건, 2026-12-06) → 0.3초 만에 깨움 */
       if (now - lf > lim && t - lmt > lim / 1200) { const b = bufAt(t), S = window.ONI2_STALL; if (S) { S.push({ ms: Math.round(now - lf), t: new Date().toTimeString().slice(3, 8), lab: String(cur.n).slice(0, 22), sk: '화면만' + (nearJ ? '·이음' : '') + (b == null ? '·빈틈' : ''), lg: 'ct ' + t.toFixed(2) + ' 화면 ' + lmt.toFixed(2) + ' rs' + v.readyState }); if (S.length > 12) S.shift(); }
-        dbg('화면만 멈춤 ' + cur.n + ' ' + t.toFixed(2) + ' (화면 ' + lmt.toFixed(2) + ')' + (nearJ ? ' 이음' : '') + (b == null ? ' 빈틈' : ''));
+        dbg('화면만 멈춤 ' + cur.n + ' ' + t.toFixed(2) + ' (화면 ' + lmt.toFixed(2) + ')' + (nearJ ? ' 이음' : '') + (b == null ? ' 빈틈' : '')); if (nearJ && M.cutSeen) M.cutSeen(cur.join);
         if (now - fixAt > 1200) { fixAt = now; let to = b != null ? t + .001 : null;
           if (to == null) { try { const B = sb.buffered; for (let i = 0; i < B.length; i++) if (B.start(i) > t && B.start(i) - t < 2.5) { to = B.start(i) + .001; break; } } catch (e) { } }      /* 빈틈 위: 바로 다음 받아 둔 곳으로 건너뜀(전엔 감시가 빈틈에선 손을 놓아 5초씩 멈춤) */
           if (to != null) { try { v.currentTime = to; } catch (e) { } } else { cur.app.clear(); if (q) q.app.clear(); pump(); } }
@@ -120,7 +120,12 @@ window.ONI2MSE = (() => {
   /* 키프레임 맞추기(2026-12-06 SKIP 멈칫): 파일 시각 t 바로 앞(또는 그 자리)의 키프레임 — 조각은 키프레임마다 시작. 위치표를 아직 못 받았으면 t 그대로 */
   const KF = {}; M.kf = (f, t) => { const n = cname(f), ix = KF[n]; if (!ix) { idx(n).then(v => { if (v) KF[n] = v; }); return t; } let k = null; for (const s of ix.seg) { if (s.t <= t + .001) k = s.t; else break; } return k == null ? t : k; };
   /* 끊고 이어 붙이기(2026-12-06 아이폰 전환 0.5초 멈춤): 지금 조각(반복 영상 등)을 버퍼 시각 at 에서 끝내고, 다음 예약 조각이 바로 거기에 붙게 함 → 건너뛰기(찾아감) 없이 흘러서 넘어감 */
-  M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08) return false; cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); return true; };
+  /* 끊은 자리 미리 깨우기(2026-12-07 신고 6: SKIP 할 때마다 끊어 붙인 자리에서 화면이 0.3~0.5초씩 멈춤 — 일부 기기만). 그런 멈춤이 두 번 보이면 그 기기에서는
+     끊은 자리에 닿는 순간 바로 그 자리로 다시 찾아가 디코더를 깨움(멈춘 뒤 0.3초 기다렸다 깨우던 것을 앞당김). 기기에 기억해 둠 */
+  let cutAt = -1, cutN = 0, cutFix = false; try { cutFix = localStorage.getItem('oni2CutFix') === '1'; } catch (e) { }
+  M.cutSeen = j => { if (cutFix || Math.abs(j - cutAt) > .06) return; if (++cutN >= 2) { cutFix = true; try { localStorage.setItem('oni2CutFix', '1'); } catch (e) { } dbg('끊은 자리 미리 깨우기 켬'); } };
+  const armCut = at => { const g = gen, t0 = performance.now(), k = setInterval(() => { if (g !== gen || cutAt !== at || !M.on || performance.now() - t0 > 2500) { clearInterval(k); return; } if (v.paused || v.seeking || v.currentTime < at - .02) return; if (bufAt(at + .05) == null) return; clearInterval(k); try { v.currentTime = at + .001; } catch (e) { } dbg('끊은 자리 깨움 @' + at.toFixed(2)); }, 15); };
+  M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08) return false; cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); cutAt = at; if (cutFix) armCut(at); return true; };
   M.time = () => v.currentTime;
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
   M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join, fs: q.fs }, t: v.currentTime, miss: M.miss.length });
