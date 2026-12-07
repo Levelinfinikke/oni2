@@ -139,9 +139,10 @@ const RANK = (function () {
   q('rStart').onclick = () => { q('rStart').blur(); const go = () => start(); if (!q('rNick').readOnly || !myNick()) saveNick(go); else go(); };
   function start() {
     if (!UI.started) { toast('먼저 액정을 눌러 시작해 주세요'); return; }
-    if (ENG.busy) { toast('연출이 끝난 뒤에 시작해요'); return; }
+    const mid = !!ENG.busy;      /* 연출 도중에도 바로 시작(사용자 2026-12-07, 999 와 같음): 그 연출은 버리고 페이지를 새로 열어 통상 화면에서 새 판 */
     ENG.resetStats();      /* 일반 상태에서 챌린지에 들어가면 RECORD 를 새로 시작(사용자 2026-12-06) */
     R = { on: true, ch: true, sv: 1, fund0: FUND0, rate: RATE, day: 1, dayS: 0, dayN0: 0, inb: 0, out: 0, sp: 0, ssp: 0, peak: 0, ichi: 0, g: [[0, 0]], days: [], lastOut: ENG.T.out, sn: snNow(), t0: Date.now() };
+    if (mid) { R.note = 1; saveR(); try { ENG.save(); } catch (e) { } q('rSet').hidden = true; location.reload(); return; }      /* 다시 열리면 아래 '이어서' 가 계기판·잠금을 맞추고, 첫 회전 때 서버에 판을 엶(svSync → startRun) */
     saveR(); lock(); ENG.setChBalls(FUND0 / YEN); q('rSet').hidden = true; dayShow(1); SV.q = null; SV.got = 0; SV.seq = 0; startRun().then(() => svSync());      /* 기기 카운터: 100,000엔 = 25,000구슬 */
   }
   const myBest = () => Math.max(+(LS('oni2Best') || 0), (RD && RD.me && RD.me.cash) || 0), canCash = () => R.on && funds() - R.fund0 > myBest();
@@ -246,7 +247,7 @@ const RANK = (function () {
 
   /* 페이지를 다시 열었을 때 진행 중인 판이면 이어서 */
   if (R.on) { R.lastOut = ENG.T.out; saveR(); if (!ENG.chOn) ENG.setChBalls(Math.round(funds() / YEN)); } else if (ENG.chOn) ENG.setChBalls(null);
-  lock(); setInterval(paintBtn, 1000);
+  lock(); setInterval(paintBtn, 1000); if (R.on && R.note) { const n = R.note; R.note = 0; saveR(); setTimeout(() => { try { dayShow(n); } catch (e) { } if (svOn() && !R.rid) startRun(); }, 600); }      /* 연출 도중 시작으로 새로 연 직후: DAY 1 을 보여 주고 서버에 판을 엶 */
   /* ── 랭킹 알림(999 와 같음): 서버(1분마다)가 R2 버킷 oni2 의 rank_ev.json 에 적어 둔 소식을 1분마다 읽어 화면 위에 잠깐 띄움.
      3위 안 진입·상승, 10위 안 진입(목록이 30명 넘은 뒤). 누르면 그 랭킹 탭. 기록 초기화 옆 버튼으로 켜고 끔 ── */
   { const ON = () => LS('oni2Note') !== 0;
