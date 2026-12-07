@@ -81,7 +81,9 @@ const ENG = (function () {
     { const M = ((DS.live02 || {}).marks || []).concat(...Object.values(DS).map(d => d.marks || [])), m = M.find(x => !x.del && (x.n || '').trim() === 'change 777'); if (m) { const id = Object.keys(DS).find(k => (DS[k].marks || []).includes(m)), nx = DS[id].marks.filter(x => !x.del && x.t > m.t + .01).sort((a, b) => a.t - b.t)[0]; C777 = { id, a: m.t, b: nx ? nx.t : m.t + 3.2, t: m.t, n: 'change 777', name: 'change 777' }; } }
     /* 보정값(2026-12-07): 꽝 길 계수(RZG.calib, PC 약 2초)와 저절로 3000 비율을 판 번호별로 저장해 두고 다음부터는 그대로 씀. 3000 비율은 길 6,000개를 조금씩 나눠 잼(전엔 300개라 열 때마다 9.3~10.9% 로 흔들림) */
     { const KEY = 'oni2Cal2', bd = window.BUILD || '', dev = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), c0 = dev ? null : LS(KEY), nat3 = r => r && (r.end === 'count3000' || r.end === 'hakugeicount3000');
-      if (c0 && bd && c0.b === bd && c0.p3 > 0 && c0.p3 < 1 && c0.f && RZG.calibSet && RZG.calibSet(c0)) P3NAT = c0.p3;
+      const pc = window.ONI2_CAL;      /* 빌드 때 미리 잰 값(data/calib.js) — 있으면 접속 때 계산 안 함(2026-12-08 렉 신고: 판마다 첫 접속 1.5초 멈춤) */
+      if (pc && pc.f && pc.p3 > 0 && pc.p3 < 1 && RZG.calibSet && RZG.calibSet(pc)) P3NAT = pc.p3;
+      else if (c0 && bd && c0.b === bd && c0.p3 > 0 && c0.p3 < 1 && c0.f && RZG.calibSet && RZG.calibSet(c0)) P3NAT = c0.p3;
       else setTimeout(() => { let C = null; try { C = RZG.calibInfo ? RZG.calibInfo() : null; } catch (e) { } let k = 0, n = 0; const step = () => { try { for (let i = 0; i < 200; i++) { const r = RZG.route('win'); if (!r) continue; n++; if (nat3(r)) k++; } } catch (e) { return; } if (n >= 1000 && k) P3NAT = k / n; if (n < 6000) return void setTimeout(step, 80); if (k && C && C.f && !dev) LS(KEY, { b: bd, p3: k / n, f: C.f, amax: C.amax }); }; setTimeout(step, 2500); }, 300); }
     /* 고정 클립 중 클립이 없는 것은 미리 알려 둠 */
     const chkF = (c, k) => { if (!ONI2C.map(c, EXP)) missing(clipName(c), k, '고정 클립'); };

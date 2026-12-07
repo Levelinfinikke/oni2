@@ -89,11 +89,11 @@ window.ONI2MSE = (() => {
   /* 화면만 멈춤 감시(2026-12-06 사용자: '소리는 나는데 영상이 3~5초 멈췄다 이어짐'): 재생 시각은 흐르는데 화면 프레임이 0.7초 넘게 안 나오면
      → 그 자리로 살짝 다시 찾아가 디코더를 깨움(2.5초에 한 번까지) · 멈춤 기록(ONI2_STALL, 신고에 같이 감)에 '화면만' 으로 남김.
      페이지가 느리게 돌 때(숨은 창 · 백그라운드)는 화면 갱신 자체가 느리므로 판단하지 않음 */
-  if (v.requestVideoFrameCallback) { let lf = performance.now(), lmt = 0, raf = performance.now(), fixAt = 0, rn = 0, rn0 = 0, rt0 = performance.now(), slow = 0;
+  if (v.requestVideoFrameCallback) { let lf = performance.now(), lmt = 0, raf = performance.now(), tk = performance.now(), fixAt = 0, rn = 0, rn0 = 0, rt0 = performance.now(), slow = 0;
     const fcb = (now, md) => { lf = performance.now(); lmt = md && md.mediaTime != null ? md.mediaTime : v.currentTime; v.requestVideoFrameCallback(fcb); }; v.requestVideoFrameCallback(fcb);
     const rl = () => { raf = performance.now(); rn++; requestAnimationFrame(rl); }; requestAnimationFrame(rl);
-    setInterval(() => { const now = performance.now(), t = v.currentTime; if (now - rt0 >= 900) { slow = (rn - rn0) / (now - rt0) * 1000 < 20 ? now : slow; rn0 = rn; rt0 = now; }      /* 화면 갱신이 초당 20번 아래(가려진 창·절전)면 영상 프레임 알림도 안 와서 멀쩡한 재생을 멈춤으로 잘못 보고 계속 다시 찾아가 오히려 끊겼음 → 그동안과 그 뒤 2초는 판단 안 함(2026-12-07) */
-      if (!M.on || !cur || v.paused || v.seeking || document.hidden || window.__hold || now - raf > 150 || (slow && now - slow < 2000)) { lf = now; lmt = t; return; }
+    setInterval(() => { const now = performance.now(), t = v.currentTime, tk0 = tk; tk = now; if (now - rt0 >= 900) { slow = (rn - rn0) / (now - rt0) * 1000 < 20 ? now : slow; rn0 = rn; rt0 = now; }      /* 화면 갱신이 초당 20번 아래(가려진 창·절전)면 영상 프레임 알림도 안 와서 멀쩡한 재생을 멈춤으로 잘못 보고 계속 다시 찾아가 오히려 끊겼음 → 그동안과 그 뒤 2초는 판단 안 함(2026-12-07) */
+      if (!M.on || !cur || v.paused || v.seeking || document.hidden || window.__hold || now - raf > 150 || now - tk0 > 300 /* 이 감시 자체가 0.3초 넘게 못 돈 것 = 페이지(메인 스레드)가 바빴던 것 — 영상은 따로 흘렀으니 멈춤이 아님. 전엔 이걸 멈춤으로 보고 다시 찾아가 진짜 끊김을 만들었음(2026-12-08 신고 8) */ || (slow && now - slow < 2000)) { lf = now; lmt = t; return; }
       const nearJ = t >= cur.join - .1 && t - cur.join < 2, lim = nearJ ? 300 : 700;      /* 이어 붙인 지점 바로 뒤(2초)에 자주 생김(신고 2건, 2026-12-06) → 0.3초 만에 깨움 */
       if (now - lf > lim && t - lmt > lim / 1200) { const b = bufAt(t), S = window.ONI2_STALL; if (S) { S.push({ ms: Math.round(now - lf), t: new Date().toTimeString().slice(3, 8), lab: String(cur.n).slice(0, 22), sk: '화면만' + (nearJ ? '·이음' : '') + (b == null ? '·빈틈' : ''), lg: 'ct ' + t.toFixed(2) + ' 화면 ' + lmt.toFixed(2) + ' rs' + v.readyState }); if (S.length > 12) S.shift(); }
         dbg('화면만 멈춤 ' + cur.n + ' ' + t.toFixed(2) + ' (화면 ' + lmt.toFixed(2) + ')' + (nearJ ? ' 이음' : '') + (b == null ? ' 빈틈' : '')); if (nearJ && M.cutSeen) M.cutSeen(cur.join);
