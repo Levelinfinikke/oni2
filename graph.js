@@ -152,7 +152,7 @@
     [/special button/, .04, .81], [/^tadano emilia/, .04, .76], [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
     [/battleSP .*ulgarm/, .40, .25], [/battleSP .*petelgeus/, .15, .50], [/battleSP .*elsa/, .45, .22],
     [/^oniSP ulgarm/, .20, .89], [/^oniSP petelgeus/, .30, .80], [/^oniSP elsa/, .50, .70],
-    [/^baby/, .03, .9], [/^onidrop|^oni turn|^reachoni|^fourchoose oni|^memorysnow red/, .20, .75],
+    [/^baby/, .03, .9], [/^onidrop|^oni turn|^reachoni|^fourchoose oni|^memorysnow red/, .05, .75],      /* 2026-12-07 사용자: oniSP 가 당첨의 45% 라 너무 잦음 → 출현 .20 → .05 (당첨 길의 oniSP 약 22%, 빠진 몫은 주로 battleSP 로. 신뢰도 .75 는 그대로) */
     [/^storySP|^fourchoose story|^b to story/, .12, .65], [/^fourchoose sp/, .5, .27],
     [/^(zone|zerozone)( |$)/, .04, .8], [/freeze/, .2, .51], [/^zero( |$)/, .25, .5],
     [/^despair subaru/, .06, .69], [/^despair/, .1, .5], [/^3210/, .1, .6],
