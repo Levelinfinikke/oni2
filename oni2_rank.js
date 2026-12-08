@@ -31,7 +31,24 @@ const RANK = (function () {
     const p = Math.round(funds() - R.fund0); if (p > (R.peak || 0)) R.peak = p; gpt(); saveR(); paintBtn();
     if (COMP && !R.compT) { R.compT = 1; toast('컴플리트! 오늘은 여기까지'); }
   }
-  function seqEnd() { seqBase = null; if (!R.on) return; if (COMP) { COMP = false; R.compT = 0; newDay(true); } checkBust(); }
+  function seqEnd() { seqBase = null; if (!R.on) return; if (COMP) { compOn(); return; } checkBust(); }
+  /* ── 컴플리트(999 와 같음, 사용자 2026-12-09): 하루 순증이 99,999 구슬을 넘으면 그 연출이 끝난 뒤 컴플리트 화면(999 와 같은 그림 icons/complete.jpg · 소리 icons/complete.m4a 반복)
+        → 기기 버튼(PUSH)을 누르면(1.5초 뒤부터) 다음 날로 넘기고 새로 불러옴. 화면 중에 새로고침해도 다시 뜸(R.compPend) ── */
+  let CV = null;
+  function compOn() {
+    if (CV) return; COMP = false; R.compT = 0; R.compPend = 1; saveR(); S.auto = false; document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) { } });
+    const box = q('lcdUi'), im = document.createElement('img'); im.id = 'compImg'; im.alt = ''; im.src = 'icons/complete.jpg'; box.appendChild(im);
+    const h = document.createElement('div'); h.id = 'compHint'; h.textContent = '기기 버튼을 누르면 종료'; box.appendChild(h);
+    const a = new Audio('icons/complete.m4a'); a.loop = true; a.volume = window.ONI2VOL != null ? window.ONI2VOL : 1; a.muted = !!LS('oni2Mute'); a.play().catch(() => { });
+    CV = { at: performance.now(), a };
+  }
+  function compEnd() {
+    if (!CV || performance.now() - CV.at < 1500) return; try { CV.a.pause(); } catch (e) { }
+    const at = R.sp, n = net(); R.comp = (R.comp || 0) + 1; R.prev = Math.round((n - R.dayN0) * YEN); R.days = R.days || []; R.days.push([at, R.prev]); R.day++; R.dayS = at; R.dayN0 = n;
+    R.compPend = 0; R.note = R.day; saveR(); try { ENG.save(); } catch (e) { } location.reload();
+  }
+  ENG.HOOK.comp = press => { if (!CV) return false; if (press) compEnd(); return true; };      /* 컴플리트 화면: 기기 버튼 = 종료, 그 밖의 조작은 막음 */
+  ENG.HOOK.mute = (f => m => { if (CV) CV.a.muted = !!m; if (f) f(m); })(ENG.HOOK.mute);
   function gpt() { const g = R.g || (R.g = [[0, 0]]), p = Math.round(funds() - R.fund0), l = g[g.length - 1]; if (l[0] === R.sp) l[1] = p; else g.push([R.sp, p]); if (g.length > 2000) R.g = g.filter((_, i) => i % 2 === 0 || i === g.length - 1); }
   function newDay(comp, sv) {
     const at = comp ? R.sp : R.dayS + DAYN, n = net() + (sv ? (R.sp - at) * 250 / RATE : 0);      /* sv: 한 번에 여러 회전을 뺀 경우(SKIP 등) 하루가 바뀐 그 회차의 수지로 계산(서버와 같게) */
@@ -43,7 +60,7 @@ const RANK = (function () {
     e.lastChild.innerHTML = (n > 1 && R.prev != null ? '<u>DAY ' + (n - 1) + ' 수지</u>' + pm(R.prev) + '<br>' : '') + '<u>현재 자금</u>' + yen(funds()) + ' (' + pm(funds() - R.fund0) + ')';
     DAYB = true; e.classList.add('on'); clearTimeout(dayShow.t); dayShow.t = setTimeout(() => { e.classList.remove('on'); setTimeout(() => { DAYB = false; if (R.on && S.auto && S.state === 'normal' && !S.busy) ENG.spin(); }, 700); }, 2800);
   }
-  const canSpin = () => { if (!R.on) return true; if (DAYB) return false; if (R.sv && !BLOCK) { if (svLeft() <= 0) { if (SV.q && SV.q.bust && (R.sp || 0) >= SV.q.end) { checkBust(true); return false; } svWait(); return false; } } if (funds() < spinYen()) { checkBust(); return false; } return true; };
+  const canSpin = () => { if (!R.on) return true; if (DAYB || CV) return false; if (R.sv && !BLOCK) { if (svLeft() <= 0) { if (SV.q && SV.q.bust && (R.sp || 0) >= SV.q.end) { checkBust(true); return false; } svWait(); return false; } } if (funds() < spinYen()) { checkBust(); return false; } return true; };
   const checkBust = sv => { if (R.on && (sv || funds() < spinYen()) && S.state === 'normal' && !S.busy) finish('lose'); };
   ENG.HOOK.canSpin = canSpin;
   ENG.HOOK.skipCap = k => { if (!R.on || R.sv) return k; const n = Math.floor(funds() / spinYen()); return Math.max(0, Math.min(k, n)); };
@@ -250,7 +267,7 @@ const RANK = (function () {
 
   /* 페이지를 다시 열었을 때 진행 중인 판이면 이어서 */
   if (R.on) { R.lastOut = ENG.T.out; saveR(); if (!ENG.chOn) ENG.setChBalls(Math.round(funds() / YEN)); } else if (ENG.chOn) ENG.setChBalls(null);
-  lock(); setInterval(paintBtn, 1000); if (R.on && R.note) { const n = R.note; R.note = 0; saveR(); setTimeout(() => { try { dayShow(n); } catch (e) { } if (svOn() && !R.rid) startRun(); }, 600); }      /* 연출 도중 시작으로 새로 연 직후: DAY 1 을 보여 주고 서버에 판을 엶 */
+  lock(); setInterval(paintBtn, 1000); if (R.on && R.compPend) setTimeout(() => { try { compOn(); } catch (e) { } }, 800);      /* 컴플리트 화면에서 새로고침: 다시 띄움 */ if (R.on && R.note) { const n = R.note; R.note = 0; saveR(); setTimeout(() => { try { dayShow(n); } catch (e) { } if (svOn() && !R.rid) startRun(); }, 600); }      /* 연출 도중 시작으로 새로 연 직후: DAY 1 을 보여 주고 서버에 판을 엶 */
   /* ── 랭킹 알림(999 와 같음): 서버(1분마다)가 R2 버킷 oni2 의 rank_ev.json 에 적어 둔 소식을 1분마다 읽어 화면 위에 잠깐 띄움.
      3위 안 진입·상승, 10위 안 진입(목록이 30명 넘은 뒤). 누르면 그 랭킹 탭. 기록 초기화 옆 버튼으로 켜고 끔 ── */
   { const ON = () => true;      /* 알림은 항상 켜짐 — 켜기/끄기 버튼 삭제(사용자 2026-12-08) */

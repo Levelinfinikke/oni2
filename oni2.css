@@ -340,3 +340,7 @@ body.novib #machine{translate:none!important}
 .rkTi .rkL{grid-column:1;grid-row:2;align-self:center}
 .rkTi .rkCdRow{grid-column:2;grid-row:2;margin-top:0!important;align-self:center}
 .rkTi #rkHof{grid-column:3;grid-row:2;align-self:center}
+
+/* 2026-12-09: 오니 챌린지 컴플리트 화면(999 와 같음) — 액정 위 그림 + 아래 안내 */
+#compImg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill;z-index:60}
+#compHint{position:absolute;left:0;right:0;bottom:3%;z-index:61;text-align:center;color:#cfc5c8;font:600 12px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
