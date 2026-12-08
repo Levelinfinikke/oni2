@@ -89,10 +89,10 @@
         let e = null; for (let j = i + 1; j < M.length; j++) { if (skipM(M[j])) continue; if (M[j].t > m.t + .01) { e = M[j].t; break } } if (e == null) return;
         let pst = 0, pf = '', pn = '', orph = isB(m); if (isB(m)) for (let j = i - 1; j >= 0; j--) { const q = M[j]; if (q.k === 'unused' && !q.b) break; if (!isB(q) && q.n && q.n !== '?') { pst = stO(q.n); pf = famE(q.n); pn = q.n; orph = false; break } }
         const ss = scS(M, i, 1), se = scE(M, i), g = { id, t: m.t, a: m.t, b: e, n: m.n || '', btn: isB(m), pst, name: (m.n || '버튼') + '  ' + ss + '>' + se, pn, S: toks(ss), E: toks(se), r: m.r || '', only: m.only || '', k: m.k, pk: !!m.pk, ins: m.ins || null, t1: e };
-        if (/^tadano emilia$/.test(g.n.trim()) && !g.S.includes('b')) g.S.push('b');      /* tadano emilia: 버튼(b)에서도 발동(사용자 2026-12-08: 실기 체감 당첨의 10% 쯤, battleSP·oniSP·hakugei 만 빼고) */
         g.brg = BRG(g.n) || (orph && (!g.n || g.n === 'b') && g.S.every(t => GEN.has(t))); /* 시작 코드가 b3 처럼 정해진 외톨이 버튼은 다리가 아님 */ famSet(g, isB(m) ? pf : famN(g.n));
         { const fo = FILE_OF[g.n] || FILE_OF[id + '@' + m.t.toFixed(1)]; if (fo) Object.assign(g, fo, { b: Math.min(fo.b, e - m.t) }); }      /* 편집본은 0초 = 분기 시작이라, index 에서 분기 끝을 앞당겼으면(자름) 그만큼만 틂 (2026-12-05: re:zero bonus·oni turn success 가 고정 길이로 나오던 것) */
-        { const ca = CUTA[id + '@' + m.t.toFixed(1)]; if (ca && !g.file) g.a += ca; }      /* 앞부분 자르기(사용자 메모) */
+        { const ca = CUTA[id + '@' + m.t.toFixed(1)]; if (ca && !g.file) g.a += ca; }
+        { const pu = d.push && d.push[m.t.toFixed(2)]; if (pu && pu.length && !g.file) g.push = pu; }      /* 영상 속 PUSH 버튼 구간 [[bs, be], …](분기 시작 기준 초, src/oni2_btn_scan.py → build_data 가 marks 에 넣음) */      /* 앞부분 자르기(사용자 메모) */
         if (W777.test(g.n.trim()) && !g.E.some(t => /3000/.test(t))) g.E = toks('bonus3000');      /* 끝 프레임 가운데 777 인 통상 당첨(tobira win·zenkaiten autowin)과 hakugei win 은 항상 3000 bonus + RUSH (사용자 2026-12-05) */
         GR.push(g);
       });
@@ -136,7 +136,6 @@
     if (e === 'b') {
       if (cg && h.S.includes('b')) return true; if (h.brg && h.S.includes('b')) return true; const sg = g.btn ? g.pst : stO(g.n); if (!sg) return false;      // 다리는 어느 버튼 뒤에서든
       if (!h.S.includes('b')) return sg === 3 && /^special button/.test(h.n);
-      if (!h.btn && /^tadano emilia$/.test(h.n.trim())) return true;      /* tadano emilia: x1·x2·x3 어느 버튼 뒤에서든 */
       if (!h.btn && /tadano emilia$/.test(h.n)) return sg === 3;      // zone tadano emilia: x3 버튼 뒤에만
       if (h.btn) return sg === 3 ? h.pst === 3 : h.pst >= sg; return sg < 3;
     }
@@ -208,16 +207,18 @@
   }
   // 랜덤 발동(시작 칸이 intercept 인 것, vilhelm): 조건에 맞는 영상 도중 아무 때나(또는 정해진 때) 끊고 넘어감. 한 길에 한 번.
   const plain = g => g.k === 'normal' && !g.btn && !g.ins && !resLike(g.n) && g.b - g.a > 4 && !/hakugei|judge|bonus|count|win|lose|fail|button|door|special|omake|zenkaiten/.test(g.n);
+  const pushT = g => { const L = (g.push || []).map(w => Math.min(g.t + w[1], g.b - .25)).filter(t => t > g.a + .6); return L.length ? L[Math.floor(Math.random() * L.length)] : 0 };      /* PUSH 를 누른 순간(be) 중 하나 */
   const anyT = g => g.a + 1 + Math.random() * (g.b - g.a - 2), early = g => g.a + 1 + Math.random() * Math.min(4, g.b - g.a - 2);
   const ICPT = [
     [/^special button$/, g => plain(g) && !/^(oniSP|battleSP|storySP|onidrop|onibutton|mid logo drop|모든 oniSP)/.test(g.n), anyT, .4],      /* リーチ後ボタン: SP 발전 전 영상에만 */ [/^omake_premium/, plain, anyT, .4],      /* 2026-12-07: 줄 주석 뒤에 들어가 꺼져 있던 규칙을 살림(사용자) */
     [/^baby$/, g => !g.btn && /^x1( |$)/.test(g.n), early, 1], [/^despair drop$/, g => !g.btn && /^x[12]( |$)/.test(g.n), anyT, .5], [/^zero logo drop red$/, g => !g.btn && /^zero x2( |$)/.test(g.n), early, 1],
     [/^hakugei vilhelm (weak|strong)$/, g => g.E.includes('hakugei3'), g => g.b - 1.06, 1],
+    [/^tadano emilia$/, g => !g.btn && !!pushT(g) && g.F !== 'bsp' && g.F !== 'oni' && g.F !== 'zone' && !/hakugei|battleSP|oniSP|onibutton|^(zone|zerozone) /.test(g.n), pushT, 1.2, 0, .85],      /* tadano emilia: 통상 연출 속 PUSH 버튼을 누른 순간(be)에 끼어듦 — battleSP·oniSP·hakugei·zone 제외(사용자 2026-12-08) */
     /* 헤소입상 예고 자동 끼어들기 삭제(사용자 2026-12-06): battleSP 중 OK 버튼을 눌렀을 때만 확률적으로(엔진 cuOk → heso()) */
   ];
   function intercept(g, v, R, ok, C) {
     const shut = g.F === 'zone' || (g.F === 'zero' && !EXIT.zero(g)) || C.z || C.zr;      // 닫힌 계열(zone 전체, zero x3 전) 안에서는 같은 계열 끼어들기만
-    for (const [re, host, at, k, ret] of ICPT) { if (!host(g)) continue; for (const x of G.GR) { if (!re.test(x.n) || x === g || (!ret && !ok.has(x)) || (shut && !(C.z ? x.F === 'zone' : x.F === 'zero'))) continue; if (Math.random() >= Math.min(.5, rw(x.n, R) * k)) continue; const t = at(g); if (t > v.a + .5 && t < g.b - .2) return { node: x, t, ret: !!ret } } }
+    for (const [re, host, at, k, ret, cap] of ICPT) { if (!host(g)) continue; for (const x of G.GR) { if (!re.test(x.n) || x === g || (!ret && !ok.has(x)) || (shut && !(C.z ? x.F === 'zone' : x.F === 'zero'))) continue; if (Math.random() >= Math.min(cap || .5, rw(x.n, R) * k)) continue;      /* cap: 한 영상에서 끼어들 확률 상한(기본 .5) */ const t = at(g); if (t > v.a + .5 && t < g.b - .2) return { node: x, t, ret: !!ret } } }
     return null;
   }
   function route1(R, from) {
