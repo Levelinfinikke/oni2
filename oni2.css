@@ -333,3 +333,10 @@ body.novib #machine{translate:none!important}
 .gvHost{position:relative}.gvHost>#gCv{display:block}
 #gvT.ongr{position:absolute;top:1px;right:3px;width:50px;height:16px;border-radius:8px;font-size:8px;z-index:2}
 #gvT.ongr span{line-height:16px}#gvT.ongr i{top:1px;left:1px;width:25px;height:14px;border-radius:7px;line-height:14px}#gvT.ongr.all i{transform:translateX(23px)}
+
+/* 2026-12-08 사용자: 제목은 한 줄에 홀로 크게, 파산·업장 / 남은 시간 / 명예의 전당은 그 아래 한 줄 */
+.rkTi{grid-template-columns:1fr auto 1fr!important;grid-template-rows:auto auto;row-gap:6px!important}
+.rkTi h3{grid-column:1/-1;grid-row:1;justify-self:center;font-size:22px!important;letter-spacing:.14em!important;text-shadow:0 0 14px rgba(255,190,90,.35),0 2px 4px rgba(0,0,0,.6)}
+.rkTi .rkL{grid-column:1;grid-row:2;align-self:center}
+.rkTi .rkCdRow{grid-column:2;grid-row:2;margin-top:0!important;align-self:center}
+.rkTi #rkHof{grid-column:3;grid-row:2;align-self:center}
