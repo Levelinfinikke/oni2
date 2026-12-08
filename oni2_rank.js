@@ -201,7 +201,7 @@ const RANK = (function () {
   function paintRank() {
     const L = q('rRankL'), P = q('rPod'), M = q('rMe'); L.textContent = ''; P.textContent = ''; M.textContent = ''; q('rRankT').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === RT));
     { const e = q('rkBust'), n = RD && RD.bust; if (e) { e.hidden = typeof n !== 'number'; if (!e.hidden) e.textContent = '파산 ' + n.toLocaleString() + '회'; } }      /* 이번 시즌 총 파산 횟수(서버 /rank 의 bust, 2026-12-07) */
-    { const b = q('rkBust'), n = RD && RD.house; let e = q('rkHouse'); if (!e && b) { e = document.createElement('span'); e.id = 'rkHouse'; e.title = '이번 시즌 업장 수익(모든 플레이어가 잃은 만큼, 구슬당 3.57엔, 1분마다 갱신)'; b.after(e); }
+    { const b = q('rkBust'), n = RD && RD.house; let e = q('rkHouse'); if (!e && b) { e = document.createElement('span'); e.id = 'rkHouse'; e.title = '이번 시즌 업장 수익(모든 플레이어가 잃은 만큼, 구슬당 4엔, 1분마다 갱신)'; b.after(e); }
       if (e) { e.hidden = typeof n !== 'number'; if (!e.hidden) e.innerHTML = '<span class="' + (n >= 0 ? 'cg' : 'hneg') + '">업장 수익 ' + (n >= 0 ? '+' : '−') + nf(Math.abs(n)) + '</span>' + UY; } }      /* 업장 수익(서버 /rank 의 house, 엔, 2026-12-08) */
     q('rRankGo').hidden = !!R.on; q('rRankQ').hidden = !R.on; if (R.on && !quitArm) qPaint(q('rRankQ'), 0);
     const mine = { cash: +(LS('oni2Best') || 0), ichi: +(LS('oni2BestIc') || 0), spins: +(LS('oni2BestSp') || 0) }[RT];
