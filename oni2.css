@@ -320,4 +320,5 @@ body.novib #machine{translate:none!important}
 #lcdBox,#lcdUi{width:57.16%}
 /* 2026-12-07: 시즌 남은 시간 위에 이번 시즌 총 파산 횟수 */
 .rkL{justify-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+#rkHouse{font:700 9.5px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#7fe0a8;white-space:nowrap;padding-left:2px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.6)}#rkHouse[hidden]{display:none}#rkHouse .cg{color:#7fe0a8}      /* 2026-12-08: 파산 횟수 아래 업장 수익 */
 #rkBust{font:700 9.5px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#ff9d8f;white-space:nowrap;padding-left:2px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.6)}

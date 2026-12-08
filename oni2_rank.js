@@ -201,6 +201,8 @@ const RANK = (function () {
   function paintRank() {
     const L = q('rRankL'), P = q('rPod'), M = q('rMe'); L.textContent = ''; P.textContent = ''; M.textContent = ''; q('rRankT').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === RT));
     { const e = q('rkBust'), n = RD && RD.bust; if (e) { e.hidden = typeof n !== 'number'; if (!e.hidden) e.textContent = '파산 ' + n.toLocaleString() + '회'; } }      /* 이번 시즌 총 파산 횟수(서버 /rank 의 bust, 2026-12-07) */
+    { const b = q('rkBust'), n = RD && RD.house; let e = q('rkHouse'); if (!e && b) { e = document.createElement('span'); e.id = 'rkHouse'; e.title = '이번 시즌 업장 수익(모든 플레이어가 잃은 만큼, 구슬당 3.57엔, 1분마다 갱신)'; b.after(e); }
+      if (e) { e.hidden = typeof n !== 'number'; if (!e.hidden) e.innerHTML = '<span class="cg">업장 수익 ' + (n >= 0 ? '+' : '−') + nf(Math.abs(n)) + '</span>' + UY; } }      /* 업장 수익(서버 /rank 의 house, 엔, 2026-12-08) */
     q('rRankGo').hidden = !!R.on; q('rRankQ').hidden = !R.on; if (R.on && !quitArm) qPaint(q('rRankQ'), 0);
     const mine = { cash: +(LS('oni2Best') || 0), ichi: +(LS('oni2BestIc') || 0), spins: +(LS('oni2BestSp') || 0) }[RT];
     if (!RD) { L.innerHTML = '<p>…</p>'; return; }
@@ -251,7 +253,7 @@ const RANK = (function () {
   lock(); setInterval(paintBtn, 1000); if (R.on && R.note) { const n = R.note; R.note = 0; saveR(); setTimeout(() => { try { dayShow(n); } catch (e) { } if (svOn() && !R.rid) startRun(); }, 600); }      /* 연출 도중 시작으로 새로 연 직후: DAY 1 을 보여 주고 서버에 판을 엶 */
   /* ── 랭킹 알림(999 와 같음): 서버(1분마다)가 R2 버킷 oni2 의 rank_ev.json 에 적어 둔 소식을 1분마다 읽어 화면 위에 잠깐 띄움.
      3위 안 진입·상승, 10위 안 진입(목록이 30명 넘은 뒤). 누르면 그 랭킹 탭. 기록 초기화 옆 버튼으로 켜고 끔 ── */
-  { const ON = () => LS('oni2Note') !== 0;
+  { const ON = () => true;      /* 알림은 항상 켜짐 — 켜기/끄기 버튼 삭제(사용자 2026-12-08) */
     const box = document.createElement('div'); box.id = 'rkNote'; document.body.appendChild(box);
     const NMS = { cash: '최고 익절', spins: '최장 생존', ichi: '최대 일격' }, IC = { cash: '🏆', spins: '🔥', ichi: '💥' };
     const val = e => e.b === 'cash' ? '+' + nf(e.v) + '엔' : e.b === 'spins' ? nf(e.v) + '회전' : nf(e.v) + '구슬';
@@ -265,12 +267,10 @@ const RANK = (function () {
     let seen = Math.max(+(LS('oni2EvSeen') || 0), Date.now() - 600000);
     const poll = async () => { if (!ON() || document.visibilityState !== 'visible' || !window.VBASE) return; try { const r = await fetch(window.VBASE + 'rank_ev.json?t=' + Math.floor(Date.now() / 20000), { cache: 'no-store' }); if (!r.ok) return; const d = await r.json(), now = Date.now(), ev = (d.ev || []).filter(e => e.t > seen && now - e.t < 600000); if (!ev.length) return; seen = Math.max(...ev.map(e => e.t)); LS('oni2EvSeen', seen); Qn.push(...ev.sort((a, b) => a.t - b.t || a.r - b.r)); show(); } catch (e) { } };
     setTimeout(poll, 6000); setInterval(poll, 60000);
-    const w = q('wReset'); if (w && w.parentNode) { const row = document.createElement('div'); row.id = 'wRstRow'; w.parentNode.insertBefore(row, w); row.appendChild(w); const nb = document.createElement('button'); nb.id = 'wNote'; nb.title = '랭킹 알림 켜기 / 끄기'; row.appendChild(nb);
-      const paintN = () => { const on = ON(); nb.textContent = on ? '🔔 랭킹 알림' : '🔕 알림 꺼짐'; nb.classList.toggle('off', !on); }; paintN();
-      nb.onclick = () => { nb.blur(); LS('oni2Note', ON() ? 0 : 1); paintN(); if (ON()) poll(); else { Qn = []; box.classList.remove('on'); } };
-      /* 그래프 보기 스위치(999 웹판과 같음): 7D = 최근 7 DAY, ALL = 전체. 챌린지 중에만 보임. 7D 에선 그래프를 가로로 끌어 지난 날 보기 */
+    const w = q('wReset'); if (w && w.parentNode) { const row = document.createElement('div'); row.id = 'wRstRow'; w.parentNode.insertBefore(row, w); row.appendChild(w);
+      /* 그래프 보기 스위치(999 웹판과 같음): 7D = 최근 7 DAY, ALL = 전체(빨간 선은 7일마다). 챌린지·통상 모두(통상은 4,000회전 = 하루). 7D 에선 그래프를 가로로 끌어 지난 날 보기 */
       const GV = window.ONI2_GV = { v: LS('oni2GV') === 'all' ? 'all' : '7d', off: 0 }, gv = document.createElement('div'); gv.id = 'gvT'; gv.setAttribute('role', 'switch'); gv.title = '그래프 기간: 최근 7일 / 전체'; gv.innerHTML = '<span>7D</span><span>ALL</span><i></i>'; row.appendChild(gv);
-      const gvPaint = () => { const on = !!(R.on && R.days && R.days.length); gv.hidden = !on; gv.classList.toggle('all', GV.v === 'all'); gv.setAttribute('aria-checked', GV.v === 'all'); gv.querySelector('i').textContent = GV.v === 'all' ? 'ALL' : '7D'; }; gvPaint(); setInterval(gvPaint, 1000);
+      const gvPaint = () => { gv.hidden = false; gv.classList.toggle('all', GV.v === 'all'); gv.setAttribute('aria-checked', GV.v === 'all'); gv.querySelector('i').textContent = GV.v === 'all' ? 'ALL' : '7D'; }; gvPaint(); setInterval(gvPaint, 1000);
       gv.addEventListener('click', () => { GV.v = GV.v === 'all' ? '7d' : 'all'; GV.off = 0; LS('oni2GV', GV.v); gvPaint(); UI.redraw(); });
       const gc = q('gCv'); if (gc) { let dg = null; gc.addEventListener('pointerdown', e => { if (!gc.classList.contains('gv7')) return; e.preventDefault(); e.stopPropagation(); dg = { x: e.clientX, o: GV.off }; try { gc.setPointerCapture(e.pointerId); } catch (_) { } });
         gc.addEventListener('pointermove', e => { if (!dg) return; const w = window.ONI2_GW; if (!w) return; const r = gc.getBoundingClientRect(), sp = (w.xb - w.xa) / Math.max(1, r.width * (gc.width - 12) / gc.width); GV.off = Math.max(0, Math.min(w.max, dg.o + (e.clientX - dg.x) * sp)); UI.redraw(); });

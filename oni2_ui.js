@@ -125,8 +125,9 @@ const UI = (function () {
     if (fold.b) return; const T = ENG.T, c = q('gCv'), x = c.getContext('2d'), W = c.width, Hh = c.height, pl = 6, pr = 6, pt = 24, pb = 8;
     const RK = window.RANK, CH = !!(RK && RK.on && RK.on() && RK.R && RK.R.g && RK.R.g.length), full = CH ? RK.R.g.map(p => [p[0], p[1] / 4]) : (T.g && T.g.length ? T.g : [[0, 0]]), days = CH ? (RK.R.days || []).map(d => d[0]) : [];
     const GV = window.ONI2_GV || { v: '7d', off: 0 }, DN = 4000; let g = full, xa = 0, Wn = null;
-    if (CH && GV.v === '7d') { const xe = full[full.length - 1][0], Wd = 7 * DN; if (xe > Wd) { const max = xe - Wd, off = Math.min(GV.off || 0, max), xb = xe - off; xa = xb - Wd; Wn = { xa, xb, max }; g = [[xa, gAt(full, xa)]].concat(full.filter(p => p[0] > xa && p[0] < xb), [[xb, gAt(full, xb)]]); } }
-    window.ONI2_GW = Wn; c.classList.toggle('gv7', CH && GV.v === '7d');
+    if (!CH) { const xe0 = full[full.length - 1][0]; for (let d = DN; d < xe0; d += DN) days.push(d); }      /* 통상: 4,000회전마다 하루로 쳐서 선만 그음(구간 색은 0 기준) */
+    if (GV.v === '7d') { const xe = full[full.length - 1][0], Wd = 7 * DN; if (xe > Wd) { const max = xe - Wd, off = Math.min(GV.off || 0, max), xb = xe - off; xa = xb - Wd; Wn = { xa, xb, max }; g = [[xa, gAt(full, xa)]].concat(full.filter(p => p[0] > xa && p[0] < xb), [[xb, gAt(full, xb)]]); } }
+    window.ONI2_GW = Wn; c.classList.toggle('gv7', !!Wn);
     let x1 = Math.max(xa + 1, g[g.length - 1][0]), lo = 0, hi = 0; for (const p of g) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; } if (hi - lo < 1000) { hi += 500; lo -= 500; }
     const X = v => pl + (W - pl - pr) * (v - xa) / (x1 - xa), Y = v => pt + (Hh - pt - pb) * (hi - v) / (hi - lo); x.clearRect(0, 0, W, Hh);
     x.strokeStyle = '#3a3a3a'; x.lineWidth = 1; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(pl, Y(0)); x.lineTo(W - pr, Y(0)); x.stroke(); x.setLineDash([]);
@@ -134,17 +135,17 @@ const UI = (function () {
     x.font = '600 12px "Malgun Gothic",system-ui,sans-serif'; x.textAlign = 'left';
     for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) { if (!v) continue; x.strokeStyle = v > 0 ? 'rgba(255,210,122,.38)' : 'rgba(127,196,255,.38)'; x.beginPath(); x.moveTo(pl, Y(v) + .5); x.lineTo(W - pr, Y(v) + .5); x.stroke(); x.fillStyle = v > 0 ? 'rgba(255,210,122,.8)' : 'rgba(127,196,255,.8)'; x.fillText((v > 0 ? '+' : '') + v.toLocaleString(), pl + 2, Y(v) - 3); }
     const path = () => { x.beginPath(); g.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); };
-    if (CH) {      /* DAY 마다: 그날 시작점 대비 위 = 초록, 아래 = 빨강(999 와 같음) */
-      const b0 = days.filter(d => d <= xa).pop(), B = [xa].concat(days.filter(d => d > xa && d < x1)), segs = B.map((a, k) => [a, k + 1 < B.length ? B[k + 1] : x1, k ? gAt(full, a) : (b0 != null ? gAt(full, b0) : 0)]);
+    {      /* 챌린지: DAY 마다 그날 시작점 대비 위 = 초록, 아래 = 빨강 / 통상: 0 대비 (999 와 같음) */
+      const b0 = CH ? days.filter(d => d <= xa).pop() : null, B = [xa].concat(CH ? days.filter(d => d > xa && d < x1) : []), segs = B.map((a, k) => [a, k + 1 < B.length ? B[k + 1] : x1, k ? gAt(full, a) : (b0 != null ? gAt(full, b0) : 0)]);
       segs.forEach(([a, b, base], k) => { const xa2 = k ? X(a) : 0, xb2 = k < segs.length - 1 ? X(b) + .5 : W, y0 = Y(base); let mx = base, mn = base; for (const p of g) if (p[0] >= a && p[0] <= b) { if (p[1] > mx) mx = p[1]; if (p[1] < mn) mn = p[1]; }
         const area = (top, bot, far, rgb) => { if (Math.abs(far - y0) < 2) return; x.save(); x.beginPath(); x.rect(xa2, top, xb2 - xa2, bot - top); x.clip(); const gr = x.createLinearGradient(0, y0, 0, far); gr.addColorStop(0, 'rgba(' + rgb + ',.04)'); gr.addColorStop(1, 'rgba(' + rgb + ',.8)'); x.fillStyle = gr; path(); x.lineTo(X(g[g.length - 1][0]), y0); x.lineTo(X(g[0][0]), y0); x.closePath(); x.fill(); x.restore(); };
         area(pt, y0, Y(mx), '70,210,130'); area(y0, Hh - pb, Y(mn), '255,70,90');
         if (segs.length > 1) { x.save(); x.setLineDash([4, 4]); x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 1; x.beginPath(); x.moveTo(xa2, y0); x.lineTo(xb2, y0); x.stroke(); x.restore(); }
         const sk = (top, bot, col) => { x.save(); x.beginPath(); x.rect(xa2, top, xb2 - xa2, bot - top); x.clip(); x.lineWidth = 2.5; x.lineJoin = 'round'; x.strokeStyle = col; path(); x.stroke(); x.restore(); };
         sk(pt - 2, y0, '#7fe0a8'); sk(y0, Hh, '#ff8a9a'); });
-      const many = !Wn && days.length > 14; x.save(); x.setLineDash([5, 5]); x.strokeStyle = '#ff5364'; x.fillStyle = '#ff9aa6'; x.lineWidth = 1.2; x.font = '600 12px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top';
+      const many = GV.v === 'all'; x.save();      /* ALL: 빨간 선은 7일마다(D8, D15, …)만 (사용자 2026-12-08) */ x.setLineDash([5, 5]); x.strokeStyle = '#ff5364'; x.fillStyle = '#ff9aa6'; x.lineWidth = 1.2; x.font = '600 12px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top';
       days.forEach((d, i) => { const n = i + 2; if (many && (n - 1) % 7) return; if (d < xa || d > x1) return; const px = X(d); x.beginPath(); x.moveTo(px, pt); x.lineTo(px, Hh - pb); x.stroke(); x.fillText('D' + n, px + 3, pt + 1); }); x.restore(); x.textBaseline = 'alphabetic';
-    } else { x.strokeStyle = '#ff9a3c'; x.lineWidth = 2; x.lineJoin = 'round'; path(); x.stroke(); }
+    }
     const f = v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString(), cu = full[full.length - 1][1]; x.font = '700 19px "Malgun Gothic",system-ui,sans-serif';      /* 맨 위 글씨는 전체 기록 기준 */
     x.textAlign = 'left'; x.fillStyle = cu >= 0 ? '#ffd27a' : '#7fc4ff'; x.fillText('총 수지 ' + f(cu), pl, 17);
     let fx = -Infinity, fn = Infinity; for (const p of full) { if (p[1] > fx) fx = p[1]; if (p[1] < fn) fn = p[1]; }
