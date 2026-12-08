@@ -122,7 +122,7 @@ const UI = (function () {
      보기: 최근 7일(7 DAY 폭, 가로로 끌어 지난 날) / 전체(DAY 15개 넘으면 7일마다만) — 스위치·끌기는 oni2_rank.js(window.ONI2_GV), 지금 보는 구간은 window.ONI2_GW */
   const gAt = (g, v) => { let y = g[0][1]; for (const p of g) { if (p[0] > v) break; y = p[1]; } return y; };
   function gDraw() {
-    if (fold.b) return; const T = ENG.T, c = q('gCv'), x = c.getContext('2d'), W = c.width, Hh = c.height, pl = 6, pr = 6, pt = 24, pb = 8;
+    if (fold.b) return; const T = ENG.T, c = q('gCv'), x = c.getContext('2d'), W = c.width, Hh = c.height, pl = 6, pr = 6, pt = 38, pb = 8;      /* 2026-12-08: 윗여백 24→38, 오른쪽 위 7D/ALL 스위치가 그래프와 안 겹치게 */
     const RK = window.RANK, CH = !!(RK && RK.on && RK.on() && RK.R && RK.R.g && RK.R.g.length), full = CH ? RK.R.g.map(p => [p[0], p[1] / 4]) : (T.g && T.g.length ? T.g : [[0, 0]]), days = CH ? (RK.R.days || []).map(d => d[0]) : [];
     const GV = window.ONI2_GV || { v: '7d', off: 0 }, DN = 4000; let g = full, xa = 0, Wn = null;
     if (!CH) { const xe0 = full[full.length - 1][0]; for (let d = DN; d < xe0; d += DN) days.push(d); }      /* 통상: 4,000회전마다 하루로 쳐서 선만 그음(구간 색은 0 기준) */

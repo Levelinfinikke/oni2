@@ -325,7 +325,7 @@ body.novib #machine{translate:none!important}
 
 /* 2026-12-08 사용자: 남은 시간은 제목 밑(일:시:분:초), 파산·업장은 사이트 글꼴로 크게 */
 .rkCdRow{display:flex;justify-content:center;margin-top:5px}
-#rkCd{justify-self:auto;display:inline-flex;align-items:baseline;gap:5px}      /* 글씨 크기·글꼴은 원래 그대로(사용자) */
+#rkCd{justify-self:auto;display:inline-flex;align-items:baseline;font-size:15px!important;font-weight:700!important;padding:4px 10px!important;letter-spacing:.06em}      /* 2026-12-08 사용자: '시즌' 빼고 숫자 크게 */
 #rkCd .cdL{font-weight:600;opacity:.75}
 #rkBust,#rkHouse{font:700 12px/1.3 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif!important;letter-spacing:0}
 .rkL{gap:2px}

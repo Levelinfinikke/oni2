@@ -238,7 +238,7 @@ const RANK = (function () {
   q('rRankGo').onclick = () => { q('rRankGo').blur(); q('rRank').hidden = true; if (!R.on) openSet(); };
   /* 시즌(매달, 한국 시간): 남은 시간 · 명예의 전당. 시즌이 바뀌면 진행 중인 판은 정리 */
   let TOFF = 0; const kNow = () => Date.now() + TOFF, snNow = () => { const d = new Date(kNow() + 9 * HOUR); return String(d.getUTCFullYear() % 100).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); }, snEnd = () => { const d = new Date(kNow() + 9 * HOUR); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - 9 * HOUR; };
-  function cdPaint() { const t = Math.max(0, snEnd() - kNow()), p = n => String(n).padStart(2, '0'); q('rkCd').innerHTML = '<span class="cdL">시즌</span><b>' + p(Math.floor(t / DAYMS)) + ':' + p(Math.floor(t / HOUR) % 24) + ':' + p(Math.floor(t / 60000) % 60) + ':' + p(Math.floor(t / 1000) % 60) + '</b>'; }      /* 2026-12-08: 제목 밑, 일:시:분:초 */
+  function cdPaint() { const t = Math.max(0, snEnd() - kNow()), p = n => String(n).padStart(2, '0'); q('rkCd').innerHTML = '<b>' + p(Math.floor(t / DAYMS)) + ':' + p(Math.floor(t / HOUR) % 24) + ':' + p(Math.floor(t / 60000) % 60) + ':' + p(Math.floor(t / 1000) % 60) + '</b>'; }      /* 2026-12-08: 제목 밑, 일:시:분:초 */
   setInterval(() => { if (!q('rRank').hidden) cdPaint(); if (R.on && R.sn && R.sn !== snNow() && S.state === 'normal' && !S.busy) { if (!R.sv) { toast('새 시즌이 시작돼 진행 중이던 판을 정리했어요'); finish('season'); } else if (Date.now() - (snChk || 0) > 15000) { snChk = Date.now(); svSync(); } } }, 1000);      /* 서버 지갑: 이 기기 시계로 끝내지 않고 서버에 물어 봄 — 서버가 시즌을 닫았으면 /draw 가 'ended · season' 으로 답해 그때 정리(2026-12-05) */
   let snChk = 0;
   q('rkHof').onclick = () => { q('rkHof').blur(); q('rHof').hidden = false; const B = q('rHofB'); B.innerHTML = '<p class="hfE">불러오는 중…</p>';
