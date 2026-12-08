@@ -206,14 +206,12 @@ const UI = (function () {
     /* 기기 그림 안에서 친 키도 이 페이지의 키로 (기기 그림 자체의 Space=PUSH 대신 999 처럼 SKIP/PUSH) */
     w.addEventListener('keydown', e => { onKey(e); e.stopPropagation(); }, true);
   }
-  /* 한 곳의 오류가 화면 준비 전체를 막지 않게(2026-12-09 아이폰 신고: 하단 바가 왼쪽 위에 깨진 채로 · 액정 검음 · 아무 버튼도 안 먹음) — 오류는 진단 창·신고 기록(ONI2_ERR)에 남기고 다음 단계로 */
-  const safe = (k, f) => { try { f(); } catch (e) { console.error('[Oni2] UI ' + k, e); try { (window.ONI2_ERR = window.ONI2_ERR || []).push(new Date().toTimeString().slice(0, 8) + ' UI ' + k + ': ' + (e && e.message || e)); } catch (_) { } } };
-  mach.addEventListener('load', () => { safe('hookMach', hookMach); machAuto(); }); if (!mach.getAttribute('src')) mach.src = mach.dataset.src; safe('hookMach', hookMach);      /* 기기 그림은 엔진(Sim)이 준비된 뒤에 엶 — 먼저 열리면 단독 미리보기 화면(회색)으로 떴음(2026-12-05) */
+  mach.addEventListener('load', () => { hookMach(); machAuto(); }); if (!mach.getAttribute('src')) mach.src = mach.dataset.src; hookMach();      /* 기기 그림은 엔진(Sim)이 준비된 뒤에 엶 — 먼저 열리면 단독 미리보기 화면(회색)으로 떴음(2026-12-05) */
   /* 기기 버튼(PUSH): 할 일이 없으면 통상에선 한 번 회전 */
   { const p0 = window.Sim.push; window.Sim.push = () => { if (!started) return; if (!p0() && S.state === 'normal') ENG.queueSpin(); }; }      /* 연타: 쌓아서 이어 돌림 */
   let upHT = 0; addEventListener('keyup', e => { if (e.key === 'ArrowUp') { clearTimeout(upHT); window.Sim.hold(false); try { const mw = q('mach').contentWindow; if (mw.btnVis) mw.btnVis(false); } catch (_) { } } });
   { let hp = null; window.Sim.hold = on => { if (!started) return; if (on) { if (hp == null && S.state === 'normal') { hp = ai; setAuto(SP.length - 1); } } else if (hp != null) { const k = hp; hp = null; setAuto(k); } }; }      /* 기기 버튼 꾹 = 누르는 동안 50배속(999 와 같음), 떼면 원래 AUTO 로 */
-  safe('setView', setView);
+  setView();
 
   /* ── 키 ── */
   function onKey(e) {
@@ -259,18 +257,18 @@ const UI = (function () {
     document.querySelectorAll('#rCfg .cuL').forEach(s => { const t = CUL[s.dataset.g][s.dataset.k]; if (t) s.textContent = t[k]; });
     document.querySelectorAll('#rCfg .cuD').forEach(p => { p.textContent = CUD[p.dataset.g][p.dataset.k] || ''; }); }
   q('cuLang').onclick = () => { q('cuLang').blur(); cuJa = !cuJa; LS('oni2CuLang', cuJa ? 'ja' : 'ko'); paintLang(); };
-  safe('paintLang', paintLang);
+  paintLang();
   function paintCust() { const C = ENG.CU; q('cuMode').value = C.nMode; q('cuModeD').textContent = CUD.mode[C.nMode] || '';
     document.querySelectorAll('#rCfg .cuT').forEach(sg => { const on = !!(sg.dataset.g === 'R' ? C.r[sg.dataset.k] : C[sg.dataset.k]); sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === on)); }); }
   q('cuMode').onchange = () => { ENG.setCust({ nMode: q('cuMode').value }); paintCust(); };
   document.querySelectorAll('#rCfg .cuT button').forEach(b => b.onclick = () => { b.blur(); const sg = b.parentNode, v = b.dataset.v === '1', k = sg.dataset.k; const XG = ['sakibare', 'btnSakibare', 'iwakan', 'nashi'], o = { [k]: v }; if (sg.dataset.g === 'R' && v && XG.includes(k)) for (const x of XG) if (x !== k) o[x] = false; ENG.setCust(sg.dataset.g === 'R' ? { r: o } : o); paintCust(); });      /* 묶음(.xg) 안은 하나만 켬 — 하나를 켜면 나머지는 꺼짐 */
-  safe('paintCust', paintCust);
+  paintCust();
   q('wCfg').onclick = () => { q('wCfg').blur(); openCfg(); }; q('cfgX').onclick = q('cfgOk').onclick = () => { q('rCfg').hidden = true; };
   /* ── 휴대폰 아래 막대(999lite 최신판과 같음, 2026-12-06): 위젯 묶음(wcol)을 막대 안으로 옮겨 말풍선처럼 염 — 설정(PLAY) · 통계(숫자 기록) · 그래프 중 하나만.
      접기 버튼 3단계(전부 → 설정 묶음 접힘 → 전부 접힘). 통계 · 그래프 창을 끌면 작게 꺼내짐. 화면을 확대해도 보이는 화면 오른쪽 아래에 같은 크기 ── */
   const tap = (id, f) => q(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); });
   tap('mSkip', () => { if (started) ENG.pressSkip(); }); tap('m5Skip', () => { if (started) ENG.seek5(); });
-  safe('mobileBar', () => { if (mob) {
+  if (mob) {
     const bar = q('mBar'), wc = q('wcol'), MG = 6; fold.a = false; fold.b = false; setFold(); bar.appendChild(wc);
     const place = () => { const vv = window.visualViewport, k = vv ? 1 / vv.scale : 1, w = vv ? vv.width : innerWidth, h = vv ? vv.height : innerHeight, ox = vv ? vv.offsetLeft : 0, oy = vv ? vv.offsetTop : 0, vt = w > h, mi = q('mIn');
       bar.classList.toggle('vert', vt); bar.style.setProperty('--bw', mi.offsetWidth + 'px'); bar.style.setProperty('--bh', mi.offsetHeight + 'px');
@@ -295,7 +293,7 @@ const UI = (function () {
     let lastA = ''; const syncA = () => { const m = /x(\d+)/.exec(q('wAuto').textContent || ''), t = m ? 'x' + m[1] : ''; if (t === lastA) return; lastA = t; q('mAuto').classList.toggle('sel', !!t); q('mAutoX').textContent = t; }; setInterval(syncA, 250);
     tap('mAuto', () => { q('wAuto').click(); syncA(); }); tap('mReal', () => q('wReal').click()); setInterval(() => { const r = q('wReal'); q('mReal').classList.toggle('sel', !!(r && r.classList.contains('act'))); }, 400);
     setTimeout(() => { const a = q('wA'); a.classList.remove('free'); a.style.left = a.style.top = ''; syncA(); place(); }, 0); content('a'); paintB();
-  } else { tap('mAuto', () => q('wAuto').click()); tap('mReal', () => q('wReal').click()); tap('mPlay', () => { }); tap('mRec', () => { }); tap('mStat', () => { }); tap('mFold', () => { }); } });
+  } else { tap('mAuto', () => q('wAuto').click()); tap('mReal', () => q('wReal').click()); tap('mPlay', () => { }); tap('mRec', () => { }); tap('mStat', () => { }); tap('mFold', () => { }); }
 
   /* ── 다크 모드의 기기 둘레 빛: 당첨·RUSH 중엔 더 밝게 ── */
   /* PC(2026-12-05, 999 처럼): 번짐 색이 기기 테두리 LED 의 지금 색·밝기를 따라감. 휴대폰은 부하 때문에 예전처럼 고정 색 */

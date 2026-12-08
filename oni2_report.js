@@ -2,13 +2,6 @@
    PLAY 창 '?' 옆 '신고' 버튼 → 종류·한 줄 설명(선택) → 보내기. 함께 보내는 것: 최근 연출·입력 기록(엔진 ENG.hist), 지금 길(ENG.route), 재생기·MSE 기록,
    멈춤 기록(진단 창), 오류, 미리 받기 상태, 커스텀 설정, 기기 정보(브라우저·화면 크기·웹 앱 여부·기기 스펙 dev: 그래픽 장치·CPU 수·메모리·운영체제·기종·주사율·망), 액정 작은 사진. 이름·랭킹 닉네임 같은 개인정보는 보내지 않음.
    서버: oni2rank Worker POST /report (같은 기기 시간당 10건) */
-/* 꺼지기 직전 기록(2026-12-09 신고: 아이폰에서 SKIP 연타 뒤 화면이 꺼지고 페이지가 다시 열림 — 다시 열리면 기록이 사라져 원인을 못 봄):
-   2초마다 최근 MSE 기록·연출·멈춤·오류를 기기에 적어 두고, 정상으로 닫거나 가리면 ok 표시. 다음에 열 때 ok 가 없으면(비정상 종료) ONI2_PREV 로 남겨 신고에 같이 보냄 */
-(() => { const K = 'oni2Last';
-  try { const p = JSON.parse(localStorage.getItem(K) || 'null'); if (p && !p.ok && Date.now() - p.t < 864e5) window.ONI2_PREV = p; } catch (e) { }
-  const snap = ok => { try { const M = window.ONI2MSE; localStorage.setItem(K, JSON.stringify({ t: Date.now(), b: window.BUILD, ok: ok ? 1 : 0, mse: M && M.log ? M.log.slice(-40) : null, ms: M && M.state ? M.state() : null, hist: typeof ENG !== 'undefined' && ENG.hist ? ENG.hist().slice(-30) : null, stall: (window.ONI2_STALL || []).slice(-6), err: (window.ONI2_ERR || []).slice(-5), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null })); } catch (e) { } };
-  setInterval(() => { if (!document.hidden) snap(0); }, 2000); addEventListener('pagehide', () => snap(1)); document.addEventListener('visibilitychange', () => snap(document.hidden ? 1 : 0));
-})();
 (() => {
   const API = window.ONI2_RANK_API || 'https://oni2rank.bomullee88.workers.dev';
   const KINDS = ['화면이 안 나옴 · 검은 화면', '멈춤 · 렉', '분기 · 연출 순서가 실기와 다름', '버튼 · SKIP 반응이 이상함', '소리', 'LED · 기기 그림', '기타'];
@@ -43,7 +36,7 @@
       now: pl, route, hist,
       mse: { on: !!M.on, mms: !!window.ManagedMediaSource, state: ms, log: (M.log || []).slice(-40), miss: (M.miss || []).slice(-15) },
       vid: v ? { rs: v.readyState, paused: v.paused, t: +(+v.currentTime || 0).toFixed(2), err: v.error ? v.error.code : null, w: v.videoWidth, h: v.videoHeight } : null, dev: dev(v),
-      stall: (window.ONI2_STALL || []).slice(-12), gap: (window.ONI2_GAP || []).slice(-20), err: (window.ONI2_ERR || []).slice(), dl: window.ONI2DL || null, sw, prev: window.ONI2_PREV || null,
+      stall: (window.ONI2_STALL || []).slice(-12), gap: (window.ONI2_GAP || []).slice(-20), err: (window.ONI2_ERR || []).slice(), dl: window.ONI2DL || null, sw,
       cust: LSj('oni2Cust'), lcd: shot()
     };
   }

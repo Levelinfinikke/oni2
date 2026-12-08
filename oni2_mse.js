@@ -11,7 +11,7 @@ window.ONI2MSE = (() => {
   M.on = true; const dir = () => (window.VBASE || '') + 'videos_mse265/', dbg = t => { M.log.push(t); if (M.log.length > 80) M.log.shift(); };
   const v = document.createElement('video'); v.id = 'vm'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.muted = true; M.v = v;
   const AHEAD = 12, IX = {}, INIT = {}; let ms = null, sb = null, opened = null, ops = Promise.resolve(), cur = null, q = null, pid = 0, sid = 0, gen = 0, tailT = 0, lastInit = '', busy = false;
-  let resets = 0; const reset = () => { try { if (ms && ms.readyState === 'open') ms.endOfStream(); } catch (e) { } opened = null; sb = null; ms = null; cur = null; q = null; lastInit = ''; tailT = 0; ops = Promise.resolve(); sid++; gen++; busy = false; if (M.segClear) M.segClear();      /* 옛 버퍼에 걸려 끝나지 않는 받기·붙이기는 버림 */ try { v.removeAttribute('src'); v.load(); } catch (e) { } };
+  let resets = 0; const reset = () => { try { if (ms && ms.readyState === 'open') ms.endOfStream(); } catch (e) { } opened = null; sb = null; ms = null; cur = null; q = null; lastInit = ''; tailT = 0; ops = Promise.resolve(); sid++; gen++; busy = false;      /* 옛 버퍼에 걸려 끝나지 않는 받기·붙이기는 버림 */ try { v.removeAttribute('src'); v.load(); } catch (e) { } };
   /* 버퍼·디코드 오류: 배포판은 MSE 영상뿐이라 끄면 게임이 멈춤 → 3번까지는 재생기를 새로 열고 엔진이 지금 연출을 이어 가게 함 (2026-12-05) */
   let lastFail = 0; const fail = e => { if (!M.on) return; const nw = performance.now(); if (nw - lastFail > 60000) resets = 0; lastFail = nw; if ((sb || gen > 0) && resets < 3) {      /* 1분 넘게 오류가 없었으면 다시 3번 */ resets++; dbg('MSE 다시 열기(' + resets + '): ' + (e && e.message || e)); console.warn('[Oni2] MSE 다시 열기', e); reset(); if (M.onReset) setTimeout(M.onReset, 0); return; } M.on = false; dbg('MSE 끔: ' + (e && e.message || e)); console.warn('[Oni2] MSE 끔', e); if (M.onFail) M.onFail(); };
   const cname = f => String(f).split('/').pop().replace(/\.mp4$/, '');
@@ -35,16 +35,6 @@ window.ONI2MSE = (() => {
   M.ok = async f => M.on && !!(await idx(cname(f)));
   const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4' + (SZN[n] ? '?s=' + SZN[n] : ''), { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
-  /* 받은 조각 기억(2026-12-09 SKIP 연타 렉): 끊고 이어 붙일 때 이미 받았던 조각을 버퍼에서 지웠다 다시 붙이는데, 그때마다 새로 받느라 이음매에서 멈칫했음
-     → 조각(키프레임 하나 단위)마다 최근 것을 메모리에 들고 있다가(최대 SEGMAX 바이트, 오래된 것부터 버림) 다시 붙일 땐 받지 않음. M.prefetch 는 붙이지 않고 받아만 둠 */
-  const LOWMEM = !!window.ManagedMediaSource || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));      /* 아이폰·휴대폰: 메모리가 적어(2026-12-09 신고: SKIP 연타 뒤 화면이 꺼지고 페이지가 다시 열림) 조각 기억을 작게 */
-  const SEGC = new Map(), SEGP = new Map(), SEGMAX = (LOWMEM ? 4 : 20) * 1048576; let segSz = 0; M.segClear = () => { SEGC.clear(); segSz = 0; };
-  const segPut = (k, b) => { if (SEGC.has(k)) { segSz -= SEGC.get(k).byteLength; SEGC.delete(k); } SEGC.set(k, b); segSz += b.byteLength; while (segSz > SEGMAX && SEGC.size > 1) { const k0 = SEGC.keys().next().value; segSz -= SEGC.get(k0).byteLength; SEGC.delete(k0); } };
-  const segGet = k => { const b = SEGC.get(k); if (b) { SEGC.delete(k); SEGC.set(k, b); } return b; };
-  const segBytes = async (n, ix, i0, i1) => { const S = ix.seg, parts = []; let all = true;
-    for (let i = i0; i <= i1; i++) { const b = segGet(n + '|' + i); if (!b) { all = false; break; } parts.push(b); }
-    if (!all) { const key = n + '|' + i0 + '-' + i1; let pr = SEGP.get(key); if (!pr) { pr = bytes(n, S[i0].o, S[i1].o + S[i1].l - S[i0].o).then(buf => { for (let i = i0; i <= i1; i++) { const a = S[i].o - S[i0].o; segPut(n + '|' + i, buf.slice(a, a + S[i].l)); } return buf; }); SEGP.set(key, pr); pr.then(() => SEGP.delete(key), () => SEGP.delete(key)); } return pr; }
-    if (parts.length === 1) return parts[0]; const tot = parts.reduce((s, b) => s + b.byteLength, 0), u = new Uint8Array(tot); let p = 0; for (const b of parts) { u.set(new Uint8Array(b), p); p += b.byteLength; } return u.buffer; };
   /* 설정 정보 맞추기(2026-12-07 신고 4·5: RUSH 뼈대 이음매마다 화면만 1~2초 멈춤): 영상 41개(키프레임을 따로 넣어 다시 만든 것)는 초기화 조각의 hvcC 안 인코더 설명(SEI)이 한 글자 달라
      브라우저가 '다른 설정'으로 보고 이어 붙일 때마다 디코더를 새로 켰음 → hvcC 에서 VPS·SPS·PPS 말고는 빼서 모든 영상의 설정을 똑같게(영상 파일은 그대로, 받은 뒤 고침). 실패하면 원래 것 그대로 */
   const fixInit = buf => { try { const u = new Uint8Array(buf), dv = new DataView(buf); let i = -1; for (let k = 4; k + 4 <= u.length; k++) if (u[k] === 104 && u[k + 1] === 118 && u[k + 2] === 99 && u[k + 3] === 67) { i = k; break; } if (i < 0) return buf;
@@ -81,7 +71,7 @@ window.ONI2MSE = (() => {
   const pump = async () => { if (busy || !M.on || !sb) return; busy = true; let did = false; const g = gen;
     try { const j = pick();
       if (j) { did = true; const { P, i0, i1 } = j, S = P.ix.seg, o = S[i0].o, l = S[i1].o + S[i1].l - o, now = performance.now(); for (let i = i0; i <= i1; i++) P.app.set(i, now);
-        const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]).then(fixInit).catch(e => { delete INIT[P.n]; throw e; }))) : null, data = await segBytes(P.n, P.ix, i0, i1), ib = ini && await ini;
+        const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]).then(fixInit).catch(e => { delete INIT[P.n]; throw e; }))) : null, data = await bytes(P.n, o, l), ib = ini && await ini;
         if (g !== gen) return; await op(async () => { if (g !== gen) return; if (sb.updating) await sbDo(() => { }); sb.timestampOffset = P.off; sb.appendWindowEnd = Infinity; sb.appendWindowStart = Math.max(0, P.join - .001); sb.appendWindowEnd = fEnd(P) + .001;
           if (ib) { await sbDo(() => sb.appendBuffer(ib)); lastInit = P.n; }
           try { await sbDo(() => sb.appendBuffer(data)); } catch (e) { if (e.name !== 'QuotaExceededError') throw e; await sbDo(() => sb.remove(0, Math.max(.1, v.currentTime - 2))); await sbDo(() => sb.appendBuffer(data)); } }); }
@@ -90,14 +80,11 @@ window.ONI2MSE = (() => {
     catch (e) { if (g !== gen) { } else if (e && e.net) { dbg('받기 실패(다시 시도) ' + e.message); } else fail(e); } finally { if (g === gen) busy = false; } if (did && g === gen) setTimeout(pump, 0); };      /* 받기 실패는 3초 뒤 그 조각을 다시 받음(MSE 를 끄지 않음) */
   setInterval(pump, 150);
   /* 멈춤 감시: 재생 중인데 0.9초 넘게 시각이 그대로면 → 데이터가 없으면 다시 받고, 있으면 살짝 다시 찾아가 깨움 */
-  { let lt = -1, lm = 0, sk = 0, skn = 0, skR = -1e9, nudge = 0, rpT = -1, rpN = 0; setInterval(() => { if (!M.on || !cur || window.__hold) { lm = 0; sk = 0; return; } const now = performance.now(), t = v.currentTime;
+  { let lt = -1, lm = 0, sk = 0, skn = 0, skR = -1e9, nudge = 0; setInterval(() => { if (!M.on || !cur || window.__hold) { lm = 0; sk = 0; return; } const now = performance.now(), t = v.currentTime;
     if (v.seeking) { if (!sk) sk = now; else if (now - sk > 2000) { sk = now; if (++skn >= 3 && now - skR > 20000 && M.onReset) { skn = 0; skR = now; sk = 0; dbg('찾기 멈춤 → 재생기 새로 ' + t.toFixed(2)); reset(); setTimeout(M.onReset, 0); return; }      /* 2026-12-07 신고: 같은 자리로 2초마다 다시 찾기만 되풀이하며 14초 멈춤 → 6초째엔 재생기를 새로 열고 엔진이 지금 연출을 이어 틂(20초에 한 번까지) */ const b = bufAt(t); if (b != null) { try { v.currentTime = b + .001; } catch (e) { } } else { cur.app.clear(); pump(); } dbg('찾기 다시 ' + t.toFixed(2)); } return; } sk = 0; skn = 0;
     if (v.paused || t >= cur.end - .06) { lm = 0; return; }
     if (Math.abs(t - lt) > .001) { lt = t; lm = now; nudge = 0; return; } if (!lm) { lm = now; return; }
-    if (now - lm > 350 && bufAt(t) == null) { const nb = nextBuf(t, 1.5); if (nb != null) { lm = now; rpN = 0; try { v.currentTime = nb + .001; } catch (e) { } dbg('빈틈 건너뜀 ' + t.toFixed(2) + ' → ' + nb.toFixed(2)); return; } }      /* 멈춘 자리에 데이터가 없고 바로 뒤(1.5초 안)에 받아 둔 곳이 있으면 0.35초 만에 넘어감(예전: 0.9초씩 세 번 다시 받은 뒤 = 2.7초) */
-    if (now - lm > 900) { lm = now; const b = bufAt(t); if (b == null) { if (Math.abs(t - rpT) < .05) rpN++; else { rpN = 1; rpT = t; }
-        if (rpN >= 3) { let to = null; try { const B = sb.buffered; for (let i = 0; i < B.length; i++) if (B.start(i) > t && B.start(i) - t < 3) { to = B.start(i) + .001; break; } } catch (e) { } if (to != null) { rpN = 0; try { v.currentTime = to; } catch (e) { } dbg('빈틈 건너뜀 ' + t.toFixed(2) + ' → ' + to.toFixed(2)); return; } }      /* 같은 자리에서 세 번째: 뒤에 받아 둔 곳이 있으면 거기로(아이폰에서 끊은 자리 데이터가 끝내 안 들어와 같은 자리를 끝없이 다시 받았음, 2026-12-07·09 신고) */
-        if (rpN <= 4 || rpN % 4 === 0) { cur.app.clear(); if (q) q.app.clear(); pump(); dbg('데이터 다시 받기 ' + t.toFixed(2)); } }      /* 다섯 번째부터는 4번에 한 번만(약 3.6초) 다시 받음 — 쉴 새 없이 다시 받아 붙이다 메모리가 모자라 페이지가 꺼지지 않게 */ else if (nudge++ < 4) { try { v.currentTime = b + .001; } catch (e) { } dbg('깨우기 ' + t.toFixed(2)); } } }, 250); }
+    if (now - lm > 900) { lm = now; const b = bufAt(t); if (b == null) { cur.app.clear(); if (q) q.app.clear(); pump(); dbg('데이터 다시 받기 ' + t.toFixed(2)); } else if (nudge++ < 4) { try { v.currentTime = b + .001; } catch (e) { } dbg('깨우기 ' + t.toFixed(2)); } } }, 250); }
   v.addEventListener('seeking', () => setTimeout(pump, 0)); v.addEventListener('waiting', () => setTimeout(pump, 0));
   /* 화면만 멈춤 감시(2026-12-06 사용자: '소리는 나는데 영상이 3~5초 멈췄다 이어짐'): 재생 시각은 흐르는데 화면 프레임이 0.7초 넘게 안 나오면
      → 그 자리로 살짝 다시 찾아가 디코더를 깨움(2.5초에 한 번까지) · 멈춤 기록(ONI2_STALL, 신고에 같이 감)에 '화면만' 으로 남김.
@@ -122,7 +109,6 @@ window.ONI2MSE = (() => {
   /* 재생: 예약된 조각이면 그대로 흘러감(이음매 없음), 아니면 새 자리에 받아 찾아감. 돌려주는 off: 버퍼 시각 = off + 파일 시각 */
   M.start = async (f, from, to) => { if (!M.on) return null; const me = ++sid, n = cname(f), ix = await idx(n); if (ix) KF[n] = ix; if (!ix || me !== sid) return null; try { await open(); } catch (e) { return null; } if (me !== sid) return null;      /* 더 새 start 가 있으면 이건 버림(늦게 위치를 옮겨 화면이 멈추던 문제) */
     const fs = Math.max(0, from || 0); let P = q && q.n === n && Math.abs(q.fs - fs) < .02 ? q : null;
-    { const c0 = v.currentTime; if (P && cur && !v.paused && !v.seeking && c0 < P.join - .5 && c0 >= cur.join && M.cut(c0 + .4)) { P = mk(n, ix, fs, cur.end); dbg('당겨 붙임 ' + n + ' ' + (c0 - cur.end).toFixed(2)); } }      /* 예약은 돼 있는데 아직 그 자리(지금 조각 끝)까지 안 갔을 때(SKIP 연타의 두 번째 · 연출을 일찍 끝냄): 찾아가지 않고 지금 조각을 0.4초 뒤에서 끊고 거기에 다시 붙여 흘러감(2026-12-09). 조각은 받아 둔 것을 다시 씀 */
     const hit = !!P; if (P) q = null; else { dropQ(); P = mk(n, ix, fs, coldJoin()); }
     P.end = Math.min(P.off + ix.end, P.off + (to != null ? to : ix.end)); tailT = Math.max(tailT, P.end);
     if (bufEnd() > P.end + .02 && P.end > v.currentTime) rm(P.end, 1e9);
@@ -138,13 +124,9 @@ window.ONI2MSE = (() => {
      끊은 자리에 닿는 순간 바로 그 자리로 다시 찾아가 디코더를 깨움(멈춘 뒤 0.3초 기다렸다 깨우던 것을 앞당김). 기기에 기억해 둠 */
   let cutAt = -1, cutN = 0, cutFix = false; try { const v = +localStorage.getItem('oni2CutFix') || 0; cutFix = Date.now() - v < 3 * 864e5; } catch (e) { }      /* 켠 시각을 저장, 3일 지나면 다시 재 봄(2026-12-08: 가려진 창·바쁜 페이지에서 잘못 켜지면 영원히 남아 끊은 자리마다 다시 찾아갔음 — 예전 값 '1' 도 여기서 풀림) */
   M.cutSeen = j => { if (cutFix || Math.abs(j - cutAt) > .06) return; if (++cutN >= 3) { cutFix = true; try { localStorage.setItem('oni2CutFix', String(Date.now())); } catch (e) { } dbg('끊은 자리 미리 깨우기 켬'); } };
-  const nextBuf = (x, lim) => { try { const B = sb.buffered; for (let i = 0; i < B.length; i++) if (B.start(i) > x && B.start(i) - x <= lim) return B.start(i); } catch (e) { } return null; };      /* x 뒤 lim 초 안에서 다시 받아 둔 곳이 시작하는 시각 */
-  const armCut = at => { const g = gen, t0 = performance.now(); let rch = 0; const k = setInterval(() => { if (g !== gen || cutAt !== at || !M.on || performance.now() - t0 > 6000) { clearInterval(k); return; } if (v.paused || v.seeking || v.currentTime < at - .02) return; if (!cutFix) { if (v.currentTime > at + .03) { clearInterval(k); return; } if (!rch) { rch = performance.now(); return; } if (performance.now() - rch < 200) return; }      /* 휴대폰(cutFix 아님): 0.2초 안에 저절로 넘어가면 손대지 않음 — 아이폰은 찾아가기 자체가 약 0.5초라 멈췄을 때만 */ let to = bufAt(at + .05) != null ? at + .001 : null; if (to == null) { const nb = nextBuf(at - .05, 1.5); if (nb == null) return; to = nb + .001; } clearInterval(k); try { v.currentTime = to; } catch (e) { } dbg('끊은 자리 깨움 @' + at.toFixed(2) + (to > at + .01 ? ' → ' + to.toFixed(2) : '')); }, 15); };      /* 아이폰(2026-12-09 신고 12: 끊은 자리마다 1~3.5초 멈춤 — 끊은 자리 바로 뒤가 비어 있음): 닿는 순간 그 자리 또는 바로 뒤 받아 둔 곳(1.5초 안)으로 */
-  M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08 || at < cur.join + .15) return false;      /* 아직 시작 안 한(이어 붙는 중인) 조각을 그 시작 자리에서 끊으면 길이 0 조각이 되어 멈췄음(2026-12-09 SKIP 연타 시험) */ cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); cutAt = at; if (cutFix || LOWMEM) armCut(at); return true; };      /* 휴대폰은 늘 */
+  const armCut = at => { const g = gen, t0 = performance.now(), k = setInterval(() => { if (g !== gen || cutAt !== at || !M.on || performance.now() - t0 > 2500) { clearInterval(k); return; } if (v.paused || v.seeking || v.currentTime < at - .02) return; if (bufAt(at + .05) == null) return; clearInterval(k); try { v.currentTime = at + .001; } catch (e) { } dbg('끊은 자리 깨움 @' + at.toFixed(2)); }, 15); };
+  M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08) return false; cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); cutAt = at; if (cutFix) armCut(at); return true; };
   M.time = () => v.currentTime;
-  M.landing = () => (cur && !v.paused && v.currentTime < cur.join - .02) ? cur.join - v.currentTime : 0;      /* 지금 조각이 아직 이어 붙는 중(재생이 그 시작 자리에 안 닿음)이면 남은 초 */
-  /* 미리 받기만(2026-12-09): 파일 시각 t 가 든 조각부터 k 개를 받아 기억해 둠(버퍼엔 안 붙임) — SKIP 이 건너뛸 자리를 연출 시작 때 미리 받아, 누르는 순간 받느라 멈추지 않게 */
-  M.prefetch = async (f, t, k) => { if (!M.on) return; try { const n = cname(f), ix = await idx(n); if (!ix) return; const S = ix.seg; let i0 = 0; for (let i = 0; i < S.length; i++) { if (S[i].t <= t + .001) i0 = i; else break; } const i1 = Math.min(S.length - 1, i0 + (k || 2) - 1); if (!INIT[n]) INIT[n] = bytes(n, ix.init[0], ix.init[1]).then(fixInit).catch(e => { delete INIT[n]; throw e; }); INIT[n].catch(() => { }); await segBytes(n, ix, i0, i1); } catch (e) { } };
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
   M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join, fs: q.fs }, t: v.currentTime, miss: M.miss.length });
   /* 미리 준비(페이지를 연 뒤 한 번): 재생기 열기 · 모든 영상의 조각 목록(m3u8) 받아 두기 */
