@@ -35,6 +35,15 @@ window.ONI2MSE = (() => {
   M.ok = async f => M.on && !!(await idx(cname(f)));
   const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4' + (SZN[n] ? '?s=' + SZN[n] : ''), { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
+  /* 받은 조각 기억(2026-12-09 SKIP 연타 렉): 끊고 이어 붙일 때 이미 받았던 조각을 버퍼에서 지웠다 다시 붙이는데, 그때마다 새로 받느라 이음매에서 멈칫했음
+     → 조각(키프레임 하나 단위)마다 최근 것을 메모리에 들고 있다가(최대 SEGMAX 바이트, 오래된 것부터 버림) 다시 붙일 땐 받지 않음. M.warm 은 붙이지 않고 받아만 둠 */
+  const SEGC = new Map(), SEGP = new Map(), SEGMAX = 20 * 1048576; let segSz = 0;
+  const segPut = (k, b) => { if (SEGC.has(k)) { segSz -= SEGC.get(k).byteLength; SEGC.delete(k); } SEGC.set(k, b); segSz += b.byteLength; while (segSz > SEGMAX && SEGC.size > 1) { const k0 = SEGC.keys().next().value; segSz -= SEGC.get(k0).byteLength; SEGC.delete(k0); } };
+  const segGet = k => { const b = SEGC.get(k); if (b) { SEGC.delete(k); SEGC.set(k, b); } return b; };
+  const segBytes = async (n, ix, i0, i1) => { const S = ix.seg, parts = []; let all = true;
+    for (let i = i0; i <= i1; i++) { const b = segGet(n + '|' + i); if (!b) { all = false; break; } parts.push(b); }
+    if (!all) { const key = n + '|' + i0 + '-' + i1; let pr = SEGP.get(key); if (!pr) { pr = bytes(n, S[i0].o, S[i1].o + S[i1].l - S[i0].o).then(buf => { for (let i = i0; i <= i1; i++) { const a = S[i].o - S[i0].o; segPut(n + '|' + i, buf.slice(a, a + S[i].l)); } return buf; }); SEGP.set(key, pr); pr.then(() => SEGP.delete(key), () => SEGP.delete(key)); } return pr; }
+    if (parts.length === 1) return parts[0]; const tot = parts.reduce((s, b) => s + b.byteLength, 0), u = new Uint8Array(tot); let p = 0; for (const b of parts) { u.set(new Uint8Array(b), p); p += b.byteLength; } return u.buffer; };
   /* 설정 정보 맞추기(2026-12-07 신고 4·5: RUSH 뼈대 이음매마다 화면만 1~2초 멈춤): 영상 41개(키프레임을 따로 넣어 다시 만든 것)는 초기화 조각의 hvcC 안 인코더 설명(SEI)이 한 글자 달라
      브라우저가 '다른 설정'으로 보고 이어 붙일 때마다 디코더를 새로 켰음 → hvcC 에서 VPS·SPS·PPS 말고는 빼서 모든 영상의 설정을 똑같게(영상 파일은 그대로, 받은 뒤 고침). 실패하면 원래 것 그대로 */
   const fixInit = buf => { try { const u = new Uint8Array(buf), dv = new DataView(buf); let i = -1; for (let k = 4; k + 4 <= u.length; k++) if (u[k] === 104 && u[k + 1] === 118 && u[k + 2] === 99 && u[k + 3] === 67) { i = k; break; } if (i < 0) return buf;
@@ -71,7 +80,7 @@ window.ONI2MSE = (() => {
   const pump = async () => { if (busy || !M.on || !sb) return; busy = true; let did = false; const g = gen;
     try { const j = pick();
       if (j) { did = true; const { P, i0, i1 } = j, S = P.ix.seg, o = S[i0].o, l = S[i1].o + S[i1].l - o, now = performance.now(); for (let i = i0; i <= i1; i++) P.app.set(i, now);
-        const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]).then(fixInit).catch(e => { delete INIT[P.n]; throw e; }))) : null, data = await bytes(P.n, o, l), ib = ini && await ini;
+        const ini = lastInit !== P.n ? (INIT[P.n] || (INIT[P.n] = bytes(P.n, P.ix.init[0], P.ix.init[1]).then(fixInit).catch(e => { delete INIT[P.n]; throw e; }))) : null, data = await segBytes(P.n, P.ix, i0, i1), ib = ini && await ini;
         if (g !== gen) return; await op(async () => { if (g !== gen) return; if (sb.updating) await sbDo(() => { }); sb.timestampOffset = P.off; sb.appendWindowEnd = Infinity; sb.appendWindowStart = Math.max(0, P.join - .001); sb.appendWindowEnd = fEnd(P) + .001;
           if (ib) { await sbDo(() => sb.appendBuffer(ib)); lastInit = P.n; }
           try { await sbDo(() => sb.appendBuffer(data)); } catch (e) { if (e.name !== 'QuotaExceededError') throw e; await sbDo(() => sb.remove(0, Math.max(.1, v.currentTime - 2))); await sbDo(() => sb.appendBuffer(data)); } }); }
@@ -109,6 +118,7 @@ window.ONI2MSE = (() => {
   /* 재생: 예약된 조각이면 그대로 흘러감(이음매 없음), 아니면 새 자리에 받아 찾아감. 돌려주는 off: 버퍼 시각 = off + 파일 시각 */
   M.start = async (f, from, to) => { if (!M.on) return null; const me = ++sid, n = cname(f), ix = await idx(n); if (ix) KF[n] = ix; if (!ix || me !== sid) return null; try { await open(); } catch (e) { return null; } if (me !== sid) return null;      /* 더 새 start 가 있으면 이건 버림(늦게 위치를 옮겨 화면이 멈추던 문제) */
     const fs = Math.max(0, from || 0); let P = q && q.n === n && Math.abs(q.fs - fs) < .02 ? q : null;
+    { const c0 = v.currentTime; if (P && cur && !v.paused && !v.seeking && c0 < P.join - .5 && c0 >= cur.join && M.cut(c0 + .4)) { P = mk(n, ix, fs, cur.end); dbg('당겨 붙임 ' + n + ' ' + (c0 - cur.end).toFixed(2)); } }      /* 예약은 돼 있는데 아직 그 자리(지금 조각 끝)까지 안 갔을 때(SKIP 연타의 두 번째 · 연출을 일찍 끝냄): 찾아가지 않고 지금 조각을 0.4초 뒤에서 끊고 거기에 다시 붙여 흘러감(2026-12-09). 조각은 받아 둔 것을 다시 씀 */
     const hit = !!P; if (P) q = null; else { dropQ(); P = mk(n, ix, fs, coldJoin()); }
     P.end = Math.min(P.off + ix.end, P.off + (to != null ? to : ix.end)); tailT = Math.max(tailT, P.end);
     if (bufEnd() > P.end + .02 && P.end > v.currentTime) rm(P.end, 1e9);
@@ -125,8 +135,11 @@ window.ONI2MSE = (() => {
   let cutAt = -1, cutN = 0, cutFix = false; try { const v = +localStorage.getItem('oni2CutFix') || 0; cutFix = Date.now() - v < 3 * 864e5; } catch (e) { }      /* 켠 시각을 저장, 3일 지나면 다시 재 봄(2026-12-08: 가려진 창·바쁜 페이지에서 잘못 켜지면 영원히 남아 끊은 자리마다 다시 찾아갔음 — 예전 값 '1' 도 여기서 풀림) */
   M.cutSeen = j => { if (cutFix || Math.abs(j - cutAt) > .06) return; if (++cutN >= 3) { cutFix = true; try { localStorage.setItem('oni2CutFix', String(Date.now())); } catch (e) { } dbg('끊은 자리 미리 깨우기 켬'); } };
   const armCut = at => { const g = gen, t0 = performance.now(), k = setInterval(() => { if (g !== gen || cutAt !== at || !M.on || performance.now() - t0 > 2500) { clearInterval(k); return; } if (v.paused || v.seeking || v.currentTime < at - .02) return; if (bufAt(at + .05) == null) return; clearInterval(k); try { v.currentTime = at + .001; } catch (e) { } dbg('끊은 자리 깨움 @' + at.toFixed(2)); }, 15); };
-  M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08) return false; cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); cutAt = at; if (cutFix) armCut(at); return true; };
+  M.cut = at => { if (!cur || !isFinite(at) || at >= fEnd(cur) - .05 || at <= v.currentTime + .08 || at < cur.join + .15) return false;      /* 아직 시작 안 한(이어 붙는 중인) 조각을 그 시작 자리에서 끊으면 길이 0 조각이 되어 멈췄음(2026-12-09 SKIP 연타 시험) */ cur.end = at; dropQ(); tailT = Math.max(at, v.currentTime); if (bufEnd() > at + .02) rm(at, 1e9); dbg('끊음 ' + cur.n + ' @' + at.toFixed(2)); cutAt = at; if (cutFix) armCut(at); return true; };
   M.time = () => v.currentTime;
+  M.landing = () => (cur && !v.paused && v.currentTime < cur.join - .02) ? cur.join - v.currentTime : 0;      /* 지금 조각이 아직 이어 붙는 중(재생이 그 시작 자리에 안 닿음)이면 남은 초 */
+  /* 미리 받기만(2026-12-09): 파일 시각 t 가 든 조각부터 k 개를 받아 기억해 둠(버퍼엔 안 붙임) — SKIP 이 건너뛸 자리를 연출 시작 때 미리 받아, 누르는 순간 받느라 멈추지 않게 */
+  M.warm = async (f, t, k) => { if (!M.on) return; try { const n = cname(f), ix = await idx(n); if (!ix) return; const S = ix.seg; let i0 = 0; for (let i = 0; i < S.length; i++) { if (S[i].t <= t + .001) i0 = i; else break; } const i1 = Math.min(S.length - 1, i0 + (k || 2) - 1); if (!INIT[n]) INIT[n] = bytes(n, ix.init[0], ix.init[1]).then(fixInit).catch(e => { delete INIT[n]; throw e; }); INIT[n].catch(() => { }); await segBytes(n, ix, i0, i1); } catch (e) { } };
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
   M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join, fs: q.fs }, t: v.currentTime, miss: M.miss.length });
   /* 미리 준비(페이지를 연 뒤 한 번): 재생기 열기 · 모든 영상의 조각 목록(m3u8) 받아 두기 */
