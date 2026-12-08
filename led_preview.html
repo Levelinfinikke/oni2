@@ -77,7 +77,7 @@ let LCV=null,LCG=null;if(SIMM){const wr=document.createElement('div');wr.style.c
 /* 진짜 영상 그대로(2026-12-06, 999 처럼): 부모 화면의 영상(#lcdBox, 기기 액정 바로 밑 같은 자리)이 맨 위 영상이면 캔버스를 비워 그대로 비치게 —
    매 프레임 영상을 캔버스로 옮기지 않음(가벼움 + 아이폰에서 MSE 영상을 캔버스에 그리면 검게 나오는 문제). 흑백·잡음 위화감은 화면 픽셀이 필요해 캔버스에 그림 */
 function lcdDirect(s){try{if(s.rect||!s.v||/[?&]lcdcanvas/.test(location.search))return false;const X=s.fx||{},nw=Date.now();if(X.mono>nw||X.noise>nw)return false;const P=s.v.parentNode;if(!P||!P.querySelectorAll||P.id!=='lcdBox')return false;   /* 게임 화면(영상이 액정 바로 밑 #lcdBox)일 때만 — admin 편집 화면은 영상이 다른 곳이라 캔버스에 그림(2026-12-06 admin 실기 화면이 검었음) */const vs=P.querySelectorAll('video');if(vs[vs.length-1]!==s.v)return false;if(s.v.style.objectFit!=='fill')s.v.style.objectFit='fill';return true}catch(e){return false}}
-function lcdDraw(){const W=LCV.width,H=LCV.height,L=[0,0,W,H];LCG.globalCompositeOperation='source-over';LCG.globalAlpha=1;LCG.filter='none';LCG.fillStyle='#000';LCG.fillRect(0,0,W,H);simScreen(LCG,L);iwScreen(L,LCG);LSR=SR}   // 스크린 영역. 원본 영상은 좌우 여유까지 넓게 잘라 담음
+function lcdDraw(){const W=LCV.width,H=LCV.height,L=[0,0,W,H];if(SIMM){try{if(parent.ONI2COMP){LCG.clearRect(0,0,W,H);LSR=SR;return}}catch(e){}}/* Oni2 컴플리트 화면: 기기 그림 아래 #lcdBox 의 그림이 비치게 액정을 비움(2026-12-09) */LCG.globalCompositeOperation='source-over';LCG.globalAlpha=1;LCG.filter='none';LCG.fillStyle='#000';LCG.fillRect(0,0,W,H);simScreen(LCG,L);iwScreen(L,LCG);LSR=SR}   // 스크린 영역. 원본 영상은 좌우 여유까지 넓게 잘라 담음
 // 데모 영상 속 역물(로고) 낙하 타이밍: 16.95초에 떨어지며 사라짐(0.3초), 25.3초에 다시 올라오며 나타남(0.45초). 26초에 영상 반복
 // ── 조작부(lcd34) ──
 const CI={};['cOk','cHandle','cFix','cStop','cCnt','cTake','cUnder'].forEach(k=>{CI[k]=new Image();CI[k].src=D[k]});

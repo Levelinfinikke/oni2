@@ -37,7 +37,7 @@ const RANK = (function () {
   let CV = null;
   function compOn() {
     if (CV) return; COMP = false; R.compT = 0; R.compPend = 1; saveR(); S.auto = false; document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) { } });
-    const box = q('lcdUi'), im = document.createElement('img'); im.id = 'compImg'; im.alt = ''; im.src = 'icons/complete.jpg'; box.appendChild(im);
+    window.ONI2COMP = 1; const box = q('lcdBox'), im = document.createElement('img'); im.id = 'compImg'; im.alt = ''; im.src = 'icons/complete.jpg'; box.appendChild(im);
     const h = document.createElement('div'); h.id = 'compHint'; h.textContent = '기기 버튼을 누르면 종료'; box.appendChild(h);
     const a = new Audio('icons/complete.m4a'); a.loop = true; a.volume = window.ONI2VOL != null ? window.ONI2VOL : 1; a.muted = !!LS('oni2Mute'); a.play().catch(() => { });
     CV = { at: performance.now(), a };
