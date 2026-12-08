@@ -461,9 +461,9 @@ function frame(now){requestAnimationFrame(frame);const _t0=performance.now();let
  g.globalCompositeOperation='source-over';g.globalAlpha=1;g.filter='none';g.clearRect(0,0,D.W,D.H);if(DM){if(LCV)lcdDraw();else{g.fillStyle='#000';g.fillRect(SR[0],SR[1],SR[2],SR[3]);if(SIMM){simScreen(g,SR);iwScreen(SR)}else if(vid.readyState>=2)g.drawImage(vid,SR[0],SR[1],SR[2],SR[3])}}BRTv=(SIMM&&SIMV&&SIMV.lm!=='video'&&((SIMV.track&&TRKS[SIMV.track.id])||(SIMV.field&&FV.readyState>=2)))?25:55;const BRT=BRTv;g.filter='none';g.drawImage(dimBase(BRT),0,0);g.filter='brightness('+BRT+'%)';LGS=lgA>0&&DR&&SIMM?{y:lgY,a:lgA,b:lgB}:null;LOGOL=null;if(lgA>0&&!LGS){g.globalAlpha=lgA;if(lgB>.3)g.filter='brightness(55%) blur('+lgB.toFixed(1)+'px)';g.drawImage(logoSp,0,lgY);g.filter='brightness(55%)';g.globalAlpha=1}/* Oni2: 움직이는 로고는 맨 마지막에(drawLogoTop) */drawCtl(now,dt);
  // PUSH: 캡만 0.08초에 12px(원본 24px) 눌림, 뗄 때 0.16초
  pr=down?Math.min(1,pr+dt/.08):Math.max(0,pr-dt/.16);const py=Math.round(12*pr);
- // 낙하 선고지: 중력 가속 + 바닥에서 작게 튕김, 4초 뒤 천천히 원위치
+ // 낙하 선고지: 중력 가속 + 바닥에서 작게 튕김, 4초 뒤 천천히 원위치 · 2026-12-09 사용자(낙하가 바로 바뀌는 것처럼 보임): 가속 20000→2600, 떨어지는 데 0.1초→약 0.28초
  if(dropAt>0&&now>=dropAt){dropAt=-1;dropT0=now;dvel=0}
- const pd=Math.min(dt,.05);if(dropT0>0){if(now-dropT0<4000){dvel+=pd*20000;dv+=dvel*pd;if(dv>=DROP){dv=DROP;dvel=-dvel*.25;if(Math.abs(dvel)<40)dvel=0}}else{dv=Math.max(0,dv-dt*DROP/0.8);if(dv===0)dropT0=-1}}else dv=Math.max(0,dv-dt*DROP/0.8);
+ const pd=Math.min(dt,.05);if(dropT0>0){if(now-dropT0<4000){dvel+=pd*2600;dv+=dvel*pd;if(dv>=DROP){dv=DROP;dvel=-dvel*.25;if(Math.abs(dvel)<40)dvel=0}}else{dv=Math.max(0,dv-dt*DROP/0.8);if(dv===0)dropT0=-1}}else dv=Math.max(0,dv-dt*DROP/0.8);
  {const X=SIMX();if(X.drop&&X.drop!==FXD.drop){FXD.drop=X.drop;dropAt=performance.now()}if(X.rem&&X.rem!==FXD.rem){FXD.rem=X.rem;remOn=performance.now()}}   /* Oni2 선고지: 落ちブル(버튼 낙하) · 렘 고지 램프 */
  const dy=Math.round(dv+(SIMX().vib>Date.now()?((Date.now()/28|0)%2?3:0):0));   /* 버튼 진동(裏ボタン 성공) */
  if(py>0||dy>0){

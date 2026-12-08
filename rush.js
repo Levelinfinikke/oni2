@@ -129,10 +129,13 @@
     return { kind, amt, note, restart: kind === 'restart', list: L };
   }
   // 꽝 회전에 끼어드는 가짜 선고지(없으면 null): petelgeus 는 몸짓·Lv(약한 것일수록 자주), 나머지는 선고지 연출을 중간에 끊은 것
+  /* 가짜 선고지에 당첨 확정 도안이 들어가면 안 됨(사용자 2026-12-09: ggg 의 鬼鬼鬼, 3210 의 0 등). 끝 장면을 영상으로 확인해 고침 —
+     fastggg 는 0.23초부터 鬼鬼鬼 → 가짜로 안 씀 · ice 2단계는 1.37초부터 얼음이 깨지는 확정 장면 → 1.35초에서 끊음 (클립 시작 기준 초) */
+  const FAKE_NO = new Set(['live36@682.13']), FAKE_S2 = { 'live11@598.83': 1.35 };
   function fake(mode, R) {
     R = R || Math.random; let L;
     if (mode === 'petelgeuse') L = [...of(mode, 'gesture'), ...of(mode, 'lv', c => c.lv <= 4)].map(c => ({ c, b: c.b, w: c.w * (1 - (REL[c.key] || REL['lv' + c.lv] || .5)) }));
-    else { L = of(mode, 'fake').map(c => ({ c, b: c.b, w: 1 })); for (const c of of(mode, 'win')) { const s1 = tt(c, 's1'), s2 = tt(c, 's2'); if (s1) L.push({ c, b: s1, w: 3 * c.w, tag: '1단계에서 끊음' }); if (s2) L.push({ c, b: s2, w: c.w, tag: '2단계에서 끊음' }) } }
+    else { L = of(mode, 'fake').map(c => ({ c, b: c.b, w: 1 })); for (const c of of(mode, 'win')) { const fk = c.id + '@' + c.a.toFixed(2); if (FAKE_NO.has(fk)) continue; const s1 = tt(c, 's1'), s2 = FAKE_S2[fk] != null && tt(c, 's2') ? c.a + FAKE_S2[fk] : tt(c, 's2'); if (s1) L.push({ c, b: s1, w: 3 * c.w, tag: '1단계에서 끊음' }); if (s2) L.push({ c, b: s2, w: c.w, tag: '2단계에서 끊음' }) } }
     const x = wpick(L, R); return x && { id: x.c.id, a: x.c.a, b: x.b, name: x.c.name + (x.tag ? ' (' + x.tag + ')' : '') };
   }
   // 계수 중에 모드를 바꾸면(sim) 새 모드의 intro 하나만 고름
