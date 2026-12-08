@@ -11,7 +11,7 @@ window.ONI2MSE = (() => {
   M.on = true; const dir = () => (window.VBASE || '') + 'videos_mse265/', dbg = t => { M.log.push(t); if (M.log.length > 80) M.log.shift(); };
   const v = document.createElement('video'); v.id = 'vm'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true; v.muted = true; M.v = v;
   const AHEAD = 12, IX = {}, INIT = {}; let ms = null, sb = null, opened = null, ops = Promise.resolve(), cur = null, q = null, pid = 0, sid = 0, gen = 0, tailT = 0, lastInit = '', busy = false;
-  let resets = 0; const reset = () => { try { if (ms && ms.readyState === 'open') ms.endOfStream(); } catch (e) { } opened = null; sb = null; ms = null; cur = null; q = null; lastInit = ''; tailT = 0; ops = Promise.resolve(); sid++; gen++; busy = false;      /* 옛 버퍼에 걸려 끝나지 않는 받기·붙이기는 버림 */ try { v.removeAttribute('src'); v.load(); } catch (e) { } };
+  let resets = 0; const reset = () => { try { if (ms && ms.readyState === 'open') ms.endOfStream(); } catch (e) { } opened = null; sb = null; ms = null; cur = null; q = null; lastInit = ''; tailT = 0; ops = Promise.resolve(); sid++; gen++; busy = false; if (M.segClear) M.segClear();      /* 옛 버퍼에 걸려 끝나지 않는 받기·붙이기는 버림 */ try { v.removeAttribute('src'); v.load(); } catch (e) { } };
   /* 버퍼·디코드 오류: 배포판은 MSE 영상뿐이라 끄면 게임이 멈춤 → 3번까지는 재생기를 새로 열고 엔진이 지금 연출을 이어 가게 함 (2026-12-05) */
   let lastFail = 0; const fail = e => { if (!M.on) return; const nw = performance.now(); if (nw - lastFail > 60000) resets = 0; lastFail = nw; if ((sb || gen > 0) && resets < 3) {      /* 1분 넘게 오류가 없었으면 다시 3번 */ resets++; dbg('MSE 다시 열기(' + resets + '): ' + (e && e.message || e)); console.warn('[Oni2] MSE 다시 열기', e); reset(); if (M.onReset) setTimeout(M.onReset, 0); return; } M.on = false; dbg('MSE 끔: ' + (e && e.message || e)); console.warn('[Oni2] MSE 끔', e); if (M.onFail) M.onFail(); };
   const cname = f => String(f).split('/').pop().replace(/\.mp4$/, '');
@@ -37,7 +37,8 @@ window.ONI2MSE = (() => {
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
   /* 받은 조각 기억(2026-12-09 SKIP 연타 렉): 끊고 이어 붙일 때 이미 받았던 조각을 버퍼에서 지웠다 다시 붙이는데, 그때마다 새로 받느라 이음매에서 멈칫했음
      → 조각(키프레임 하나 단위)마다 최근 것을 메모리에 들고 있다가(최대 SEGMAX 바이트, 오래된 것부터 버림) 다시 붙일 땐 받지 않음. M.warm 은 붙이지 않고 받아만 둠 */
-  const SEGC = new Map(), SEGP = new Map(), SEGMAX = 20 * 1048576; let segSz = 0;
+  const LOWMEM = !!window.ManagedMediaSource || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));      /* 아이폰·휴대폰: 메모리가 적어(2026-12-09 신고: SKIP 연타 뒤 화면이 꺼지고 페이지가 다시 열림) 조각 기억을 작게 */
+  const SEGC = new Map(), SEGP = new Map(), SEGMAX = (LOWMEM ? 4 : 20) * 1048576; let segSz = 0; M.segClear = () => { SEGC.clear(); segSz = 0; };
   const segPut = (k, b) => { if (SEGC.has(k)) { segSz -= SEGC.get(k).byteLength; SEGC.delete(k); } SEGC.set(k, b); segSz += b.byteLength; while (segSz > SEGMAX && SEGC.size > 1) { const k0 = SEGC.keys().next().value; segSz -= SEGC.get(k0).byteLength; SEGC.delete(k0); } };
   const segGet = k => { const b = SEGC.get(k); if (b) { SEGC.delete(k); SEGC.set(k, b); } return b; };
   const segBytes = async (n, ix, i0, i1) => { const S = ix.seg, parts = []; let all = true;
@@ -89,11 +90,13 @@ window.ONI2MSE = (() => {
     catch (e) { if (g !== gen) { } else if (e && e.net) { dbg('받기 실패(다시 시도) ' + e.message); } else fail(e); } finally { if (g === gen) busy = false; } if (did && g === gen) setTimeout(pump, 0); };      /* 받기 실패는 3초 뒤 그 조각을 다시 받음(MSE 를 끄지 않음) */
   setInterval(pump, 150);
   /* 멈춤 감시: 재생 중인데 0.9초 넘게 시각이 그대로면 → 데이터가 없으면 다시 받고, 있으면 살짝 다시 찾아가 깨움 */
-  { let lt = -1, lm = 0, sk = 0, skn = 0, skR = -1e9, nudge = 0; setInterval(() => { if (!M.on || !cur || window.__hold) { lm = 0; sk = 0; return; } const now = performance.now(), t = v.currentTime;
+  { let lt = -1, lm = 0, sk = 0, skn = 0, skR = -1e9, nudge = 0, rpT = -1, rpN = 0; setInterval(() => { if (!M.on || !cur || window.__hold) { lm = 0; sk = 0; return; } const now = performance.now(), t = v.currentTime;
     if (v.seeking) { if (!sk) sk = now; else if (now - sk > 2000) { sk = now; if (++skn >= 3 && now - skR > 20000 && M.onReset) { skn = 0; skR = now; sk = 0; dbg('찾기 멈춤 → 재생기 새로 ' + t.toFixed(2)); reset(); setTimeout(M.onReset, 0); return; }      /* 2026-12-07 신고: 같은 자리로 2초마다 다시 찾기만 되풀이하며 14초 멈춤 → 6초째엔 재생기를 새로 열고 엔진이 지금 연출을 이어 틂(20초에 한 번까지) */ const b = bufAt(t); if (b != null) { try { v.currentTime = b + .001; } catch (e) { } } else { cur.app.clear(); pump(); } dbg('찾기 다시 ' + t.toFixed(2)); } return; } sk = 0; skn = 0;
     if (v.paused || t >= cur.end - .06) { lm = 0; return; }
     if (Math.abs(t - lt) > .001) { lt = t; lm = now; nudge = 0; return; } if (!lm) { lm = now; return; }
-    if (now - lm > 900) { lm = now; const b = bufAt(t); if (b == null) { cur.app.clear(); if (q) q.app.clear(); pump(); dbg('데이터 다시 받기 ' + t.toFixed(2)); } else if (nudge++ < 4) { try { v.currentTime = b + .001; } catch (e) { } dbg('깨우기 ' + t.toFixed(2)); } } }, 250); }
+    if (now - lm > 900) { lm = now; const b = bufAt(t); if (b == null) { if (Math.abs(t - rpT) < .05) rpN++; else { rpN = 1; rpT = t; }
+        if (rpN >= 3) { let to = null; try { const B = sb.buffered; for (let i = 0; i < B.length; i++) if (B.start(i) > t && B.start(i) - t < 3) { to = B.start(i) + .001; break; } } catch (e) { } if (to != null) { rpN = 0; try { v.currentTime = to; } catch (e) { } dbg('빈틈 건너뜀 ' + t.toFixed(2) + ' → ' + to.toFixed(2)); return; } }      /* 같은 자리에서 세 번째: 뒤에 받아 둔 곳이 있으면 거기로(아이폰에서 끊은 자리 데이터가 끝내 안 들어와 같은 자리를 끝없이 다시 받았음, 2026-12-07·09 신고) */
+        if (rpN <= 4 || rpN % 4 === 0) { cur.app.clear(); if (q) q.app.clear(); pump(); dbg('데이터 다시 받기 ' + t.toFixed(2)); } }      /* 다섯 번째부터는 4번에 한 번만(약 3.6초) 다시 받음 — 쉴 새 없이 다시 받아 붙이다 메모리가 모자라 페이지가 꺼지지 않게 */ else if (nudge++ < 4) { try { v.currentTime = b + .001; } catch (e) { } dbg('깨우기 ' + t.toFixed(2)); } } }, 250); }
   v.addEventListener('seeking', () => setTimeout(pump, 0)); v.addEventListener('waiting', () => setTimeout(pump, 0));
   /* 화면만 멈춤 감시(2026-12-06 사용자: '소리는 나는데 영상이 3~5초 멈췄다 이어짐'): 재생 시각은 흐르는데 화면 프레임이 0.7초 넘게 안 나오면
      → 그 자리로 살짝 다시 찾아가 디코더를 깨움(2.5초에 한 번까지) · 멈춤 기록(ONI2_STALL, 신고에 같이 감)에 '화면만' 으로 남김.
