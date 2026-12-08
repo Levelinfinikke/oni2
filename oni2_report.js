@@ -2,6 +2,12 @@
    PLAY 창 '?' 옆 '신고' 버튼 → 종류·한 줄 설명(선택) → 보내기. 함께 보내는 것: 최근 연출·입력 기록(엔진 ENG.hist), 지금 길(ENG.route), 재생기·MSE 기록,
    멈춤 기록(진단 창), 오류, 미리 받기 상태, 커스텀 설정, 기기 정보(브라우저·화면 크기·웹 앱 여부·기기 스펙 dev: 그래픽 장치·CPU 수·메모리·운영체제·기종·주사율·망), 액정 작은 사진. 이름·랭킹 닉네임 같은 개인정보는 보내지 않음.
    서버: oni2rank Worker POST /report (같은 기기 시간당 10건) */
+/* 렉 재기(2026-12-09): 신고에 '화면 처리가 얼마나 밀렸나'를 같이 보냄 — 0.1초 타이머가 늦게 온 만큼(메인 스레드가 바빴던 시간)과 화면 갱신 횟수, 기기 그림의 WebGL 여부·한 번 그리는 시간 */
+(() => { const L = []; let last = performance.now(), fr = 0, frT = performance.now(), fps = []; setInterval(() => { const n = performance.now(), d = n - last - 100; last = n; if (document.hidden) return; L.push(Math.max(0, d)); if (L.length > 600) L.shift(); }, 100);
+  const rf = () => { fr++; const n = performance.now(); if (n - frT >= 1000) { if (!document.hidden) { fps.push(Math.round(fr * 1000 / (n - frT))); if (fps.length > 60) fps.shift(); } fr = 0; frT = n; } requestAnimationFrame(rf); }; requestAnimationFrame(rf);
+  window.ONI2_PERF = () => { const s = L.slice().sort((a, b) => a - b), q = p => s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))]) : null; let led = null; try { const w = document.getElementById('mach').contentWindow; led = { gl: w.eval('typeof GLON!=="undefined"?GLON:null'), frc: +(+w.eval('typeof FRC!=="undefined"?FRC:0')).toFixed(1), lite: w.eval('typeof LITE!=="undefined"?LITE:null') }; } catch (e) { }
+    return { lagMed: q(.5), lag90: q(.9), lagMax: q(1), over50: s.filter(x => x > 50).length, n: s.length, fps: fps.slice(-20), led }; };
+})();
 (() => {
   const API = window.ONI2_RANK_API || 'https://oni2rank.bomullee88.workers.dev';
   const KINDS = ['화면이 안 나옴 · 검은 화면', '멈춤 · 렉', '분기 · 연출 순서가 실기와 다름', '버튼 · SKIP 반응이 이상함', '소리', 'LED · 기기 그림', '기타'];
@@ -36,7 +42,7 @@
       now: pl, route, hist,
       mse: { on: !!M.on, mms: !!window.ManagedMediaSource, state: ms, log: (M.log || []).slice(-40), miss: (M.miss || []).slice(-15) },
       vid: v ? { rs: v.readyState, paused: v.paused, t: +(+v.currentTime || 0).toFixed(2), err: v.error ? v.error.code : null, w: v.videoWidth, h: v.videoHeight } : null, dev: dev(v),
-      stall: (window.ONI2_STALL || []).slice(-12), gap: (window.ONI2_GAP || []).slice(-20), err: (window.ONI2_ERR || []).slice(), dl: window.ONI2DL || null, sw,
+      stall: (window.ONI2_STALL || []).slice(-12), gap: (window.ONI2_GAP || []).slice(-20), err: (window.ONI2_ERR || []).slice(), dl: window.ONI2DL || null, sw, perf: window.ONI2_PERF ? window.ONI2_PERF() : null,
       cust: LSj('oni2Cust'), lcd: shot()
     };
   }
