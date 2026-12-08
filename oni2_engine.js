@@ -46,17 +46,18 @@ const ENG = (function () {
   }
   const clipName = c => c ? (c.file || (c.id + ' ' + (+c.a).toFixed(2) + '~' + (+c.b).toFixed(2))) + (c.name || c.n ? ' (' + (c.name || c.n) + ')' : '') : '?';
 
+  const fT = (u, ms) => { let sg; try { sg = AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined; } catch (e) { } return fetch(u, { cache: 'no-cache', signal: sg }); };      /* 불러오기 시간 제한(2026-12-09): 망이 멈추면(VPN 등) 시작이 끝없이 기다리지 않게 */
   async function load() {
     DS = window.ONI2_MARKS || {}; BS = window.ONI2_BSBE || {}; GIM = window.ONI2_GIM || {};
     let rep = null;
-    for (const u of ['videos/_report.json', (window.VBASE || '') + 'videos/_report.json']) { if (rep) break; if (!u || (u !== 'videos/_report.json' && !window.VBASE)) continue; try { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) rep = await r.json(); } catch (e) { } }
+    for (const u of ['videos/_report.json', (window.VBASE || '') + 'videos/_report.json']) { if (rep) break; if (!u || (u !== 'videos/_report.json' && !window.VBASE)) continue; try { const r = await fT(u, 20000); if (r.ok) rep = await r.json(); } catch (e) { } }
     if (!rep) throw new Error(location.protocol === 'file:' ? '파일을 바로 열면(file://) 브라우저가 영상 목록을 읽지 못하게 막아요. ReZeroSim 폴더의 oni2_preview.bat 으로 열어 주세요.' : 'videos/_report.json 을 읽지 못했어요');
     EXP = rep.filter(e => e.file); if (MX.on && MX.warm) MX.warm([...new Set(EXP.map(e => e.file))]);
     for (const e of EXP) if (/^mid( |$)/.test(e.n || '')) { RISE[e.file] = 2; MIDK[e.file] = 1; }      /* mid 계열: 자동 분석 낙하는 실측 움직임 'mid'(일정한 속도로 천천히 상승)로 — 편집 화면에서 직접 정한 낙하는 그대로 */
-    try { const r = await fetch('data/tune.json', { cache: 'no-cache' }); if (r.ok) TUNE = await r.json() || {}; } catch (e) { }
-    if (window.VBASE) try { const r = await fetch(window.VBASE + 'tune.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (j && typeof j === 'object') TUNE = j; } } catch (e) { }      /* 편집 화면(#admin)에서 저장한 값(R2 버킷 oni2 의 tune.json)이 있으면 그것을 씀 */      /* 편집 화면(tools/edit.html)에서 정한 자르기·낙하·진동 */
-    try { const r = await fetch('data/btn_be.json', { cache: 'no-cache' }); if (r.ok) BTNBE = await r.json() || {}; } catch (e) { }      /* 액정 속 PUSH 버튼이 떠 있는 구간(src/oni2_btn_scan.py): hakugei attack 등 */
-    try { const r = await fetch('data/auto_tune.json', { cache: 'no-cache' }); if (r.ok) AUTO = await r.json() || {}; } catch (e) { }      /* 자동 제안(src/oni2_auto_tune.py): 로고 움직임 30fps 분석으로 찍은 낙하 · RUSH 마지막 10회 진동 — 직접 정한 것이 없는 영상에만 */
+    try { const r = await fT('data/tune.json', 8000); if (r.ok) TUNE = await r.json() || {}; } catch (e) { }
+    if (window.VBASE) try { const r = await fT(window.VBASE + 'tune.json?t=' + Math.floor(Date.now() / 60000), 6000); if (r.ok) { const j = await r.json(); if (j && typeof j === 'object') TUNE = j; } } catch (e) { }      /* 편집 화면(#admin)에서 저장한 값(R2 버킷 oni2 의 tune.json)이 있으면 그것을 씀 */      /* 편집 화면(tools/edit.html)에서 정한 자르기·낙하·진동 */
+    try { const r = await fT('data/btn_be.json', 8000); if (r.ok) BTNBE = await r.json() || {}; } catch (e) { }      /* 액정 속 PUSH 버튼이 떠 있는 구간(src/oni2_btn_scan.py): hakugei attack 등 */
+    try { const r = await fT('data/auto_tune.json', 8000); if (r.ok) AUTO = await r.json() || {}; } catch (e) { }      /* 자동 제안(src/oni2_auto_tune.py): 로고 움직임 30fps 분석으로 찍은 낙하 · RUSH 마지막 10회 진동 — 직접 정한 것이 없는 영상에만 */
     for (const f in AUTO) if (AUTO[f].drop && !(TUNE[f] && TUNE[f].drop)) GIM[f] = { ev: AUTO[f].drop.map(e => e.slice()) };
     for (const f in TUNE) if (TUNE[f] && TUNE[f].drop) GIM[f] = { ev: TUNE[f].drop.map(e => e.slice()) };
     /* RUSH 뼈대 시작·끝은 marks 의 rush_○○_body 분기를 따름(index 에서 자른 값). 고정값 근처(±10초)에 그 분기가 있으면 시작 = 분기 시각, 끝 = 다음 분기 */
@@ -138,7 +139,7 @@ const ENG = (function () {
     MPEND = null; LASTF = c.file; play_ = { clip: c, cb, v, label, toff: r.off, be: Math.min(c.b, r.end - .15), tk: my }; if (c._bt != null) play_.bt = c._bt; if (c._c0) play_.c0 = 1; if (HOOK.now) HOOK.now(label || ''); hist('clip', { l: label || '', f: String(c.file).split('/').pop(), a: +(c.a || 0).toFixed(2), b: +(+c.b || 0).toFixed(2), mse: r.flow ? '이어짐' : r.hit ? '찾아감(예약)' : '찾아감', ms: Math.round(performance.now() - t0) });
     { const o = c.src, other = o === F.idle ? F.normal : o === F.normal ? F.idle : null; if (o === F.normal) prePrep(); if (other) setTimeout(() => { if (play_ && play_.clip.src === o && !PRE && !SEQ && !IDLECUT && !FLOWING) prep(other); }, 800); }      /* 대기 ↔ 통상 회전: 서로를 미리 받아 둠(2026-12-06 — 전엔 넘어갈 때마다 그 순간에 받음, 휴대폰에서 멈칫). 회전 결과로 미리 받는 리치·당첨이 먼저 */      /* be: MSE 는 영상 끝에서 ended 가 안 됨 → 실제 끝 조금 앞을 끝으로 */
     { const G = window.ONI2_GAP = window.ONI2_GAP || []; G.push({ ms: Math.round(performance.now() - t0), pre: r.flow, mse: 1, label: label || '' }); if (G.length > 200) G.shift(); }
-    if (MX.warm && !c.loop && isFinite(+c.b)) { const pw = play_; setTimeout(() => { if (play_ !== pw || pw.clip.loop) return; const e = pw.be != null ? pw.be : pw.clip.b, to = e - 1.5; if (to > tf(pw) + 1) MX.warm(c.file, MX.kf ? MX.kf(c.file, to) : to, 2); }, 300); }      /* SKIP 이 건너뛸 자리(끝 1.5초 전, 키프레임)를 미리 받아 둠(2026-12-09 SKIP 연타 렉) — 0.3초 뒤: 지금 영상 첫 부분을 먼저 받게 */
+    if (MX.prefetch && !c.loop && isFinite(+c.b)) { const pw = play_; setTimeout(() => { if (play_ !== pw || pw.clip.loop) return; const e = pw.be != null ? pw.be : pw.clip.b, to = e - 1.5; if (to > tf(pw) + 1) MX.prefetch(c.file, MX.kf ? MX.kf(c.file, to) : to, 2); }, 300); }      /* SKIP 이 건너뛸 자리(끝 1.5초 전, 키프레임)를 미리 받아 둠(2026-12-09 SKIP 연타 렉) — 0.3초 뒤: 지금 영상 첫 부분을 먼저 받게 */
   }
   function playV(c, cb, label, keepTok) {
     const n = 1 - cur, v = V[n], my = keepTok, src = vsrc(c.file), t0 = performance.now(), pre = v.dataset.src === src && Math.abs(v.currentTime - (c.a || 0)) < .1;

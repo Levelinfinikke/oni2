@@ -36,7 +36,7 @@ window.ONI2MSE = (() => {
   const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4' + (SZN[n] ? '?s=' + SZN[n] : ''), { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
   /* 받은 조각 기억(2026-12-09 SKIP 연타 렉): 끊고 이어 붙일 때 이미 받았던 조각을 버퍼에서 지웠다 다시 붙이는데, 그때마다 새로 받느라 이음매에서 멈칫했음
-     → 조각(키프레임 하나 단위)마다 최근 것을 메모리에 들고 있다가(최대 SEGMAX 바이트, 오래된 것부터 버림) 다시 붙일 땐 받지 않음. M.warm 은 붙이지 않고 받아만 둠 */
+     → 조각(키프레임 하나 단위)마다 최근 것을 메모리에 들고 있다가(최대 SEGMAX 바이트, 오래된 것부터 버림) 다시 붙일 땐 받지 않음. M.prefetch 는 붙이지 않고 받아만 둠 */
   const LOWMEM = !!window.ManagedMediaSource || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));      /* 아이폰·휴대폰: 메모리가 적어(2026-12-09 신고: SKIP 연타 뒤 화면이 꺼지고 페이지가 다시 열림) 조각 기억을 작게 */
   const SEGC = new Map(), SEGP = new Map(), SEGMAX = (LOWMEM ? 4 : 20) * 1048576; let segSz = 0; M.segClear = () => { SEGC.clear(); segSz = 0; };
   const segPut = (k, b) => { if (SEGC.has(k)) { segSz -= SEGC.get(k).byteLength; SEGC.delete(k); } SEGC.set(k, b); segSz += b.byteLength; while (segSz > SEGMAX && SEGC.size > 1) { const k0 = SEGC.keys().next().value; segSz -= SEGC.get(k0).byteLength; SEGC.delete(k0); } };
@@ -142,7 +142,7 @@ window.ONI2MSE = (() => {
   M.time = () => v.currentTime;
   M.landing = () => (cur && !v.paused && v.currentTime < cur.join - .02) ? cur.join - v.currentTime : 0;      /* 지금 조각이 아직 이어 붙는 중(재생이 그 시작 자리에 안 닿음)이면 남은 초 */
   /* 미리 받기만(2026-12-09): 파일 시각 t 가 든 조각부터 k 개를 받아 기억해 둠(버퍼엔 안 붙임) — SKIP 이 건너뛸 자리를 연출 시작 때 미리 받아, 누르는 순간 받느라 멈추지 않게 */
-  M.warm = async (f, t, k) => { if (!M.on) return; try { const n = cname(f), ix = await idx(n); if (!ix) return; const S = ix.seg; let i0 = 0; for (let i = 0; i < S.length; i++) { if (S[i].t <= t + .001) i0 = i; else break; } const i1 = Math.min(S.length - 1, i0 + (k || 2) - 1); if (!INIT[n]) INIT[n] = bytes(n, ix.init[0], ix.init[1]).then(fixInit).catch(e => { delete INIT[n]; throw e; }); INIT[n].catch(() => { }); await segBytes(n, ix, i0, i1); } catch (e) { } };
+  M.prefetch = async (f, t, k) => { if (!M.on) return; try { const n = cname(f), ix = await idx(n); if (!ix) return; const S = ix.seg; let i0 = 0; for (let i = 0; i < S.length; i++) { if (S[i].t <= t + .001) i0 = i; else break; } const i1 = Math.min(S.length - 1, i0 + (k || 2) - 1); if (!INIT[n]) INIT[n] = bytes(n, ix.init[0], ix.init[1]).then(fixInit).catch(e => { delete INIT[n]; throw e; }); INIT[n].catch(() => { }); await segBytes(n, ix, i0, i1); } catch (e) { } };
   M.leave = () => { cur = null; try { v.pause(); } catch (e) { } };
   M.state = () => ({ cur: cur && { n: cur.n, join: cur.join, end: cur.end }, q: q && { n: q.n, join: q.join, fs: q.fs }, t: v.currentTime, miss: M.miss.length });
   /* 미리 준비(페이지를 연 뒤 한 번): 재생기 열기 · 모든 영상의 조각 목록(m3u8) 받아 두기 */
