@@ -149,7 +149,7 @@ const UI = (function () {
     const f = v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString(), cu = full[full.length - 1][1]; x.font = '700 19px "Malgun Gothic",system-ui,sans-serif';      /* 맨 위 글씨는 전체 기록 기준 */
     x.textAlign = 'left'; x.fillStyle = cu >= 0 ? '#ffd27a' : '#7fc4ff'; x.fillText('총 수지 ' + f(cu), pl, 17);
     let fx = -Infinity, fn = Infinity; for (const p of full) { if (p[1] > fx) fx = p[1]; if (p[1] < fn) fn = p[1]; }
-    x.textAlign = 'right'; x.fillStyle = '#8a8a8a'; x.font = '600 14px "Malgun Gothic",system-ui,sans-serif'; x.fillText('최고 ' + f(Math.max(0, fx)) + '  최저 ' + f(fn), W - pr, 16);
+    x.textAlign = 'right'; x.fillStyle = '#8a8a8a'; x.font = '600 14px "Malgun Gothic",system-ui,sans-serif'; { const sw = q('gvT'), gw = sw && !sw.hidden && sw.classList.contains('ongr') && c.clientWidth ? (sw.offsetWidth + 6) * W / c.clientWidth : 0; const lw = (x.save(), x.font = '700 19px "Malgun Gothic",system-ui,sans-serif', x.measureText('총 수지 ' + f(cu)).width + 10); x.restore(); const tx = '최고 ' + f(Math.max(0, fx)) + '  최저 ' + f(fn), room = W - pr - gw - pl - lw, tw = x.measureText(tx).width; if (tw > room) x.font = '600 ' + Math.max(9, Math.floor(14 * room / tw)) + 'px "Malgun Gothic",system-ui,sans-serif'; x.fillText(tx, W - pr - gw, 16); }      /* 오른쪽 위 7D/ALL 스위치 자리 비움 · 총 수지와 겹치면 글씨를 줄임 */
   }
   let dirty = true; const redraw = () => { dirty = true; };
   setInterval(() => { if (dirty) { dirty = false; draw(); gDraw(); } }, 200);

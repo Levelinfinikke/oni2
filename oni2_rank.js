@@ -202,7 +202,7 @@ const RANK = (function () {
     const L = q('rRankL'), P = q('rPod'), M = q('rMe'); L.textContent = ''; P.textContent = ''; M.textContent = ''; q('rRankT').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === RT));
     { const e = q('rkBust'), n = RD && RD.bust; if (e) { e.hidden = typeof n !== 'number'; if (!e.hidden) e.textContent = '파산 ' + n.toLocaleString() + '회'; } }      /* 이번 시즌 총 파산 횟수(서버 /rank 의 bust, 2026-12-07) */
     { const b = q('rkBust'), n = RD && RD.house; let e = q('rkHouse'); if (!e && b) { e = document.createElement('span'); e.id = 'rkHouse'; e.title = '이번 시즌 업장 수익(모든 플레이어가 잃은 만큼, 구슬당 4엔, 1분마다 갱신)'; b.after(e); }
-      if (e) { e.hidden = typeof n !== 'number'; if (!e.hidden) e.innerHTML = '<span class="' + (n >= 0 ? 'cg' : 'hneg') + '">업장 수익 ' + (n >= 0 ? '+' : '−') + nf(Math.abs(n)) + '</span>' + UY; } }      /* 업장 수익(서버 /rank 의 house, 엔, 2026-12-08) */
+      if (e) { e.hidden = typeof n !== 'number'; if (!e.hidden) e.innerHTML = '<span class="' + (n >= 0 ? 'cg' : 'hneg') + '">업장 ' + (n >= 0 ? '+' : '−') + nf(Math.abs(n)) + '</span>' + UY; } }      /* 업장 수익(서버 /rank 의 house, 엔, 2026-12-08) */
     q('rRankGo').hidden = !!R.on; q('rRankQ').hidden = !R.on; if (R.on && !quitArm) qPaint(q('rRankQ'), 0);
     const mine = { cash: +(LS('oni2Best') || 0), ichi: +(LS('oni2BestIc') || 0), spins: +(LS('oni2BestSp') || 0) }[RT];
     if (!RD) { L.innerHTML = '<p>…</p>'; return; }
@@ -238,7 +238,7 @@ const RANK = (function () {
   q('rRankGo').onclick = () => { q('rRankGo').blur(); q('rRank').hidden = true; if (!R.on) openSet(); };
   /* 시즌(매달, 한국 시간): 남은 시간 · 명예의 전당. 시즌이 바뀌면 진행 중인 판은 정리 */
   let TOFF = 0; const kNow = () => Date.now() + TOFF, snNow = () => { const d = new Date(kNow() + 9 * HOUR); return String(d.getUTCFullYear() % 100).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'); }, snEnd = () => { const d = new Date(kNow() + 9 * HOUR); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - 9 * HOUR; };
-  function cdPaint() { const t = Math.max(0, snEnd() - kNow()), p = n => String(n).padStart(2, '0'); q('rkCd').textContent = '시즌 ' + Math.floor(t / DAYMS) + '일 ' + p(Math.floor(t / HOUR) % 24) + ':' + p(Math.floor(t / 60000) % 60) + ':' + p(Math.floor(t / 1000) % 60); }
+  function cdPaint() { const t = Math.max(0, snEnd() - kNow()), p = n => String(n).padStart(2, '0'); q('rkCd').innerHTML = '<span class="cdL">시즌</span><b>' + p(Math.floor(t / DAYMS)) + ':' + p(Math.floor(t / HOUR) % 24) + ':' + p(Math.floor(t / 60000) % 60) + ':' + p(Math.floor(t / 1000) % 60) + '</b>'; }      /* 2026-12-08: 제목 밑, 일:시:분:초 */
   setInterval(() => { if (!q('rRank').hidden) cdPaint(); if (R.on && R.sn && R.sn !== snNow() && S.state === 'normal' && !S.busy) { if (!R.sv) { toast('새 시즌이 시작돼 진행 중이던 판을 정리했어요'); finish('season'); } else if (Date.now() - (snChk || 0) > 15000) { snChk = Date.now(); svSync(); } } }, 1000);      /* 서버 지갑: 이 기기 시계로 끝내지 않고 서버에 물어 봄 — 서버가 시즌을 닫았으면 /draw 가 'ended · season' 으로 답해 그때 정리(2026-12-05) */
   let snChk = 0;
   q('rkHof').onclick = () => { q('rkHof').blur(); q('rHof').hidden = false; const B = q('rHofB'); B.innerHTML = '<p class="hfE">불러오는 중…</p>';
@@ -269,7 +269,8 @@ const RANK = (function () {
     setTimeout(poll, 6000); setInterval(poll, 60000);
     const w = q('wReset'); if (w && w.parentNode) { const row = document.createElement('div'); row.id = 'wRstRow'; w.parentNode.insertBefore(row, w); row.appendChild(w);
       /* 그래프 보기 스위치(999 웹판과 같음): 7D = 최근 7 DAY, ALL = 전체(빨간 선은 7일마다). 챌린지·통상 모두(통상은 4,000회전 = 하루). 7D 에선 그래프를 가로로 끌어 지난 날 보기 */
-      const GV = window.ONI2_GV = { v: LS('oni2GV') === 'all' ? 'all' : '7d', off: 0 }, gv = document.createElement('div'); gv.id = 'gvT'; gv.setAttribute('role', 'switch'); gv.title = '그래프 기간: 최근 7일 / 전체'; gv.innerHTML = '<span>7D</span><span>ALL</span><i></i>'; row.appendChild(gv);
+      const GV = window.ONI2_GV = { v: LS('oni2GV') === 'all' ? 'all' : '7d', off: 0 }, gv = document.createElement('div'); gv.id = 'gvT'; gv.setAttribute('role', 'switch'); gv.title = '그래프 기간: 최근 7일 / 전체'; gv.innerHTML = '<span>7D</span><span>ALL</span><i></i>';
+      { const c = q('gCv'); if (c) { const gp = document.createElement('div'); gp.className = 'gvHost'; c.parentNode.insertBefore(gp, c); gp.appendChild(c); gv.classList.add('ongr'); gp.appendChild(gv); } else row.appendChild(gv); }      /* 2026-12-08 사용자: 그래프 오른쪽 위 */
       const gvPaint = () => { gv.hidden = false; gv.classList.toggle('all', GV.v === 'all'); gv.setAttribute('aria-checked', GV.v === 'all'); gv.querySelector('i').textContent = GV.v === 'all' ? 'ALL' : '7D'; }; gvPaint(); setInterval(gvPaint, 1000);
       gv.addEventListener('click', () => { GV.v = GV.v === 'all' ? '7d' : 'all'; GV.off = 0; LS('oni2GV', GV.v); gvPaint(); UI.redraw(); });
       const gc = q('gCv'); if (gc) { let dg = null; gc.addEventListener('pointerdown', e => { if (!gc.classList.contains('gv7')) return; e.preventDefault(); e.stopPropagation(); dg = { x: e.clientX, o: GV.off }; try { gc.setPointerCapture(e.pointerId); } catch (_) { } });
