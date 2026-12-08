@@ -148,8 +148,10 @@ const UI = (function () {
     }
     const f = v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString(), cu = full[full.length - 1][1]; x.font = '700 19px "Malgun Gothic",system-ui,sans-serif';      /* 맨 위 글씨는 전체 기록 기준 */
     x.textAlign = 'left'; x.fillStyle = cu >= 0 ? '#ffd27a' : '#7fc4ff'; x.fillText('총 수지 ' + f(cu), pl, 17);
-    let fx = -Infinity, fn = Infinity; for (const p of full) { if (p[1] > fx) fx = p[1]; if (p[1] < fn) fn = p[1]; }
-    x.textAlign = 'right'; x.fillStyle = '#8a8a8a'; x.font = '600 14px "Malgun Gothic",system-ui,sans-serif'; { const sw = q('gvT'), gw = sw && !sw.hidden && sw.classList.contains('ongr') && c.clientWidth ? (sw.offsetWidth + 6) * W / c.clientWidth : 0; const lw = (x.save(), x.font = '700 19px "Malgun Gothic",system-ui,sans-serif', x.measureText('총 수지 ' + f(cu)).width + 10); x.restore(); const tx = '최고 ' + f(Math.max(0, fx)) + '  최저 ' + f(fn), room = W - pr - gw - pl - lw, tw = x.measureText(tx).width; if (tw > room) x.font = '600 ' + Math.max(9, Math.floor(14 * room / tw)) + 'px "Malgun Gothic",system-ui,sans-serif'; x.fillText(tx, W - pr - gw, 16); }      /* 오른쪽 위 7D/ALL 스위치 자리 비움 · 총 수지와 겹치면 글씨를 줄임 */
+    if (g.length > 2) {      /* 2026-12-08 사용자: 최고/최저는 오른쪽 위 글씨 대신 그래프 안 그 점에 직접(보이는 구간 기준) */
+      let a = g[0], b = g[0]; for (const p of g) { if (p[1] > a[1]) a = p; if (p[1] < b[1]) b = p; }
+      const one = (p, col, txt, up) => { const px = X(p[0]), py = Y(p[1]); x.save(); x.fillStyle = col; x.beginPath(); x.arc(px, py, 4.5, 0, 7); x.fill(); x.font = '700 18px "Malgun Gothic",system-ui,sans-serif'; const tw = x.measureText(txt).width, tx = Math.min(Math.max(px - tw / 2, pl), W - pr - tw); let ty = up ? py - 10 : py + 24; if (up && ty - 16 < pt) ty = py + 24; if (!up && ty > Hh - pb) ty = py - 10; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(txt, tx, ty); x.fillText(txt, tx, ty); x.restore(); };
+      if (a[1] > 0) one(a, '#ffd76a', '최고 ' + f(a[1]), true); if (b[1] < 0) one(b, '#7fc4ff', '최저 ' + f(b[1]), false); }
   }
   let dirty = true; const redraw = () => { dirty = true; };
   setInterval(() => { if (dirty) { dirty = false; draw(); gDraw(); } }, 200);
