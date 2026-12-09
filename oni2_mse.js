@@ -91,10 +91,18 @@ window.ONI2MSE = (() => {
   /* 화면만 멈춤 감시(2026-12-06 사용자: '소리는 나는데 영상이 3~5초 멈췄다 이어짐'): 재생 시각은 흐르는데 화면 프레임이 0.7초 넘게 안 나오면
      → 그 자리로 살짝 다시 찾아가 디코더를 깨움(2.5초에 한 번까지) · 멈춤 기록(ONI2_STALL, 신고에 같이 감)에 '화면만' 으로 남김.
      페이지가 느리게 돌 때(숨은 창 · 백그라운드)는 화면 갱신 자체가 느리므로 판단하지 않음 */
-  if (v.requestVideoFrameCallback) { let lf = performance.now(), lmt = 0, raf = performance.now(), tk = performance.now(), fixAt = 0, rn = 0, rn0 = 0, rt0 = performance.now(), slow = 0;
-    const fcb = (now, md) => { lf = performance.now(); lmt = md && md.mediaTime != null ? md.mediaTime : v.currentTime; v.requestVideoFrameCallback(fcb); }; v.requestVideoFrameCallback(fcb);
+  if (v.requestVideoFrameCallback) { let lf = performance.now(), lmt = 0, raf = performance.now(), tk = performance.now(), fixAt = 0, rn = 0, rn0 = 0, rt0 = performance.now(), slow = 0, lf2 = performance.now(), hard = 0, hardAt = 0, dq0 = 0;
+    const fcb = (now, md) => { lf = performance.now(); lf2 = lf; hard = 0; lmt = md && md.mediaTime != null ? md.mediaTime : v.currentTime; v.requestVideoFrameCallback(fcb); }; v.requestVideoFrameCallback(fcb);
     const rl = () => { raf = performance.now(); rn++; requestAnimationFrame(rl); }; requestAnimationFrame(rl);
     setInterval(() => { const now = performance.now(), t = v.currentTime, tk0 = tk; tk = now; if (now - rt0 >= 900) { slow = (rn - rn0) / (now - rt0) * 1000 < 20 ? now : slow; rn0 = rn; rt0 = now; }      /* 화면 갱신이 초당 20번 아래(가려진 창·절전)면 영상 프레임 알림도 안 와서 멀쩡한 재생을 멈춤으로 잘못 보고 계속 다시 찾아가 오히려 끊겼음 → 그동안과 그 뒤 2초는 판단 안 함(2026-12-07) */
+      /* 화면이 1.5초 넘게 한 장도 안 나옴(시각이 흐르든 말든) — 같은 자리 깨우기로 안 풀릴 때(2026-12-09 PC 신고 17: 6000 당첨 → 6000V 사이 화면만 5초 넘게 멈춤, 다음 영상으로 넘어가서야 풀림)
+         → ① 다음 키프레임으로 건너뛰어 디코더를 새로 시작 ② 세 번째엔 재생기를 새로 열고 지금 연출을 이어 틂. 신고에 디코더가 만든 프레임 수(늘었으면 '그림은 만드는데 안 보임')도 남김 */
+      if (M.on && cur && !v.paused && !v.seeking && !document.hidden && !window.__hold && now - raf < 150 && !(slow && now - slow < 2000) && v.readyState >= 2 && t < fEnd(cur) - .3 && bufAt(t) != null && now - lf2 > 1500 && now - hardAt > 1500) {      /* 영상 끝에서 다음 장면을 기다리는 중·그 자리 데이터가 없는 때는 아님(다른 감시가 맡음) */
+        hardAt = now; hard++; let dq = null; try { const Q = v.getVideoPlaybackQuality(); dq = Q.totalVideoFrames; } catch (e) { } const dqd = dq != null && dq0 ? dq - dq0 : null; dq0 = dq || 0;
+        const S = window.ONI2_STALL; if (S) { S.push({ ms: Math.round(now - lf2), t: new Date().toTimeString().slice(3, 8), lab: String(cur.n).slice(0, 22), sk: '화면만·강하게 ' + hard, lg: 'ct ' + t.toFixed(2) + ' rs' + v.readyState + ' 디코드+' + dqd }); if (S.length > 12) S.shift(); }
+        if (hard >= 3 && M.onReset) { dbg('화면 멈춤 계속 → 재생기 새로 ' + t.toFixed(2)); hard = 0; reset(); setTimeout(M.onReset, 0); return; }
+        let to = null; try { for (const sg of cur.ix.seg) { const bt = cur.off + sg.t; if (bt > t + .05 && bt < fEnd(cur) - .1 && bufAt(bt + .03) != null) { to = bt + .03; break; } } } catch (e) { }
+        if (to == null) to = t + .001; try { v.currentTime = to; } catch (e) { } dbg('화면 멈춤 ' + ((now - lf2) / 1000).toFixed(1) + '초 → 키프레임 ' + t.toFixed(2) + '→' + to.toFixed(2)); lf = now; lmt = to; return; }
       if (!M.on || !cur || v.paused || v.seeking || document.hidden || window.__hold || now - raf > 150 || now - tk0 > 300 /* 이 감시 자체가 0.3초 넘게 못 돈 것 = 페이지(메인 스레드)가 바빴던 것 — 영상은 따로 흘렀으니 멈춤이 아님. 전엔 이걸 멈춤으로 보고 다시 찾아가 진짜 끊김을 만들었음(2026-12-08 신고 8) */ || (slow && now - slow < 2000)) { lf = now; lmt = t; return; }
       const nearJ = t >= cur.join - .1 && t - cur.join < 2, lim = nearJ ? 300 : 700;      /* 이어 붙인 지점 바로 뒤(2초)에 자주 생김(신고 2건, 2026-12-06) → 0.3초 만에 깨움 */
       if (now - lf > lim && t - lmt > lim / 1200) { const b = bufAt(t), S = window.ONI2_STALL; if (S) { S.push({ ms: Math.round(now - lf), t: new Date().toTimeString().slice(3, 8), lab: String(cur.n).slice(0, 22), sk: '화면만' + (nearJ ? '·이음' : '') + (b == null ? '·빈틈' : ''), lg: 'ct ' + t.toFixed(2) + ' 화면 ' + lmt.toFixed(2) + ' rs' + v.readyState }); if (S.length > 12) S.shift(); }
