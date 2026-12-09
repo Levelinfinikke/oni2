@@ -361,7 +361,7 @@ const UI = (function () {
   const box = q('dl'), bar = q('dlBar').firstChild, txt = q('dlTxt'), mb = n => (n / 1048576).toFixed(0);
   /* 예전 서비스 워커·저장소 정리: 기다리지 않음(굳어 있으면 응답이 없을 수 있음) */
   try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => { }); } catch (e) { }
-  try { if (window.caches && !UI.LS('oni2OldCacheGone')) TO(caches.delete('oni2-v1'), 30000, '옛 저장소 지우기').then(() => UI.LS('oni2OldCacheGone', 1)).catch(e => { D.old = String(e.message); }); } catch (e) { }
+  const OLDC = 'oni2-v1', oldGone = () => { try { TO(caches.delete(OLDC), 30000, '옛 저장소 지우기').then(() => UI.LS('oni2OldCacheGone', 1)).catch(e => { D.old = String(e.message); }); } catch (e) { } };      /* 옛 저장소는 영상을 옮겨 온 뒤에 지움(아래) */
   q('dlSkip').style.display = 'none'; q('dlSkip').onclick = null;
   const fail = (msg, retry) => { D.state = '멈춤'; D.err = msg; box.classList.add('on'); q('dlBar').style.display = 'none'; txt.style.display = 'none'; q('dlGo').style.display = 'none';
     q('dlMsg').innerHTML = msg.replace(/</g, '&lt;') + '<br><small>영상을 다 받아야 시작할 수 있어요.</small>'; q('dlNow').style.display = ''; q('dlNow').textContent = '↻ 다시 시도'; q('dlNow').onclick = () => { q('dlNow').style.display = 'none'; retry(); }; };
@@ -380,6 +380,17 @@ const UI = (function () {
         let SZ = {}; const B = await TO(fetch(new URL((window.VBASE || '') + 'videos_mse265/_index.json', location.href).href, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('영상 목록 ' + r.status); return r.json(); }), 20000, '영상 목록 받기');
         for (const n of names) { const x = B[n]; if (x) { const g = x[2], e = g[g.length - 1]; SZ[n] = e[3] + e[2]; } }
         for (const [n, sz] of [...ST.have]) if (!(n in SZ) || SZ[n] !== sz) { try { await TO(ST.del(n), 10000, '지우기'); } catch (e) { } }      /* 목록에 없거나 크기가 바뀐 영상은 지움 */
+        /* 예전 판 저장소(Cache Storage 'oni2-v1')에 받아 둔 영상이 있으면 기기 안에서 옮겨 옴(2026-12-09 사용자: 기존 사용자가 다시 받지 않게) — 크기가 지금 판과 같은 것만.
+           그 저장소가 굳어 응답이 없으면(일부 아이폰) 옮기지 않고 받음. 다 옮기고 나면 지움 */
+        if (window.caches && !UI.LS('oni2OldCacheGone')) { let moved = 0, gone = false;
+          try { const c = await TO(caches.open(OLDC), 5000, '옛 저장소 열기'), ks = await TO(c.keys(), 8000, '옛 저장소 목록'), byN = new Map();
+            for (const k of ks) { const m = /\/videos_mse265\/([^/?]+)\.mp4(?:\?|$)/.exec(k.url); if (m) byN.set(m[1], k); }
+            const mv = names.filter(n => SZ[n] && !ST.has(n) && byN.has(n)); D.migrate = { total: mv.length, moved: 0 };
+            for (let i = 0; i < mv.length; i++) { const n = mv[i]; txt.textContent = '예전에 받아 둔 영상 옮기는 중 ' + (i + 1) + ' / ' + mv.length; bar.style.width = ((i + 1) / mv.length * 100) + '%';
+              try { const res = await TO(c.match(byN.get(n)), 10000, '옛 영상 꺼내기'); if (!res) continue; const bl = await TO(res.blob(), 60000, '옛 영상 읽기'); if (bl.size !== SZ[n]) continue;
+                await TO(ST.put(n, new Blob([bl], { type: 'video/mp4' })), 60000, '저장'); moved++; D.migrate.moved = moved; } catch (e) { if (/응답 없음/.test(e.message)) throw e; } }
+            gone = true; } catch (e) { D.old = '옮기기 못 함: ' + String(e && e.message || e); }
+          oldGone(); }      /* 옮긴 뒤 지움 · 굳어서 못 옮겼어도 지우기는 시도(기다리지 않음 — 지난 아이폰 신고에서는 지우기는 됐음) */
         const need = names.filter(n => SZ[n] && !ST.has(n)); D.left = need.length;
         if (!need.length) { D.state = '다 받음 ' + names.length + '개'; box.classList.remove('on'); gate(); return; }
         try { if (navigator.storage && navigator.storage.persist) await TO(navigator.storage.persist(), 3000); } catch (e) { }
