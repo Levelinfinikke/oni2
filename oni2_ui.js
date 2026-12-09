@@ -310,7 +310,7 @@ const UI = (function () {
 
   /* ── 시작: 자료를 불러오면 바로 대기 화면 ── */
   const so = q('start');
-  ENG.load().then(() => { if (started) return; started = true; so.remove(); ENG.setMuted(ENG.muted); ENG.begin(); if (window.RANK) RANK.started(); })      /* 사용자 요청: '누르면 시작' 화면 없이 바로 대기 화면(대기 영상은 원래 소리 없음, 첫 조작 뒤부터 소리) */
+  ENG.load().then(() => window.ONI2_DLWAIT ? window.ONI2_DLWAIT() : null).then(() => { if (started) return; started = true; so.remove(); ENG.setMuted(ENG.muted); ENG.begin(); if (window.RANK) RANK.started(); })      /* 사용자 요청: '누르면 시작' 화면 없이 바로 대기 화면(대기 영상은 원래 소리 없음, 첫 조작 뒤부터 소리) */
     .catch(e => { console.error(e); so.classList.add('err'); so.innerHTML = '불러오지 못했어요<small>' + String(e && e.message || e).replace(/</g, '&lt;') + '</small>'; });
 
   /* ── 새 판 확인: 5분마다 version.txt, 대기 상태로 20초 지나면 새로고침 ── */
@@ -349,75 +349,56 @@ const UI = (function () {
    예전엔 열 때마다 받아 둔 416개를 하나씩 꺼내 크기 검사 + 416개 동시 '있나?' + 2개 동시 저장을 해서 재생에 필요한 꺼내기가 한참 막혔음.
    이제: 목록은 한 번만 읽음 · 크기 검사는 영상 목록이 바뀌었을 때만 · 저장은 하나씩·시간 제한 · 시작 전에 저장 공간 확인 · 저장이 안 끝나거나 공간이 모자라면 자동 받기를 멈춤.
    상태는 window.ONI2DL(진단 창이 보여 줌) */
-(async () => {
-  const q = id => document.getElementById(id), CN = 'oni2-v1';
-  if (!/^https?:$/.test(location.protocol) || !('serviceWorker' in navigator) || !window.caches) return;
-  const D = window.ONI2DL = { state: '준비', got: 0, total: 0, err: '', keysMs: null };
+(() => {
+  /* 2026-12-09 바꿈(사용자: '저장소가 왜 멈춰 있어? 영상을 다 받고 나면 기기 저장소에서만 써야지. R2 스트리밍은 절대 쓰지 마'):
+     영상은 IndexedDB(oni2_store.js)에 받아 두고 재생은 거기서만. 다 받기 전에는 게임을 시작하지 않음(빠진 영상·바뀐 영상만 받음). '받지 않고 바로 시작'은 없앰.
+     예전 Cache Storage('oni2-v1')·서비스 워커는 걷어 냄(그 저장소가 아이폰 웹 앱에서 응답을 멈춘 채 굳어 있었음). 로컬 시험 서버(localhost)는 받지 않고 폴더의 영상을 씀 */
+  const q = id => document.getElementById(id), ST = window.ONI2STORE;
+  const D = window.ONI2DL = { state: '준비', got: 0, total: 0, err: '', left: null };
   const TO = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error((what || '저장소') + ' 응답 없음')), ms))]);
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]dltest/.test(location.search);
+  let gate; const GATE = new Promise(r => gate = r); window.ONI2_DLWAIT = () => GATE;      /* 시작(ENG.load 뒤)이 이걸 기다림 */
   const box = q('dl'), bar = q('dlBar').firstChild, txt = q('dlTxt'), mb = n => (n / 1048576).toFixed(0);
-  const ready = (async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 3000); }); })().catch(e => { console.warn('sw', e); });
-  let rep = null; for (let k = 0; k < 40 && !rep; k++) { await new Promise(r => setTimeout(r, 500)); try { if (ENG.EXP.length) rep = ENG.EXP; } catch (e) { } }
-  if (!rep) return;
-  /* MSE(이어 붙이기 재생) 영상 묶음(videos_mse265 의 .mp4)을 받음. 주소는 영상 저장소(VBASE, 배포판은 R2) 기준 */
-  const MSEON = !!(ENG.MX && ENG.MX.on), names = [...new Set(rep.map(e => e.file.split('/').pop().replace(/\.mp4$/, '')))];
-  if (!MSEON) { D.state = 'MSE 없음'; return; }      /* MSE265 만 지원: 못 쓰는 브라우저는 미리 받기도 없음(안내는 엔진이 띄움) */
-  const files = names.map(n => 'videos_mse265/' + n + '.mp4');      /* 위치표(_index.json)는 저장하지 않음: 재생기가 매번 새로 받음 */
-  /* 지금 영상의 크기(위치표의 마지막 조각 끝) — 같은 이름으로 다시 인코딩된 영상은 크기가 달라 지우고 새로 받음 */
-  let SZ = {}; try { const B = await fetch(new URL((window.VBASE || '') + 'videos_mse265/_index.json', location.href).href, { cache: 'no-store' }).then(r => r.ok ? r.json() : {}); for (const k in B) { const g = B[k][2], e = g[g.length - 1]; SZ['videos_mse265/' + k + '.mp4'] = e[3] + e[2]; } } catch (e) { }
-  const abs = f => new URL((window.VBASE || '') + (f.startsWith('videos/') ? window.VDIR + f.slice(7) : f), location.href).href;
-  const sig = files.length + ':' + files.reduce((t, f) => t + (SZ[f] || 0), 0);      /* 영상 목록·크기가 바뀌면 달라짐 */
-  const SK = 'oni2Seen2', mobile = UI.mob; let seen = !!UI.LS(SK);      /* 2: 이어 붙이기 영상(MSE)으로 바뀜 → 다시 안내 */
-  const swRefresh = () => { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('refresh'); } catch (e) { } };
-  let have = new Set(); const miss = () => files.filter(f => !have.has(abs(f)));
-  let pcBtn = null, DLRUN = null;
-  try { await ready; } catch (e) { }
-  /* 목록 한 번 읽기 + 정리(목록에 없는 예전 영상 지움). 영상마다 꺼내 보는 크기 검사는 영상 목록이 바뀌었을 때만 */
-  try { const t0 = performance.now(), c = await TO(caches.open(CN), 5000), ks = await TO(c.keys(), 8000); D.keysMs = Math.round(performance.now() - t0); have = new Set(ks.map(r => r.url.split('?')[0]));
-    const keep = new Map(files.map(f => [abs(f), SZ[f]])), chk = UI.LS('oni2DLsig') !== sig; let n = 0;
-    for (const r of ks) { const u = r.url.split('?')[0]; let bad = !keep.has(u); if (!bad && chk && keep.get(u)) { const h = await TO(c.match(r), 5000); bad = !h || +h.headers.get('X-Size') !== keep.get(u); } if (bad) { await TO(c.delete(r), 5000); have.delete(u); n++; } }
-    if (chk) UI.LS('oni2DLsig', sig); if (n) swRefresh(); }
-  catch (e) { D.state = '저장소 멈춤'; D.err = String(e && e.message || e); console.warn('[Oni2] 저장소', e); return; }      /* 저장소가 응답하지 않으면 미리 받기를 하지 않음(영상은 받으며 재생 · 서비스 워커도 그동안 저장소를 안 씀) */
-  const left = miss(), leftMB = left.reduce((t, f) => t + (SZ[f] || 0), 0); D.state = left.length ? '남음 ' + left.length + '개' : '다 받음 ' + files.length + '개';
-  if (!left.length) return;
-  const stopped = UI.LS('oni2DLstop') === sig || !!UI.LS('oni2DLno');      /* oni2DLno(2026-12-07): 사용자가 '받지 않고 시작'·직접 멈춤을 고름 → 영상 목록이 바뀌어도 자동으로 받지 않고 설정 창의 버튼으로만 */      /* 저장이 안 끝나거나 공간이 모자라 멈춘 적 있음(같은 영상 목록이면 자동으로 다시 하지 않음) */
-  if (!mobile || stopped) { if (stopped) D.state += ' · 자동 받기 멈춤'; pcBtn = document.createElement('button'); pcBtn.className = 'wide'; pcBtn.id = 'wDl'; pcBtn.textContent = '⬇ 영상 미리 받기 (' + left.length + '개)'; pcBtn.title = '영상을 전부 받아 두면 끊김 없이 재생돼요'; const wr = q('wReal'); if (wr) wr.after(pcBtn);
-    pcBtn.onclick = () => { pcBtn.blur(); if (DLRUN) { DLRUN.stop(); return; } UI.LS('oni2DLstop', ''); UI.LS('oni2DLno', ''); run(true); }; return; }      /* PC(2026-12-05): 창을 띄우지 않고 게임하는 동안 뒤에서 받음 · 진행도는 버튼에 · 다시 누르면 멈춤 */
-  if (seen) { box.classList.add('on'); run(); return; }      /* 휴대폰: 한 번 안내를 본 뒤로는 열 때마다 아직 안 받은 영상을 이어서 받음(999 와 같음, 받지 않고 시작도 가능) */
-  /* 휴대폰 첫 방문: 안내 → 내려받기(용량 표시) / 바로 시작 */
-  q('dlMsg').innerHTML = '영상을 기기에 받아 두면 끊김 없이 재생돼요.<br>(Wi-Fi 권장 · 영상 ' + files.length + '개)'; q('dlNow').style.display = ''; q('dlBar').style.display = 'none'; txt.style.display = 'none';
-  if (leftMB) q('dlNow').textContent = '⬇ 내려받기 (' + mb(leftMB) + ' MB)';
-  q('dlSkip').onclick = () => { UI.LS(SK, 1); if (mobile) UI.LS('oni2DLno', 1); box.classList.remove('on'); }; q('dlNow').onclick = () => { UI.LS(SK, 1); q('dlNow').style.display = 'none'; q('dlBar').style.display = ''; txt.style.display = ''; run(); };
-  box.classList.add('on');
-  async function run(inline) {
-    let stop = false; const done = () => { DLRUN = null; if (!inline) box.classList.remove('on'); swRefresh(); };      /* 서비스 워커가 미리 받은 영상 목록을 새로 읽게 함 */ q('dlSkip').style.display = ''; q('dlGo').style.display = 'none'; bar.style.width = '0%'; txt.textContent = '준비 중…';
-    q('dlMsg').innerHTML = '게임 영상을 기기에 내려받는 중이에요.<br>한 번 받아 두면 다음부터는 바로 시작돼요.'; q('dlGo').onclick = done;
-    if (inline && pcBtn) { pcBtn.textContent = '⬇ 준비 중… (누르면 멈춤)'; DLRUN = { stop: () => { stop = true; DLRUN = null; if (pcBtn) pcBtn.textContent = '⬇ 영상 미리 받기'; } }; }
-    try {
-      await ready; try { if (navigator.storage && navigator.storage.persist) await TO(navigator.storage.persist(), 3000); } catch (e) { }
-      const need = miss().map(f => [f, SZ[f] || 0]); let total = need.reduce((t, x) => t + x[1], 0), got = 0, fail = 0; D.total = total; D.got = 0; D.state = '받는 중';
-      if (!need.length) { if (pcBtn) pcBtn.remove(); D.state = '다 받음'; done(); return; }
-      /* 저장 공간 확인: 모자라면 시작하지 않음(아이폰은 공간이 모자랄 때 저장이 끝나지 않고 멈추기도 함) */
-      try { const es = await TO(navigator.storage.estimate(), 3000); D.quota = es.quota; D.usage = es.usage; if (es.quota && es.quota - es.usage < total * 1.1 + 52428800) { UI.LS('oni2DLstop', sig); throw new Error('저장 공간이 모자라요(남은 ' + mb(es.quota - es.usage) + 'MB · 필요 ' + mb(total) + 'MB)'); } } catch (e) { if (/모자라요/.test(e.message)) throw e; }
-      const cache = await TO(caches.open(CN), 5000);
-      const paint = () => { const pc = total ? Math.min(100, got / total * 100) : 0; bar.style.width = pc + '%'; txt.textContent = mb(got) + ' / ' + mb(total) + ' MB'; if (inline && pcBtn) { pcBtn.textContent = '⬇ 받는 중 ' + Math.floor(pc) + '% · ' + mb(got) + '/' + mb(total) + 'MB'; pcBtn.title = '누르면 멈춤'; pcBtn.style.background = 'linear-gradient(90deg,var(--orT) ' + pc.toFixed(1) + '%,rgba(255,255,255,.06) ' + pc.toFixed(1) + '%)'; } }; paint();
-      const acs = new Set(), stopAll = () => { stop = true; acs.forEach(a => a.abort()); done(); D.state = '멈춤(직접)'; if (mobile) UI.LS('oni2DLno', 1); if (inline && pcBtn) { pcBtn.style.background = ''; pcBtn.textContent = '⬇ 영상 미리 받기 (' + miss().length + '개 남음)'; pcBtn.title = '영상을 전부 받아 두면 끊김 없이 재생돼요'; } }; q('dlSkip').onclick = stopAll; DLRUN = { stop: stopAll };
-      /* 하나 받기: 다 받은 뒤 크기를 확인하고 한 번에 저장(예전 tee 로 받으면서 저장하던 방식은 저장이 길게 저장소를 붙잡았음) */
-      const one = async ([f, exp]) => { for (let k = 0; k < 3 && !stop; k++) { let mine = 0; const ac = new AbortController(); acs.add(ac);
-        try { const r = await fetch(abs(f), { cache: 'no-store', signal: ac.signal }); if (!r.ok || !r.body) throw new Error('받기 ' + r.status);
-          const rd = r.body.getReader(), parts = []; for (; ;) { const { done: d, value } = await rd.read(); if (d) break; parts.push(value); mine += value.length; got += value.length; D.got = got; paint(); }
-          const bl = new Blob(parts, { type: 'video/mp4' }); if (exp && bl.size !== exp) throw new Error('크기 다름');
-          await TO(cache.put(abs(f), new Response(bl, { headers: { 'Content-Type': 'video/mp4', 'X-Size': String(bl.size) } })), 60000, '저장');
-          have.add(abs(f)); acs.delete(ac); return; }
-        catch (e) { acs.delete(ac); got -= mine; D.got = got; paint(); if (e && (e.name === 'QuotaExceededError' || /저장 응답 없음/.test(e.message || ''))) { UI.LS('oni2DLstop', sig); throw new Error(e.name === 'QuotaExceededError' ? '저장 공간이 모자라요' : '저장이 끝나지 않아요(저장소 멈춤)'); } if (!stop) await new Promise(r => setTimeout(r, 800)); } }
-        if (!stop) fail++; };
-      need.sort((a, b) => a[1] - b[1]); for (const x of need) { if (stop) break; await one(x); if (have.size % 20 === 0) swRefresh(); }      /* 한 번에 하나씩(아이폰 저장소는 일을 하나씩 처리 — 동시에 저장하면 재생이 더 오래 막힘) */
-      if (stop) return;
-      D.state = fail ? '못 받음 ' + fail + '개' : '다 받음';
-      if (inline) { DLRUN = null; if (pcBtn) { pcBtn.style.background = ''; pcBtn.textContent = fail ? '⬇ 못 받은 영상 ' + fail + '개 · 다시 받기' : '✓ 영상을 모두 받았어요'; if (!fail) setTimeout(() => { if (pcBtn) { pcBtn.remove(); pcBtn = null; } }, 4000); } swRefresh(); return; }
-      q('dlMsg').innerHTML = fail ? '받지 못한 파일이 ' + fail + '개 있어요. 그 영상은 재생할 때 내려받아요.' : '모두 받았어요.'; if (!fail && pcBtn) pcBtn.remove();
-      q('dlGo').style.display = ''; q('dlSkip').style.display = 'none'; swRefresh();
-    } catch (e) { D.state = '멈춤'; D.err = String(e && e.message || e); swRefresh(); if (inline) { DLRUN = null; if (pcBtn) { pcBtn.style.background = ''; pcBtn.textContent = '⬇ 미리 받기 멈춤: ' + D.err; } return; } q('dlMsg').innerHTML = '미리 받기를 멈췄어요: ' + D.err.replace(/</g, '&lt;') + '<br>영상은 받으며 재생해요.'; q('dlGo').style.display = ''; q('dlSkip').style.display = 'none'; setTimeout(done, 2500); }
-  }
+  /* 예전 서비스 워커·저장소 정리: 기다리지 않음(굳어 있으면 응답이 없을 수 있음) */
+  try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => { }); } catch (e) { }
+  try { if (window.caches && !UI.LS('oni2OldCacheGone')) TO(caches.delete('oni2-v1'), 30000, '옛 저장소 지우기').then(() => UI.LS('oni2OldCacheGone', 1)).catch(e => { D.old = String(e.message); }); } catch (e) { }
+  q('dlSkip').style.display = 'none'; q('dlSkip').onclick = null;
+  const fail = (msg, retry) => { D.state = '멈춤'; D.err = msg; box.classList.add('on'); q('dlBar').style.display = 'none'; txt.style.display = 'none'; q('dlGo').style.display = 'none';
+    q('dlMsg').innerHTML = msg.replace(/</g, '&lt;') + '<br><small>영상을 다 받아야 시작할 수 있어요.</small>'; q('dlNow').style.display = ''; q('dlNow').textContent = '↻ 다시 시도'; q('dlNow').onclick = () => { q('dlNow').style.display = 'none'; retry(); }; };
+  (async () => {
+    if (LOCAL || !ST) { D.state = LOCAL ? '로컬(받지 않음)' : '저장소 없음'; gate(); return; }
+    let rep = null; for (let k = 0; k < 60 && !rep; k++) { try { if (ENG.EXP && ENG.EXP.length) rep = ENG.EXP; } catch (e) { } if (!rep) await new Promise(r => setTimeout(r, 250)); }
+    if (!rep) { D.state = '목록 없음'; gate(); return; }
+    if (!(ENG.MX && ENG.MX.on)) { D.state = 'MSE 없음'; gate(); return; }      /* 이 브라우저는 영상 재생 방식(H.265 MSE)을 못 씀 — 엔진이 안내 */
+    let names = [...new Set(rep.map(e => e.file.split('/').pop().replace(/\.mp4$/, '')))]; { const m = /[?&]dltest=(\d+)/.exec(location.search); if (m) names = names.slice(0, +m[1]); }      /* 로컬 시험: ?dltest=N 이면 앞 N 개만 받아 봄 */
+    const go = async () => {
+      try {
+        box.classList.add('on'); q('dlNow').style.display = 'none'; q('dlGo').style.display = 'none'; q('dlBar').style.display = ''; txt.style.display = ''; bar.style.width = '0%'; txt.textContent = '기기 저장소 여는 중…';
+        q('dlMsg').innerHTML = '게임 영상을 기기에 내려받아요.<br>한 번 받아 두면 다음부터는 바로 시작돼요.';
+        if (!(await ST.ready)) throw new Error('기기 저장소를 열 수 없어요(' + ST.err + '). 홈 화면 앱이면 지우고 다시 추가해 보세요.');
+        /* 지금 판의 영상 크기(위치표의 마지막 조각 끝) — 크기가 다르면 다시 인코딩된 영상이라 새로 받음 */
+        let SZ = {}; const B = await TO(fetch(new URL((window.VBASE || '') + 'videos_mse265/_index.json', location.href).href, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('영상 목록 ' + r.status); return r.json(); }), 20000, '영상 목록 받기');
+        for (const n of names) { const x = B[n]; if (x) { const g = x[2], e = g[g.length - 1]; SZ[n] = e[3] + e[2]; } }
+        for (const [n, sz] of [...ST.have]) if (!(n in SZ) || SZ[n] !== sz) { try { await TO(ST.del(n), 10000, '지우기'); } catch (e) { } }      /* 목록에 없거나 크기가 바뀐 영상은 지움 */
+        const need = names.filter(n => SZ[n] && !ST.has(n)); D.left = need.length;
+        if (!need.length) { D.state = '다 받음 ' + names.length + '개'; box.classList.remove('on'); gate(); return; }
+        try { if (navigator.storage && navigator.storage.persist) await TO(navigator.storage.persist(), 3000); } catch (e) { }
+        let total = need.reduce((t, n) => t + SZ[n], 0), got = 0; D.total = total; D.got = 0; D.state = '받는 중';
+        try { const es = await TO(navigator.storage.estimate(), 3000); D.quota = es.quota; D.usage = es.usage; if (es.quota && es.quota - es.usage < total + 52428800) throw new Error('저장 공간이 모자라요(남은 ' + mb(es.quota - es.usage) + 'MB · 필요 ' + mb(total) + 'MB)'); } catch (e) { if (/모자라요/.test(e.message)) throw e; }
+        const paint = () => { bar.style.width = (total ? Math.min(100, got / total * 100) : 0) + '%'; txt.textContent = mb(got) + ' / ' + mb(total) + ' MB · 남은 영상 ' + D.left + '개'; }; paint();
+        const url = n => new URL((window.VBASE || '') + 'videos_mse265/' + n + '.mp4?s=' + SZ[n], location.href).href;
+        const one = async n => { let last = null; for (let k = 0; k < 4; k++) { let mine = 0; try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 180000); const r = await fetch(url(n), { cache: 'no-store', signal: ac.signal }); if (!r.ok || !r.body) throw new Error('받기 ' + r.status);
+              const rd = r.body.getReader(), parts = []; for (; ;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); mine += value.length; got += value.length; D.got = got; paint(); } clearTimeout(tm);
+              const bl = new Blob(parts, { type: 'video/mp4' }); if (bl.size !== SZ[n]) throw new Error('크기 다름 ' + n);
+              await TO(ST.put(n, bl), 60000, '저장'); D.left--; paint(); return; }
+            catch (e) { last = e; got -= mine; D.got = got; paint(); if (/모자라|Quota|취소/.test(String(e && (e.name + e.message)))) throw new Error('저장 공간이 모자라요'); await new Promise(r => setTimeout(r, 1000 * (k + 1))); } }
+          throw new Error((last && last.message) || '받기 실패'); };
+        need.sort((a, b) => SZ[a] - SZ[b]); let i = 0; const lane = async () => { while (i < need.length) await one(need[i++]); }; await Promise.all([lane(), lane()]);      /* 두 줄로 받음(저장은 IndexedDB 라 Cache Storage 처럼 막히지 않음) */
+        D.state = '다 받음 ' + names.length + '개'; q('dlMsg').innerHTML = '모두 받았어요.'; txt.textContent = mb(total) + ' MB'; setTimeout(() => box.classList.remove('on'), 600); gate();
+      } catch (e) { console.warn('[Oni2] 받기', e); fail('영상을 다 받지 못했어요: ' + String(e && e.message || e), go); }
+    };
+    go();
+  })();
 })();
 /* 창 크기를 바꿔 휴대폰/PC 화면 기준(760px)을 넘나들면 조작부가 사라졌음(화면 구성은 처음 한 번만 정함) → 통상 대기일 때 저장하고 새로고침(2026-12-07) */
 (() => { try { const mq = matchMedia('(max-width:760px),(pointer:coarse)'); let t = 0; mq.addEventListener('change', () => { if (t || mq.matches === UI.mob) return; t = setInterval(() => { if (mq.matches === UI.mob) { clearInterval(t); t = 0; return; } const S = window.Sim && Sim.S; if (S && S.state === 'normal' && !S.busy) { clearInterval(t); try { ENG.save(); } catch (e) { } location.reload(); } }, 500); }); } catch (e) { } })();

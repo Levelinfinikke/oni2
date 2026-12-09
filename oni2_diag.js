@@ -9,7 +9,7 @@
   let box = null, tick = 0, cacheN = '?', QE = '';
   const est = () => { try { navigator.storage.estimate().then(e => { QE = (e.usage / 1048576).toFixed(0) + ' / ' + (e.quota / 1048576).toFixed(0) + ' MB 사용'; }).catch(() => { }); } catch (e) { } };
   const TO = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-  const countCache = () => { try { TO(caches.open('oni2-v1').then(c => c.keys()), 3000).then(k => { cacheN = k.length; }).catch(e => { cacheN = e.message === 'timeout' ? '응답 없음(저장소 멈춤)' : '오류 ' + e.name; }); } catch (e) { cacheN = '없음'; } };
+  const countCache = () => { try { const S = window.ONI2STORE; cacheN = !S ? '없음' : S.ok ? S.have.size + '개 · ' + (S.bytes() / 1048576).toFixed(0) + 'MB' : (S.err ? '열기 실패: ' + S.err : '여는 중'); } catch (e) { cacheN = '없음'; } };      /* 2026-12-09: 영상 저장소 = IndexedDB(oni2_store.js) */
   const buf = v => { try { const b = v.buffered, o = []; for (let i = 0; i < b.length && i < 4; i++) o.push(b.start(i).toFixed(1) + '~' + b.end(i).toFixed(1)); return o.join(' ') || '없음'; } catch (e) { return '?'; } };
   const esc = s => String(s).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
   function text() {
@@ -44,8 +44,8 @@
     box.addEventListener('click', e => { const k = e.target && e.target.dataset && e.target.dataset.k; if (!k) return; e.stopPropagation();
       if (k === 'x') { box.remove(); box = null; clearInterval(tick); }
       else if (k === 'rl') location.reload();
-      else if (k === 'clr') { if (!confirm('기기에 받아 둔 게임 영상을 모두 지우고 영상 저장 기능을 초기화할까요? (다음부터는 다시 받거나 바로 받으며 재생해요)')) return; e.target.textContent = '지우는 중…';
-        (async () => { try { await TO(caches.delete('oni2-v1'), 3000); } catch (err) { keep('지우기 ' + err.message); }      /* 저장소가 멈춰 있어도 3초 뒤엔 넘어감 */
+      else if (k === 'clr') { if (!confirm('기기에 받아 둔 게임 영상을 모두 지우고 처음부터 다시 받을까요?')) return; e.target.textContent = '지우는 중…';
+        (async () => { try { const S = window.ONI2STORE; if (S && (await TO(S.ready, 5000))) await TO(S.clear(), 10000); } catch (err) { keep('지우기 ' + err.message); } try { await TO(caches.delete('oni2-v1'), 3000); } catch (err) { }      /* 저장소가 멈춰 있어도 3초 뒤엔 넘어감 */
           try { const rs = await TO(navigator.serviceWorker.getRegistrations(), 3000); await Promise.all(rs.map(r => TO(r.unregister(), 3000).catch(() => { }))); } catch (err) { }      /* 서비스 워커를 풀어 영상을 바로 서버에서 받게(새로고침하면 새 서비스 워커가 다시 등록됨) */
           location.reload(); })(); } }, true);
     document.body.appendChild(box); paint(); clearInterval(tick); tick = setInterval(() => { if (!box) return; if (Math.random() < .2) countCache(); paint(); }, 700);

@@ -33,7 +33,9 @@ window.ONI2MSE = (() => {
     if (seg.length) { const e = seg[seg.length - 1]; SZN[n] = e.o + e.l; } return seg.length ? { init: [+init[2], +init[1]], seg, end: t } : null;
   }).catch(() => null);
   M.ok = async f => M.on && !!(await idx(cname(f)));
-  const bytes = async (n, o, l) => { let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4' + (SZN[n] ? '?s=' + SZN[n] : ''), { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);      /* 로컬 시험 서버는 폴더의 영상을 바로 읽어도 됨 */
+  const bytes = async (n, o, l) => { const ST = window.ONI2STORE; if (ST && ST.ok && ST.has(n)) return ST.slice(n, o, l);      /* 기기 저장소(oni2_store.js)에서만 읽음(2026-12-09 사용자: R2 스트리밍 금지) */
+    if (!LOCAL) { const e = new Error('기기에 받아 두지 않은 영상 ' + n); e.net = 1; throw e; } let r = null; for (let k = 0; k < 4; k++) { try { r = await fetch(dir() + n + '.mp4' + (SZN[n] ? '?s=' + SZN[n] : ''), { headers: { Range: 'bytes=' + o + '-' + (o + l - 1) }, signal: tmo(10000 + 5000 * k) }); if (r.ok || r.status === 404) break; } catch (e) { r = null; } await new Promise(z => setTimeout(z, 400 * (k + 1))); }      /* 망이 잠깐 끊겨도 몇 번 다시 */
     if (!r || !r.ok) { const e = new Error(n + ' ' + (r ? r.status : 'net')); e.net = 1; throw e; } const b = await r.arrayBuffer(); return r.status === 206 || b.byteLength === l ? b : b.slice(o, o + l); };
   /* 설정 정보 맞추기(2026-12-07 신고 4·5: RUSH 뼈대 이음매마다 화면만 1~2초 멈춤): 영상 41개(키프레임을 따로 넣어 다시 만든 것)는 초기화 조각의 hvcC 안 인코더 설명(SEI)이 한 글자 달라
      브라우저가 '다른 설정'으로 보고 이어 붙일 때마다 디코더를 새로 켰음 → hvcC 에서 VPS·SPS·PPS 말고는 빼서 모든 영상의 설정을 똑같게(영상 파일은 그대로, 받은 뒤 고침). 실패하면 원래 것 그대로 */
