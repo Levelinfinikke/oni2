@@ -92,7 +92,7 @@ window.ONI2MSE = (() => {
      → 그 자리로 살짝 다시 찾아가 디코더를 깨움(2.5초에 한 번까지) · 멈춤 기록(ONI2_STALL, 신고에 같이 감)에 '화면만' 으로 남김.
      페이지가 느리게 돌 때(숨은 창 · 백그라운드)는 화면 갱신 자체가 느리므로 판단하지 않음 */
   if (v.requestVideoFrameCallback) { let lf = performance.now(), lmt = 0, raf = performance.now(), tk = performance.now(), fixAt = 0, rn = 0, rn0 = 0, rt0 = performance.now(), slow = 0, lf2 = performance.now(), hard = 0, hardAt = 0, dq0 = 0;
-    const fcb = (now, md) => { lf = performance.now(); lf2 = lf; hard = 0; lmt = md && md.mediaTime != null ? md.mediaTime : v.currentTime; v.requestVideoFrameCallback(fcb); }; v.requestVideoFrameCallback(fcb);
+    const fcb = (now, md) => { lf = performance.now(); lf2 = lf; hard = 0; lmt = md && md.mediaTime != null && Math.abs(md.mediaTime - v.currentTime) < 1.5 ? md.mediaTime : v.currentTime;      /* 일부 사파리는 MSE 영상의 프레임 시각을 0 으로 줌(2026-12-09 신고 18) → 믿지 않음 */ v.requestVideoFrameCallback(fcb); }; v.requestVideoFrameCallback(fcb);
     const rl = () => { raf = performance.now(); rn++; requestAnimationFrame(rl); }; requestAnimationFrame(rl);
     setInterval(() => { const now = performance.now(), t = v.currentTime, tk0 = tk; tk = now; if (now - rt0 >= 900) { slow = (rn - rn0) / (now - rt0) * 1000 < 20 ? now : slow; rn0 = rn; rt0 = now; }      /* 화면 갱신이 초당 20번 아래(가려진 창·절전)면 영상 프레임 알림도 안 와서 멀쩡한 재생을 멈춤으로 잘못 보고 계속 다시 찾아가 오히려 끊겼음 → 그동안과 그 뒤 2초는 판단 안 함(2026-12-07) */
       /* 화면이 1.5초 넘게 한 장도 안 나옴(시각이 흐르든 말든) — 같은 자리 깨우기로 안 풀릴 때(2026-12-09 PC 신고 17: 6000 당첨 → 6000V 사이 화면만 5초 넘게 멈춤, 다음 영상으로 넘어가서야 풀림)
@@ -145,6 +145,6 @@ window.ONI2MSE = (() => {
   /* 싱크 되맞춤: 탭을 가렸다 돌아오면 영상만 뒤처질 수 있음 → 돌아올 때, 또 영상 프레임이 0.12초 넘게 계속 늦으면 그 자리로 살짝 다시 찾아감 */
   { const fix = () => { if (!M.on || !cur || v.paused || v.seeking) return; const t = v.currentTime; if (t < cur.join || t > cur.end - .35 || bufAt(t) == null) return; try { v.currentTime = t; } catch (e) { } };
     let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = performance.now(); return; } if (hid && performance.now() - hid > 1500) setTimeout(fix, 400); hid = 0; });
-    if (v.requestVideoFrameCallback) { let n = 0, last = 0; const f = (now, md) => { if (M.on && cur && !v.paused && !v.seeking && !document.hidden) { const d = v.currentTime - md.mediaTime; if (d > .12) { if (++n >= 20 && performance.now() - last > 4000) { n = 0; last = performance.now(); dbg('화면 늦음 ' + d.toFixed(2) + ' → 다시 찾음'); fix(); } } else n = 0; } else n = 0; v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); } }
+    if (v.requestVideoFrameCallback) { let n = 0, last = 0; const f = (now, md) => { if (M.on && cur && !v.paused && !v.seeking && !document.hidden) { const d = v.currentTime - md.mediaTime; if (d > 1.5) { n = 0; } else if (d > .12) {      /* 1.5초 넘게 차이 = 프레임 시각을 믿을 수 없는 브라우저(맥 사파리 17 이 0 을 줘서 4초마다 다시 찾아가며 덜컥였음, 2026-12-09 신고 18) */ if (++n >= 20 && performance.now() - last > 4000) { n = 0; last = performance.now(); dbg('화면 늦음 ' + d.toFixed(2) + ' → 다시 찾음'); fix(); } } else n = 0; } else n = 0; v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); } }
   return M;
 })();
