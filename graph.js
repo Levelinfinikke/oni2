@@ -94,6 +94,7 @@
         { const ca = CUTA[id + '@' + m.t.toFixed(1)]; if (ca && !g.file) g.a += ca; }
         { const pu = d.push && d.push[m.t.toFixed(2)]; if (pu && pu.length && !g.file) g.push = pu; }      /* 영상 속 PUSH 버튼 구간 [[bs, be], …](분기 시작 기준 초, src/oni2_btn_scan.py → build_data 가 marks 에 넣음) */      /* 앞부분 자르기(사용자 메모) */
         if (W777.test(g.n.trim()) && !g.E.some(t => /3000/.test(t))) g.E = toks('bonus3000');      /* 끝 프레임 가운데 777 인 통상 당첨(tobira win·zenkaiten autowin)과 hakugei win 은 항상 3000 bonus + RUSH (사용자 2026-12-05) */
+        { const rn = RNAME[id + '@' + m.t.toFixed(2)]; if (rn) g.rn = rn; }      /* 희귀도 표용 이름(표시엔 이름이 없는 구간) */
         GR.push(g);
       });
     }
@@ -148,10 +149,12 @@
   function offTok(e) { const k = /^(.+)\+(\d+(?:\.\d+)?)$/.exec(e); return k ? [k[1], +k[2]] : [null, 0] }
   // 희귀도: 이름 → [얼마나 자주 나오나(1 = 흔함), 신뢰도(나왔을 때 당첨일 확률)]. 당첨 길에서는 출현×신뢰도, 꽝 길에서는 출현×(1−신뢰도)로 고름.
   // 신뢰도는 실기 해석 수치, 출현 빈도는 공개 자료가 없어 신뢰도가 높을수록 드물게 잡은 추정값. 같은 이름의 영상이 여러 개면 몫을 나눠 가짐.
+  /* 표시에 이름이 없어 희귀도 표가 못 알아보던 구간(2026-12-10 신고 20 '에밀리아 금색연출': 화면 전체 금색 = 실기 당첨 확정인데 이름 없는 b3 라 꽝 길에도 나왔음) — 노드 이름(n)은 버튼 판정에 쓰여 그대로 두고 표 찾기에만 씀 */
+  const RNAME = { 'live02@1933.87': 'elsa gold b3' };
   const RARE = [
     [/^mid oni chain/, .03, .75],
     [/^re:zero bonus/, 1, .9], [/^challenge bonus/, 1, .75], [/^last chance win$/, .28, 1],      /* 2026-12-06 사용자: oni revival 을 실패 화면 기준 10% 로 — challenge 길 당첨 몫 ↑(last chance 성공 9%→약 19%, 전작 실기 약 25% 에 가까워짐) · 버튼 성공보다 부활 쪽 비중 ↑. RUSH 진입 50%·출옥은 그대로 */ [/분기$/, .15, 1], [/^oni revival/, .1, 1], [/^onigakatemasu/, .03, 1], [/^last chance redbutton/, .1, .95],
-    [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^zone tadano emilia/, 1.5, .8], [/^zone mid/, 1, .8],
+    [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^elsa gold b3$/, .05, 1] /* 금색 b3(에밀리아): 당첨 전용 */, [/^zone tadano emilia/, 1.5, .8], [/^zone mid/, 1, .8],
     [/^battleSP onibutton/, .02, .95], [/^onibutton$/, .03, .95],      /* oniSP 의 onibutton 도 매우 희귀(사용자 2026-12-05) */ [/^battleSP .* red( logo)?$/, .04, .5], [/^hakugei redbutton/, .1, .5], [/^hakugei rem/, .1, .7], [/^hakugei vilhelm strong/, .05, 1], [/^hakugei vilhelm weak/, .2, .5], [/^hakugei lose/, .3, .03],
     [/^zenkaiten|autowin|^omake_premium|^x3 rainbow|^x3 intercept/, .01, 1], [/goldrem|^gold re/, .01, 1] /* 메모 '100%당첨' (2026-12-05 검수: .96 이라 꽝 길에도 나왔음) */,
     [/special button/, .04, .81], [/^tadano emilia/, 3, .76], /* 실기 체감 당첨의 10%(사용자 2026-12-08) — PUSH 직후만 붙일 수 있는 버튼이 적어 약 5% 가 한계 */ [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
@@ -165,7 +168,7 @@
     [/^(x1|x2|x3|x2 x3|nox2)( |$)/, 1, .3],
   ];
   const DEF = /(?:)/; const rare = n => { for (const r of RARE) if (r[0].test(n)) return r; return [DEF, 1, .5] };
-  function wpick(L, R) { if (L.length < 2) return L[0]; const cnt = {}; for (const h of L) cnt[h.n] = (cnt[h.n] || 0) + 1; const w = L.map(h => { const r = rare(h.n); return r[1] * (R === 'win' ? r[2] : 1 - r[2]) / cnt[h.n] }), t = w.reduce((a, b) => a + b, 0); if (!(t > 0)) return pick(L); let u = Math.random() * t; for (let i = 0; i < L.length; i++) { if (u < w[i]) return L[i]; u -= w[i] } return L[L.length - 1] }
+  function wpick(L, R) { if (L.length < 2) return L[0]; const cnt = {}, kn = h => h.rn || h.n; for (const h of L) cnt[kn(h)] = (cnt[kn(h)] || 0) + 1; const w = L.map(h => { const r = rare(kn(h)); return r[1] * (R === 'win' ? r[2] : 1 - r[2]) / cnt[kn(h)] }), t = w.reduce((a, b) => a + b, 0); if (!(t > 0)) return pick(L); let u = Math.random() * t; for (let i = 0; i < L.length; i++) { if (u < w[i]) return L[i]; u -= w[i] } return L[L.length - 1] }
   G.rare = rare;
   // 길의 흐름: zone 에 들어갔는지(결과까지 유지), zero x3 전인지, 다리를 빼고 본 마지막 단계
   function ctxOf(list) {
@@ -199,11 +202,11 @@
   function pickIns(g, R, ok, C) {
     const L = (G.INS.get(g) || []).filter(x => (!C || ctxOK(C, x)) && (x.insAt > .1 || (x.insBack == null && x.insAt > -.05)) && x.insAt < g.t1 - g.t - .05 && !(x.only && x.only !== R) && !((x.r === 'win' || x.r === 'lose') && x.r !== R) && (x.insBack != null || ok.has(x)));
     // 결과가 정해진 끼어들기(tobira fail 등)는 그 결과의 길에서 반드시. 주인 영상이 그 결과로는 못 끝나면(예: last chance 실패 영상 → 당첨 길) 끼어들기가 필수.
-    { const k = L.filter(x => x.r === R || x.insBack != null || rw(x.n, R) > 0); L.length = 0; L.push(...k); }      /* 그 결과로는 무게가 0인 끼어들기(꽝 길의 100% 당첨 빨간 제목 등)는 빼 둠 */
+    { const k = L.filter(x => x.r === R || x.insBack != null || rw(x.rn || x.n, R) > 0); L.length = 0; L.push(...k); }      /* 그 결과로는 무게가 0인 끼어들기(꽝 길의 100% 당첨 빨간 제목 등)는 빼 둠 */
     if (!L.length) return null; const must = L.find(x => x.r === R); if (must) return must;
     const oc = L.find(x => x.n === 'mid oni chain'); if (oc && g.n === 'mid logo drop') return Math.random() < 1 / 9 ? oc : null;      /* mid 의 1/9 에 끼어듦(사용자 지정: 전체 mid 중 10%) */
     if (!ok.has(g)) return wpick(L, R);      /* 주인 영상만으로는 이 결과로 못 끝나면 끼어들기를 반드시(예: last chance 실패 → oni revival) */
-    const w = [rw(g.n, R), ...L.map(x => rw(x.n, R))], t = w.reduce((p, q) => p + q, 0); let u = Math.random() * t; for (let i = 0; i < w.length; i++) { if (u < w[i]) return i ? L[i - 1] : null; u -= w[i] } return null;
+    const w = [rw(g.rn || g.n, R), ...L.map(x => rw(x.rn || x.n, R))], t = w.reduce((p, q) => p + q, 0); let u = Math.random() * t; for (let i = 0; i < w.length; i++) { if (u < w[i]) return i ? L[i - 1] : null; u -= w[i] } return null;
   }
   // 랜덤 발동(시작 칸이 intercept 인 것, vilhelm): 조건에 맞는 영상 도중 아무 때나(또는 정해진 때) 끊고 넘어감. 한 길에 한 번.
   const plain = g => g.k === 'normal' && !g.btn && !g.ins && !resLike(g.n) && g.b - g.a > 4 && !/hakugei|judge|bonus|count|win|lose|fail|button|door|special|omake|zenkaiten/.test(g.n);
@@ -218,7 +221,7 @@
   ];
   function intercept(g, v, R, ok, C) {
     const shut = g.F === 'zone' || (g.F === 'zero' && !EXIT.zero(g)) || C.z || C.zr;      // 닫힌 계열(zone 전체, zero x3 전) 안에서는 같은 계열 끼어들기만
-    for (const [re, host, at, k, ret, cap] of ICPT) { if (!host(g)) continue; for (const x of G.GR) { if (!re.test(x.n) || x === g || (!ret && !ok.has(x)) || (shut && !(C.z ? x.F === 'zone' : x.F === 'zero'))) continue; if (Math.random() >= Math.min(cap || .5, rw(x.n, R) * k)) continue;      /* cap: 한 영상에서 끼어들 확률 상한(기본 .5) */ const t = at(g); if (t > v.a + .5 && t < g.b - .2) return { node: x, t, ret: !!ret } } }
+    for (const [re, host, at, k, ret, cap] of ICPT) { if (!host(g)) continue; for (const x of G.GR) { if (!re.test(x.n) || x === g || (!ret && !ok.has(x)) || (shut && !(C.z ? x.F === 'zone' : x.F === 'zero'))) continue; if (Math.random() >= Math.min(cap || .5, rw(x.rn || x.n, R) * k)) continue;      /* cap: 한 영상에서 끼어들 확률 상한(기본 .5) */ const t = at(g); if (t > v.a + .5 && t < g.b - .2) return { node: x, t, ret: !!ret } } }
     return null;
   }
   function route1(R, from) {
@@ -247,7 +250,7 @@
   //   한계: 꽝에 원래 드문 연출(꽝 길이 거의 없는 fourchoose·zone 등)은 버리기로는 신뢰도를 낮출 수 없어 표보다 높게 나옴.
   G.CAL = { pw: 1 / 349.9, pl: (1 - 1 / 349.9) / 193, n: 4000, floor: .005 };      /* pl: 꽝 리치 1/193(2026-12-07 reach fail 삭제와 함께, 엔진 P_REACH 와 같게) */ let CALT = null;
   const NOFIT = / (fail|lose|win\d*)$|result|bonus|judge|count|3000$|^lose$|^b$/;
-  const fitN = r => [...new Set(r.list.map(c => c.n).filter(n => n && !NOFIT.test(n) && rare(n)[0] !== DEF && rare(n)[2] > 0))];
+  const fitN = r => [...new Set(r.list.map(c => c.rn || c.n).filter(n => n && !NOFIT.test(n) && rare(n)[0] !== DEF && rare(n)[2] > 0))];
   const keyOf = r => { let k = '', t = -1; for (const n of fitN(r)) { const q = rare(n)[2]; if (q > t) { t = q; k = n } } return k };      // 길에서 가장 센 분기(점검용)
   function calib() {
     const N = G.CAL.n, W = {}, LS = []; let nw = 0;
