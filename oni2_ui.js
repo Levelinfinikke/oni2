@@ -42,11 +42,11 @@ const UI = (function () {
     moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z" fill="currentColor"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
   };
-  function qkPaint() { window.HYPER = !!QK.hyper; window.SKIPNOLOSE = !!QK.noLose; { const nl = q('wNoLose'); if (nl) { nl.classList.toggle('sel', !!QK.noLose); nl.classList.toggle('on', !!QK.noLose); nl.textContent = QK.noLose ? 'ON' : 'OFF'; } }      /* SKIP 시 꽝 분기 삭제(2026-12-07): 기본 OFF = 꽝 전투도 섞임 */ const hy = q('wHyp'); if (hy) { hy.classList.toggle('sel', !!QK.hyper); hy.classList.toggle('on', !!QK.hyper); } H_.classList.toggle('lightm', !!QK.light); B.classList.toggle('novib', !!QK.novib); B.classList.toggle('noled', !!QK.noled); { const l = q('qkL'); if (l) l.classList.toggle('off', !!QK.noled); } q('qkT').innerHTML = QK.light ? IC.sun : IC.moon; q('qkV').classList.toggle('off', !!QK.novib); q('qkS').innerHTML = ENG.muted || !ENG.VOL ? IC.off : IC.on; LS('oni2Qk', QK); }
+  function qkPaint() { window.HYPER = !!QK.hyper;  const hy = q('wHyp'); if (hy) { hy.classList.toggle('sel', !!QK.hyper); hy.classList.toggle('on', !!QK.hyper); } H_.classList.toggle('lightm', !!QK.light); B.classList.toggle('novib', !!QK.novib); B.classList.toggle('noled', !!QK.noled); { const l = q('qkL'); if (l) l.classList.toggle('off', !!QK.noled); } q('qkT').innerHTML = QK.light ? IC.sun : IC.moon; q('qkV').classList.toggle('off', !!QK.novib); q('qkS').innerHTML = ENG.muted || !ENG.VOL ? IC.off : IC.on; LS('oni2Qk', QK); }
   q('qkT').onclick = () => { QK.light = !QK.light; qkPaint(); };
   q('qkV').onclick = () => { QK.novib = !QK.novib; qkPaint(); };
   q('qkL').onclick = () => { QK.noled = !QK.noled; qkPaint(); };      /* LED 켜기/끄기(999 와 같음) */
-  { const nl = q('wNoLose'); if (nl) nl.onclick = () => { nl.blur(); QK.noLose = !QK.noLose; qkPaint(); }; }
+  /* 'SKIP 시 꽝 분기 삭제' 토글은 없앰(2026-12-12) — SKIP 은 늘 당첨, hakugei 꽝만 50% (엔진 skipWin) */
   q('wHyp').onclick = () => { q('wHyp').blur(); QK.hyper = !QK.hyper; qkPaint(); };      /* HYPER: 진동 2배 · LED 더 요란하게 (999lite 와 같음) */
   q('qkS').onclick = e => { e.currentTarget.blur(); volPop(q('qkS')); };
   ENG.HOOK.mute = () => { qkPaint(); volPaint(); };

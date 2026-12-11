@@ -523,17 +523,15 @@ const ENG = (function () {
     if (S.state === 'rush' && S.rushSkip) return S.rushSkip();
     if (!p || p.clip.loop || p.jmp) return; if (p.clip._sk) { if (Date.now() - (p.clip._skT || 0) > 350) endClip(); return; }      /* 끝부분에서 한 번 더 누르면 남은 1.5초를 기다리지 않고 바로 다음 연출로(사용자 2026-12-07 'SKIP 이 너무 느림'). 0.35초 안의 연타는 무시 */      /* 이미 SKIP 으로 끝부분에 와 있으면 또 건너뛰지 않음(2026-12-07 사용자: 연타하면 건너뛴 자리 영상이 한 번 더 재생 — 새 재생의 끝 시각이 조금 달라 목표가 0.35초 뒤로 다시 잡혔음) */ ballFlush(p); let to = (p.be != null ? p.be : p.clip.b) - 1.5;      /* 남기는 끝부분 2초 → 1.5초(2026-12-07) */ if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; }      /* 키프레임에 맞춰 건너뜀(휴대폰에서 바로 그려짐, 2026-12-06) */ if (tf(p) < to && !(p.jto != null && p.jto >= to - .05)) jumpFlow(p, to, 1);
   }
-  /* 통상 SKIP(다음 당첨까지) 중 꽝 연출 끼워 넣기(사용자 2026-12-07): SKIP 은 당첨 길만 보여 줘서 꽝 전투(특히 hakugei)를 볼 일이 너무 드묾 →
-     건너뛴 꽝 회전 가운데 몇 개를 꽝 연출로 보여 주고, 꽝이 끝나면 통상 회전을 잠깐 거쳐 다음(또 꽝 또는 그 당첨)으로 이어감.
-     비율: SKIP 으로 보는 hakugei 전투의 2/3 가 꽝 · 그 밖의 연출은 1/2 이 꽝 → 당첨 하나에 꽝이 평균 (1 − HKW)×1 + HKW×2 개. 연출마다 '꽝일 확률' SK_PL, 꽝이면 hakugei 일 확률 SK_PH.
-     회전 수·구슬·당첨(서버 지갑 포함)은 이미 다 정해진 뒤라 그대로 — 보여 주는 것만 더함. 커스텀 'SKIP 시 꽝 분기 삭제' ON(window.SKIPNOLOSE)이면 예전처럼 당첨만 */
-  const HKW = .08, SK_M = (1 - HKW) * 1 + HKW * 2, SK_PL = SK_M / (1 + SK_M), SK_PH = HKW * 2 / SK_M;      /* HKW = 당첨 길 가운데 hakugei 비율(모의 7.6%) */
+  /* 통상 SKIP(다음 당첨까지): 항상 당첨 연출로 감 — 예외로 50% 확률로 hakugei 꽝 전투 하나를 먼저 보여 줌(사용자 2026-12-12: hakugei battle 의 긴장감).
+     당첨 확률·회전 수·구슬(서버 지갑 포함)은 SKIP 순간에 이미 정해진 그대로, 보여 주는 것만 더함. 건너뛴 꽝 회전이 하나도 없으면(바로 다음 회전이 당첨) 끼우지 않음.
+     예전(2026-12-07~11): 여러 꽝 연출을 최대 6개 섞고 '설정 → SKIP 시 꽝 분기 삭제' 토글이 있었음 → 신고 22('구슬 소모 없이 당첨될 때까지 연출이 계속 나옴')로 토글을 없애고 hakugei 만 남김 */
+  const SK_HK = .5;      /* window.__SKT = 숫자 로 시험(0~1) */
   function skipWin(loses) { const go = () => { S.flowWin = 1; win(); }, isHk = r => r.list.some(c => /hakugei/i.test(c.n || c.name || ''));
-    const step = n => { const T_ = window.__SKT;      /* __SKT: 시험용 [꽝 확률, hakugei 확률] (보여 주는 것만 바뀜) */ if (window.SKIPNOLOSE || !(n >= 1) || RND() >= (T_ ? T_[0] : SK_PL)) return go(); const hk = RND() < (T_ ? T_[1] : SK_PH); let rt = null;
-      try { for (let i = 0; i < 80 && !rt; i++) { const r = route('lose'); if (r && r.list && r.list.length && isHk(r) === hk) rt = r; } if (rt && !hk) rt = merihari(rt, () => { for (let i = 0; i < 40; i++) { const r = route('lose'); if (r && r.list && r.list.length && !isHk(r)) return r; } return rt; }) || rt; } catch (e) { rt = null; } if (!rt) return go();
-      const hit = S.svHit; set('reach'); cuLose(rt); hist('spin', { hit: false, reach: true, rot: S.rot, sk: hk ? 'hk' : 1 }); const L = rt.list.map(c => [c, '꽝: ' + (c.name || c.n || '')]); if (rt.end === 'lose') L.push([F.lose, 'lose']);
-      seq(L, () => { CTX = null; S.svHit = hit; set('normal'); showSpin(); setTimeout(() => step(n - 1), 800); }); };
-    step(Math.min(loses, 6)); }
+    const p = typeof window.__SKT === 'number' ? window.__SKT : SK_HK; if (!(loses >= 1) || RND() >= p) return go();
+    let rt = null; try { for (let i = 0; i < 150 && !rt; i++) { const r = route('lose'); if (r && r.list && r.list.length && isHk(r)) rt = r; } } catch (e) { rt = null; } if (!rt) return go();
+    const hit = S.svHit; set('reach'); cuLose(rt); hist('spin', { hit: false, reach: true, rot: S.rot, sk: 'hk' }); const L = rt.list.map(c => [c, '꽝: ' + (c.name || c.n || '')]); if (rt.end === 'lose') L.push([F.lose, 'lose']);
+    seq(L, () => { CTX = null; S.svHit = hit; set('normal'); showSpin(); setTimeout(go, 800); }); }
   function seek5() { const p = play_; if (!p || p.clip.loop || p.jmp) return; let to = Math.min((p.be != null ? p.be : p.clip.b) - .3, Math.max(tf(p), p.jto || 0) + 5); if (MX.on && MX.kf && p.toff != null) { const k = MX.kf(p.clip.file, to); if (k > tf(p) + .3 && to - k < 1.05) to = k; } if (to > tf(p) + .3) jumpFlow(p, to); }
   /* SKIP 버튼 · Space (999 와 같음): 모드 고르기 → 결정 / 버튼 구간 → PUSH / 그 밖 → 건너뛰기 */
   function pressSkip() { hist('SKIP', { at: play_ ? +tf(play_).toFixed(2) : null }); if (HOOK.comp && HOOK.comp()) return; if (selWin() || (S.state === 'select' && SELPICK)) return push(); if (FX.btn) return push(); const bi = btnIdle(); if (bi) { const p = play_, e = (p.be != null ? p.be : p.clip.b); if (bi.nx != null && bi.nx - .3 > tf(p) + .3 && bi.nx < e - .5 && !p.clip.loop && !p.jmp) { if (p.jto != null && p.jto >= bi.nx - .35) return;      /* 이미 그 버튼 앞으로 건너뛴 뒤(키프레임에 맞추느라 최대 1초 앞에서 시작)면 또 건너뛰지 않음 — 연타하면 같은 자리로 끝없이 되돌아갔음(2026-12-07 신고 6) */ return void jumpFlow(p, bi.nx - .3); } return skip(); }      /* 버튼 구간을 아는 연출에서 버튼이 안 떠 있을 때: 다음 버튼 바로 앞으로(없으면 보통 건너뛰기) — 전엔 PUSH 로 보내 아무 일도 없었음(2026-12-07) */ if (btnTarget() != null) return push(); skip(); }
