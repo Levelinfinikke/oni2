@@ -526,7 +526,7 @@ const ENG = (function () {
   /* 통상 SKIP(다음 당첨까지): 항상 당첨 연출로 감 — 예외로 50% 확률로 hakugei 꽝 전투 하나를 먼저 보여 줌(사용자 2026-12-12: hakugei battle 의 긴장감).
      당첨 확률·회전 수·구슬(서버 지갑 포함)은 SKIP 순간에 이미 정해진 그대로, 보여 주는 것만 더함. 건너뛴 꽝 회전이 하나도 없으면(바로 다음 회전이 당첨) 끼우지 않음.
      예전(2026-12-07~11): 여러 꽝 연출을 최대 6개 섞고 '설정 → SKIP 시 꽝 분기 삭제' 토글이 있었음 → 신고 22('구슬 소모 없이 당첨될 때까지 연출이 계속 나옴')로 토글을 없애고 hakugei 만 남김 */
-  const SK_HK = .5;      /* window.__SKT = 숫자 로 시험(0~1) */
+  const SK_HK = 0;      /* 2026-12-12 사용자 '꽝이 너무 많이 나와요' → 0(항상 바로 당첨). 예전 값 .5. window.__SKT = 숫자 로 시험(0~1) */
   function skipWin(loses) { const go = () => { S.flowWin = 1; win(); }, isHk = r => r.list.some(c => /hakugei/i.test(c.n || c.name || ''));
     const p = typeof window.__SKT === 'number' ? window.__SKT : SK_HK; if (!(loses >= 1) || RND() >= p) return go();
     let rt = null; try { for (let i = 0; i < 150 && !rt; i++) { const r = route('lose'); if (r && r.list && r.list.length && isHk(r)) rt = r; } } catch (e) { rt = null; } if (!rt) return go();
