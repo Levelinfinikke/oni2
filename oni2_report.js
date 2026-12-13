@@ -38,7 +38,7 @@
     let sw = '없음'; try { sw = navigator.serviceWorker ? (navigator.serviceWorker.controller ? '연결됨' : '연결 안 됨') : '지원 안 함'; } catch (e) { }
     return {
       ua: navigator.userAgent, app: standalone() ? '웹 앱' : '브라우저', scr: innerWidth + 'x' + innerHeight + '@' + (window.devicePixelRatio || 1), at: Date.now(), tz: new Date().getTimezoneOffset(),
-      st: { state: S.state, mode: S.mode, rot: S.rot, auto: S.auto, spd: S.spd, left: S.left, chain: S.chain, busy: S.busy, mult: S.mult },
+      st: { state: S.state, mode: S.mode, rot: S.rot, auto: S.auto, spd: S.spd, left: S.left, chain: S.chain, busy: S.busy, mult: S.mult, muted: !!E.muted, vol: E.VOL, ac: window.ONI2AC ? window.ONI2AC.state : null },
       now: pl, route, hist,
       mse: { on: !!M.on, mms: !!window.ManagedMediaSource, state: ms, log: (M.log || []).slice(-40), miss: (M.miss || []).slice(-15) },
       vid: v ? { rs: v.readyState, paused: v.paused, t: +(+v.currentTime || 0).toFixed(2), err: v.error ? v.error.code : null, w: v.videoWidth, h: v.videoHeight } : null, dev: dev(v),

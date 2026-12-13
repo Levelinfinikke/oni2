@@ -269,7 +269,7 @@ const ENG = (function () {
   function acInit() {
     if (AC) return; try {
       AC = new (window.AudioContext || window.webkitAudioContext)(); LIM = AC.createDynamicsCompressor(); LIM.threshold.value = -3; LIM.knee.value = 2; LIM.ratio.value = 20; LIM.attack.value = .003; LIM.release.value = .12;
-      VG = AC.createGain(); VG.gain.value = VOL; AV().forEach(x => x.volume = 1); LIM.connect(VG).connect(AC.destination);
+      VG = AC.createGain(); VG.gain.value = muted ? 0 : VOL; AV().forEach(x => x.volume = 1); LIM.connect(VG).connect(AC.destination);
       AV().forEach((el, i) => { const sN = AC.createMediaElementSource(el), g = AC.createGain(), lg = AC.createGain(); sN.connect(g).connect(lg).connect(LIM); AG[i] = g; LG[i] = lg; });
       window.ONI2AC = AC;      /* 화면을 떠날 때 멈추고 돌아올 때 다시 켬(index.html) */
     } catch (e) { console.warn('소리 전환 끔', e); AC = null; }
@@ -282,8 +282,8 @@ const ENG = (function () {
     go.cancelScheduledValues(t); go.setValueAtTime(go.value, t); go.linearRampToValueAtTime(0, t + .12);
     gn.cancelScheduledValues(t); gn.setValueAtTime(0, t); gn.linearRampToValueAtTime(1, t + .03); return true;
   }
-  function setVol(v) { VOL = Math.max(0, Math.min(1, v)); LS('oni2Vol', VOL); if (VG) VG.gain.setTargetAtTime(VOL, AC.currentTime, .03); else AV().forEach(x => x.volume = VOL); }
-  function setMuted(m) { muted = !!m; AV().forEach(v => v.muted = muted || !!(play_ && play_.v === v && play_.clip.mute)); LS('oni2Mute', muted); if (HOOK.mute) HOOK.mute(muted); }
+  function setVol(v) { VOL = Math.max(0, Math.min(1, v)); LS('oni2Vol', VOL); if (VG) VG.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, .03); else AV().forEach(x => x.volume = VOL); }
+  function setMuted(m) { muted = !!m; AV().forEach(v => v.muted = muted || !!(play_ && play_.v === v && play_.clip.mute)); LS('oni2Mute', muted); if (VG) VG.gain.setTargetAtTime(muted ? 0 : VOL, AC.currentTime, .03); if (HOOK.mute) HOOK.mute(muted); }      /* 소리 끄기는 전체 볼륨(VG)도 0으로: Firefox 는 소리 장치로 돌린 영상의 muted 를 재생 중에 바꾸면 무시함(신고 #25) */
   muted = !!LS('oni2Mute'); if (!AC) AV().forEach(x => x.volume = VOL);
   Object.defineProperty(window, 'ONI2VOL', { get: () => VOL });      /* rush_select.html 음악이 볼륨을 따라가게 */
 
