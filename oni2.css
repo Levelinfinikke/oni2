@@ -344,3 +344,6 @@ body.novib #machine{translate:none!important}
 /* 2026-12-09: 오니 챌린지 컴플리트 화면(999 와 같음) — 액정 위 그림 + 아래 안내 */
 #compImg{position:absolute;left:-11.18%;top:-14.91%;width:126.32%;height:130.88%;max-width:none;object-fit:fill;z-index:60;clip-path:inset(11.39% 11.98% 12.2% 8.85%)}      /* 2026-12-09 사용자: 안내 문구 부분(원본 960x746 중 x85~845 · y85~655, 4:3)만 액정에 꽉 차게 확대 */
 #compHint{position:absolute;left:0;right:0;bottom:3%;z-index:61;text-align:center;color:#cfc5c8;font:600 12px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
+
+/* 2026-12-13: 휴대폰에서 입력칸 글자가 16px 보다 작으면 iOS 가 눌렀을 때 화면을 확대하고, 이 페이지는 손가락 축소를 막아 두어서 되돌릴 수 없음(신고 창 닫기 버튼이 화면 밖으로) → 입력칸은 16px */
+@media (pointer:coarse){input,textarea,select{font-size:16px!important}}
