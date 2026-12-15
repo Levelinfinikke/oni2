@@ -213,7 +213,7 @@ const ENG = (function () {
     return e ? (MIDK[f] && e[2] === 'drop' && !(TUNE[f] && TUNE[f].drop) ? { t, a: e[0], b: e[0] + 6.07, k: 'mid', y: e[3] - .03, r: .75, rs: e[5] } : { t, a: e[0], b: e[1], k: e[2], y: e[3], r: e[4] || (RISE[f] || .75), rs: e[5] }) : null; }
   /* ── RUSH 모드 고르기(rush_select.html) · PUSH ── */
   let OVL = null;
-  const selWin = () => { const f = $('sel'); try { return f.style.display === 'block' && f.contentWindow && f.contentWindow.RushSelect ? f.contentWindow : null; } catch (e) { return null; } };
+  const selWin = () => { const f = $('sel'); try { const w = f.style.display === 'block' && f.contentWindow && f.contentWindow.RushSelect ? f.contentWindow : null; if (w && OVL) ovlArm(w); return w; } catch (e) { return null; } };      /* 계수·RUSH 중 고르기 창은 쓰기 전에 꼭 귀를 담(ovlArm) */
   function isChalCount() { const p = play_; if (!p) return false; const c = p.clip, sn = ((c.src && (c.src.n || c.src.name)) || '').trim(); return /^count1500( direct)?$|^challenge bonus$/.test(sn) || /challengebonus1500count|count1500/i.test([p.label, c.src && c.src.file, c.ex && c.ex.srcfile, c.file].filter(Boolean).join('|')); }      /* 'challenge bonus'(이름표에 다음 단계 count1500 이 붙어 계수로 잘못 셌음)도 */      /* 챌린지 보너스 1500 계수(challengebonus1500count): PUSH·OK 로 RUSH 모드 고르기·바꾸기 안 됨(사용자 2026-12-06) */
   function isCountNow() { const p = play_; if (!p) return false; const c = p.clip, sn = ((c.src && (c.src.n || c.src.name)) || '').trim(); if (isChalCount() || /^count1500 direct$/.test(sn) || (SEQ && SEQ.list.slice(0, SEQ.i).some(([x]) => /^(last ?chance|lastchance)/i.test((x.n || x.name || '').trim())))) return false;      /* 라스트 찬스 뒤 1500 계수(편의점 → count1500 direct 등)에서는 RUSH 모드 고르기 없음(사용자 2026-12-06) */ return /count|계수/i.test((p.label || '') + ' ' + ((c.src && c.src.file) || '') + ' ' + ((c.ex && c.ex.srcfile) || '')); }
   /* 버튼 구간 기록(BTNBE·ONI2_BSBE)이 있는 연출인데 지금은 버튼이 안 떠 있음 → { nx: 다음 버튼 시작(없으면 null) } · 그 밖엔 null. push() 의 구간 판정과 같은 기준 */
@@ -226,7 +226,11 @@ const ENG = (function () {
   /* kind: 'count' = 계수 중(다음 RUSH 모드 예약) · 'rush' = RUSH 중 OK 버튼(고르면 지금 남은 횟수 그대로 그 모드 뼈대로) */
   function ovlOpen(kind) {
     const f = $('sel'); OVL = kind || 'count'; f.classList.add('port'); f.style.display = 'block'; f.src = 'rush_select.html?mute&portrait&v=' + (window.BUILD || '');
-    f.onload = () => { const w = f.contentWindow; if (!w || !w.RushSelect || !OVL) return; w.RushSelect.set(OVL === 'rush' ? S.mode : (S.pendMode || S.mode || 'oni')); w.addEventListener('rushselect', e => { const m = e.detail.mode, k = OVL; setTimeout(() => { if (!k) return; if (OVL === k) ovlClose();      /* 350ms 사이에 계수가 끝나 창이 닫혀도 고른 모드는 남김 */ if (k === 'rush') { if (S.state === 'rush' && m !== S.mode && S.rushSwitch) S.rushSwitch(m); } else { S.pendMode = m; if (play_ && play_.label === 're:zero bonus 1500 계수') prep(itPick(m, 0) || F.select[m]); } msg('다음 RUSH: ' + MNAME[m], 1400); }, 350); }); };
+    f.onload = () => { const w = f.contentWindow; if (!w || !w.RushSelect || !OVL) return; ovlArm(w); };
+  }
+  /* 고르기 창의 '결정' 신호 받기(2026-12-16 신고 26): 창 스크립트(RushSelect)는 load 보다 먼저 준비돼 그 사이 누른 SKIP·OK 가 결정을 보냄 → 예전엔 load 때에야 귀를 달아 신호를 놓치고, 창은 이미 '결정됨'이라 넘기기·결정이 모두 막힌 채 계수 끝까지 멈춰 있었음. 이제 창을 처음 쓰는 순간(selWin)이나 load 중 먼저 오는 때 한 번만 닮 */
+  function ovlArm(w) {
+    if (w.__o2arm) return; w.__o2arm = 1; try { w.RushSelect.set(OVL === 'rush' ? S.mode : (S.pendMode || S.mode || 'oni')); } catch (e) { } w.addEventListener('rushselect', e => { const m = e.detail.mode, k = OVL; setTimeout(() => { if (!k) return; if (OVL === k) ovlClose();      /* 350ms 사이에 계수가 끝나 창이 닫혀도 고른 모드는 남김 */ if (k === 'rush') { if (S.state === 'rush' && m !== S.mode && S.rushSwitch) S.rushSwitch(m); } else { S.pendMode = m; if (play_ && play_.label === 're:zero bonus 1500 계수') prep(itPick(m, 0) || F.select[m]); } msg('다음 RUSH: ' + MNAME[m], 1400); }, 350); });
   }
   function ovlClose() { const f = $('sel'); OVL = null; f.style.display = 'none'; f.classList.remove('port'); f.src = 'about:blank'; }
   function okPress() { hist('OK', { at: play_ ? +tf(play_).toFixed(2) : null }); if (selWin() || (S.state === 'select' && SELPICK)) return push(); if (cuOk()) return true; if (S.state === 'rush' && !OVL && !isChalCount()) { ovlOpen('rush'); return true; } return false; }
