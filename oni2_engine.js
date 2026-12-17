@@ -398,6 +398,7 @@ const ENG = (function () {
     return rt; }
   function win(w, from, g) { S.rq = 0;
     set('win'); firstHit('n'); const pre = !w && from == null && !g ? preTake('win') : (PRE = null); let rt = pre ? pre.rt : winRoute(w, from, g);
+    { const hkL = r => r && r.list && r.list.some(c => /^hakugei (lose|revival)/.test((c.n || c.name || '').trim())); if (S.flowWin && hkL(rt)) for (let i = 0; i < 200; i++) { const r2 = route('win', g); if (r2 && !hkL(r2) && r2.end === rt.end) { rt = r2; break; } } }      /* SKIP(다음 당첨까지)의 백경은 win 분기만(사용자 2026-12-17): 당첨 길 중 '백경 꽝 → 부활 → 당첨'(백경 당첨의 약 9%)은 같은 끝(3000 등)의 다른 길로 바꿈. 평범한 회전은 그대로 */
     cuWin(rt);
     if (S.flowWin) { S.flowWin = 0; const c1 = rt && rt.list[0]; if (c1) return flowTo(c1, () => winRun(rt, w, from)); }      /* SKIP(다음 당첨까지): 통상 회전 영상 끝에 당첨 첫 영상을 붙인 뒤 넘어감(2026-12-06) */
     winRun(rt, w, from);
