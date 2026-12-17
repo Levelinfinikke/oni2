@@ -155,7 +155,7 @@
     [/^mid oni chain/, .03, .75],
     [/^re:zero bonus/, 1, .9], [/^challenge bonus/, 1, .75], [/^last chance win$/, .28, 1],      /* 2026-12-06 사용자: oni revival 을 실패 화면 기준 10% 로 — challenge 길 당첨 몫 ↑(last chance 성공 9%→약 19%, 전작 실기 약 25% 에 가까워짐) · 버튼 성공보다 부활 쪽 비중 ↑. RUSH 진입 50%·출옥은 그대로 */ [/분기$/, .15, 1], [/^oni revival/, .1, 1], [/^onigakatemasu/, .03, 1], [/^last chance redbutton/, .1, .95],
     [/convenience store/, .15, 1], [/^헤소입상/, .06, .9], /* 편의점: blackout 분기와 같은 때 끼어들어 count1500 으로 직행 */ [/^oniSP .* red/, .03, 1], [/^hakugei revival/, .1, 1], [/^x[12] zero/, .25, .5], [/^(b|bk) to zero$/, .25, .5], [/^b to zerozone$/, .04, .8], [/goldbutton$/, .03, 1], [/^elsa gold b3$/, .05, 1] /* 금색 b3(에밀리아): 당첨 전용 */, [/^zone tadano emilia/, 1.5, .8], [/^zone mid/, 1, .8],
-    [/^battleSP onibutton/, .02, .95], [/^onibutton$/, .03, .95],      /* oniSP 의 onibutton 도 매우 희귀(사용자 2026-12-05) */ [/^battleSP .* red( logo)?$/, .04, .5], [/^hakugei redbutton/, .1, .5], [/^hakugei rem/, .1, .7], [/^hakugei vilhelm strong/, .05, 1], [/^hakugei vilhelm weak/, .2, .5], [/^hakugei lose/, .3, .03],
+    [/^battleSP onibutton/, .02, .95], [/^onibutton$/, .03, .95],      /* oniSP 의 onibutton 도 매우 희귀(사용자 2026-12-05) */ [/^battleSP .* red( logo)?$/, .04, .5], [/^hakugei redbutton/, .1, .9], [/^hakugei rem/, .1, .9], [/^hakugei vilhelm strong/, .05, 1], [/^hakugei vilhelm weak/, .2, .9],      /* 2026-12-17 사용자(신고 28 '백경이 당첨 가다 실패로 자주 바뀜'): 백경 꽝 10% → 백경 안의 분기도 모두 신뢰도 .9 이상(낮게 두면 보정이 백경 꽝을 다시 늘림) */ [/^hakugei lose/, .3, .03],
     [/^zenkaiten|autowin|^omake_premium|^x3 rainbow|^x3 intercept/, .01, 1], [/goldrem|^gold re/, .01, 1] /* 메모 '100%당첨' (2026-12-05 검수: .96 이라 꽝 길에도 나왔음) */,
     [/special button/, .04, .81], [/^tadano emilia/, 3, .76], /* 실기 체감 당첨의 10%(사용자 2026-12-08) — PUSH 직후만 붙일 수 있는 버튼이 적어 약 5% 가 한계 */ [/^subaru speak gold/, .03, .8], [/^subaru speak/, .15, .4],
     [/battleSP .*ulgarm/, .40, .25], [/battleSP .*petelgeus/, .15, .50], [/battleSP .*elsa/, .45, .22],
@@ -164,7 +164,7 @@
     [/^storySP|^fourchoose story|^b to story/, .12, .65], [/^fourchoose sp/, .5, .27],
     [/^(zone|zerozone)( |$)/, .04, .8], [/freeze/, .2, .51], [/^zero( |$)/, .25, .5],
     [/^despair subaru/, .06, .69], [/^despair/, .1, .5], [/^3210/, .1, .6],
-    [/door|^tobira|^memorysnow|^fourchoose tobira/, .5, .2], [/hakugei/, .3, .3], [/^music/, .6, .3], [/^reach fail/, 3, 0],
+    [/door|^tobira|^memorysnow|^fourchoose tobira/, .5, .2], [/hakugei/, .3, .9], [/^music/, .6, .3], [/^reach fail/, 3, 0],
     [/^(x1|x2|x3|x2 x3|nox2)( |$)/, 1, .3],
   ];
   const DEF = /(?:)/; const rare = n => { for (const r of RARE) if (r[0].test(n)) return r; return [DEF, 1, .5] };
@@ -248,13 +248,16 @@
   //   꽝 길의 받는 비율 = 든 분기들의 계수 곱(Π f(n), f ≤ 1 = 버리기만). 표에 없는 분기만 든 약한 길(reach fail 등)은 1.
   //   f 는 처음 꽝 길을 고를 때 한 번, 뽑아 둔 길(G.CAL.n 개씩)로 작은 폭씩 여러 번 맞춤(한 길에 같이 드는 분기가 많아 한 번에 크게 고치면 진동).
   //   한계: 꽝에 원래 드문 연출(꽝 길이 거의 없는 fourchoose·zone 등)은 버리기로는 신뢰도를 낮출 수 없어 표보다 높게 나옴.
-  G.CAL = { pw: 1 / 349.9, pl: (1 - 1 / 349.9) / 193, n: 4000, floor: .005 };      /* pl: 꽝 리치 1/193(2026-12-07 reach fail 삭제와 함께, 엔진 P_REACH 와 같게) */ let CALT = null;
+  G.CAL = { pw: 1 / 349.9, pl: (1 - 1 / 349.9) / 193, n: 4000, floor: .005, nat: .05 };      /* nat(2026-12-17): 엔진에서 실제로 남는 '저절로 3000' 당첨 길(hakugei win·zenkaiten autowin)의 몫 — 엔진이 5%(서버 지갑이면 10% 중 약 2/3)만 남기는데, 보정이 날 길 몫(약 16%)으로 세어 백경 꽝이 표(30%)보다 훨씬 많이(실제 약 80%) 나왔음 */      /* pl: 꽝 리치 1/193(2026-12-07 reach fail 삭제와 함께, 엔진 P_REACH 와 같게) */ let CALT = null;
   const NOFIT = / (fail|lose|win\d*)$|result|bonus|judge|count|3000$|^lose$|^b$/;
   const fitN = r => [...new Set(r.list.map(c => c.rn || c.n).filter(n => n && !NOFIT.test(n) && rare(n)[0] !== DEF && rare(n)[2] > 0))];
   const keyOf = r => { let k = '', t = -1; for (const n of fitN(r)) { const q = rare(n)[2]; if (q > t) { t = q; k = n } } return k };      // 길에서 가장 센 분기(점검용)
   function calib() {
-    const N = G.CAL.n, W = {}, LS = []; let nw = 0;
-    for (let i = 0; i < N; i++) { const a = route1('win'); if (a) { nw++; for (const n of fitN(a)) W[n] = (W[n] || 0) + 1 } const b = route1('lose'); if (b) LS.push(fitN(b)) }
+    const N = G.CAL.n, W = {}, LS = [], WA = []; let nw = 0;
+    for (let i = 0; i < N; i++) { const a = route1('win'); if (a) WA.push(a); const b = route1('lose'); if (b) LS.push(fitN(b)) }
+    { const isNat = r => r.end === 'count3000' || r.end === 'hakugeicount3000', n3 = WA.filter(isNat).length, p3 = WA.length ? n3 / WA.length : 0, tn = G.CAL.nat;      /* 당첨 길 몫을 엔진과 같게: 저절로 3000 길은 tn 몫으로 줄여 셈 */
+      const k3 = tn != null && p3 > tn ? tn / p3 : 1, k0 = tn != null && p3 > tn ? (1 - tn) / (1 - p3) : 1;
+      for (const a of WA) { const w = isNat(a) ? k3 : k0; nw += w; for (const n of fitN(a)) W[n] = (W[n] || 0) + w } }
     const T = {}, f = {}; for (const L of LS) for (const n of L) if (!(n in T)) { const t = rare(n)[2], w = (W[n] || 0) / nw; T[n] = t >= 1 ? 0 : Math.min(.95, G.CAL.pw / G.CAL.pl * w * (1 - t) / t); f[n] = 1 }
     const wt = L => L.reduce((p, n) => p * f[n], 1);
     for (let it = 0; it < 400; it++) { const ws = LS.map(wt), S = ws.reduce((p, q) => p + q, 0), cur = {}; LS.forEach((L, k) => { for (const n of L) cur[n] = (cur[n] || 0) + ws[k] / S }); for (const n in f) if (cur[n] > 0) f[n] = Math.min(1, Math.max(1e-6, f[n] * Math.pow(Math.max(T[n], 1e-9) / cur[n], .12))) }
