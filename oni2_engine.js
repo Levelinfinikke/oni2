@@ -9,7 +9,7 @@ const ENG = (function () {
   const $ = id => document.getElementById(id), RND = Math.random, pick = a => a[Math.floor(RND() * a.length)];
   const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
   const P_NORMAL = 1 / 349.9, P_RUSH = 1 / 99.9, ST = 144, P_ENTER = .5;      /* 통상 당첨 비율(실기): 3000+ST 10% · 1500+ST(re:zero) 45% · 1500 시단 없음(challenge) 45% → judge 에서는 반반 */
-  const P3K = .10, P3K_NAT = .05;      /* 3000 전체 10% = hakugei·zenkaiten(저절로 3000) 5% + change 777(아무 당첨 뒤 승격) 5% (사용자 2026-12-05) */
+  const P3K = .10, P3K_NAT = .09;      /* 3000 전체 10% = hakugei·zenkaiten(저절로 3000) 9% + change 777(아무 당첨 뒤 승격) 1% — 2026-12-17 사용자 '당첨의 5% 정도는 백경': 저절로 3000 의 약 55% 가 백경 → 백경 ≈ 5%. 예전(2026-12-05) 5% + 5% */
   let P3NAT = .14;      /* 당첨 길 중 저절로 3000 으로 끝나는 비율 — 불러올 때 길을 뽑아 다시 잼 */
   /* 고정 클립(사용자 선정, sim.html 과 같음). file = 편집본 이름 → _report.json 의 srcfile 로 클립을 찾음 */
   const F = {
@@ -385,8 +385,8 @@ const ENG = (function () {
   let PRE = null; const preTake = k => { const P = PRE; PRE = null; return P && P.k === k && P.rot === S.rot ? P : null; };
   function winRoute(w, from, g) { let rt = (w || from === 'judge') ? null : route('win', g);
     const nat = r => r && (r.end === 'count3000' || r.end === 'hakugeicount3000'), SVH = S.svHit; S.svHit = null; S.svEnter = SVH ? SVH[0] === 'r' : null;
-    if (SVH && rt) { const want = SVH[0] === '3'; for (let i = 0; i < 40 && nat(rt) !== want; i++) { if (want && i > 4 && C777) break; rt = route('win') || rt; } }      /* 서버 지갑: 3000 인지 아닌지는 서버가 정함 → 길을 다시 고름(3000 은 저절로 3000 길 또는 change 777) */
-    else if (rt && !g && nat(rt) && RND() >= Math.min(1, P3K_NAT / P3NAT)) for (let i = 0; i < 12 && nat(rt); i++) rt = route('win') || rt;      /* 저절로 3000 은 5% 만 남김 */
+    if (SVH && rt) { const want = SVH[0] === '3'; for (let i = 0; i < 40 && nat(rt) !== want; i++) { if (want && i > 12 && C777) break; rt = route('win') || rt; } }      /* 서버 지갑: 3000 인지 아닌지는 서버가 정함 → 길을 다시 고름(3000 은 저절로 3000 길 또는 change 777). 3000 이면 저절로 3000 길을 14번까지 찾음(약 92% → 백경 ≈ 당첨의 5%, 2026-12-17; 예전 6번 ≈ 66%) */
+    else if (rt && !g && nat(rt) && RND() >= Math.min(1, P3K_NAT / P3NAT)) for (let i = 0; i < 12 && nat(rt); i++) rt = route('win') || rt;      /* 저절로 3000 은 P3K_NAT(9%) 만 남김 */
     const HK = r => r && r.end === 'hakugeicount3000';      /* 백경토벌 3000 길은 프리미엄 커스텀이 바꾸지 않음(신고 2026-12-06: 프리미엄 켜면 백경이 4만 회전에 0번) */
     if (CU.premium && rt && !g && nat(rt) && !rt.list.some(c => PREM.test(c.n || ''))) { const hk = HK(rt); for (let i = 0; i < 30; i++) { const r2 = route('win'); if (r2 && nat(r2) && (!hk || HK(r2)) && r2.list.some(c => PREM.test(c.n || ''))) { rt = r2; break; } } }      /* 백경 3000 이면 빌헬름이 든 백경 길로(백경 자체는 그대로 나옴), 그 밖의 3000 은 프리미엄이 든 길(백경 빌헬름 포함)로 */      /* プレミア 커스텀: 3000 길 안에서 프리미엄 연출이 든 길을 고름(3000 비율은 그대로, 2026-12-05 검수: 전엔 소리만 바뀌었음) */
     /* '프리미엄 연출 업'(prem3) 삭제(사용자 2026-12-07: 실기 커스텀 '프리미엄 업'과 겹침) */
